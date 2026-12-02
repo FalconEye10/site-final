@@ -10,7 +10,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../../../supabase';
-import { EventData, TreasuryPayment, subscribeToTable } from '../../../../utils/supabaseService';
+import { EventData, TreasuryPayment } from '../../../../utils/supabaseService';
 import {
   AuditAction,
   AuditEntry,
@@ -170,7 +170,7 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         supabase.from(COLLECTIONS.lines).select('*'),
         supabase.from(COLLECTIONS.dues).select('*'),
         supabase.from(COLLECTIONS.audit).select('*').order('timestamp', { ascending: false }),
-        supabase.from('payments').select('*').order('date', { ascending: false }),
+        supabase.from('payments').select('id, "memberId", "memberName", amount, month, "monthsCovered", date, "dateFormatted", status, "createdAt"').order('date', { ascending: false }),
         supabase.from('events').select('*').order('date', { ascending: false }),
       ]);
 
@@ -179,7 +179,7 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
           ...raw,
           notes: raw.notes || raw.description || '',
           code: raw.code || `TX-${(raw.id || '').slice(0, 8)}`,
-          status: raw.status || 'confirmed',
+          status: (raw.status === 'confirmed' || !raw.status ? 'platit' : raw.status) as Transaction['status'],
           source: raw.source || 'Manual',
         }));
         setTransactions(mappedTx);
@@ -232,22 +232,37 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
     fetchAll();
   }, [fetchAll]);
 
-  // --- 2. Live subscriptions (Supabase Realtime via subscribeToTable + BroadcastChannel + Local Events) ---
+  // --- 2. Live subscriptions (Multiplexed debounced Supabase Realtime + BroadcastChannel + Local Events) ---
   useEffect(() => {
-    // Supabase Realtime Channels via subscribeToTable
-    const unsubTx = subscribeToTable(COLLECTIONS.transactions, () => fetchAll());
-    const unsubPrj = subscribeToTable(COLLECTIONS.projects, () => fetchAll());
-    const unsubLines = subscribeToTable(COLLECTIONS.lines, () => fetchAll());
-    const unsubDues = subscribeToTable(COLLECTIONS.dues, () => fetchAll());
-    const unsubAudit = subscribeToTable(COLLECTIONS.audit, () => fetchAll());
-    const unsubPayments = subscribeToTable('payments', () => fetchAll());
-    const unsubEvents = subscribeToTable('events', () => fetchAll());
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fetchAll();
+      }, 400);
+    };
+
+    const watchedTables = [
+      COLLECTIONS.transactions,
+      COLLECTIONS.projects,
+      COLLECTIONS.lines,
+      COLLECTIONS.dues,
+      COLLECTIONS.audit,
+      'payments',
+      'events',
+    ];
+
+    let channel = supabase.channel('budget_realtime_sync');
+    watchedTables.forEach(table => {
+      channel = channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleRefresh);
+    });
+    channel.subscribe();
 
     // Local custom event listener
     const handleLocalSync = (evt: Event) => {
       const customEvt = evt as CustomEvent;
       if (customEvt.detail?.type === 'reload') {
-        fetchAll();
+        scheduleRefresh();
       }
     };
     window.addEventListener('cmn_budget_local_sync', handleLocalSync);
@@ -256,19 +271,12 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
     let bc: BroadcastChannel | null = null;
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
       bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
-      bc.onmessage = () => {
-        fetchAll();
-      };
+      bc.onmessage = scheduleRefresh;
     }
 
     return () => {
-      unsubTx();
-      unsubPrj();
-      unsubLines();
-      unsubDues();
-      unsubAudit();
-      unsubPayments();
-      unsubEvents();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      supabase.removeChannel(channel);
       window.removeEventListener('cmn_budget_local_sync', handleLocalSync);
       if (bc) bc.close();
     };
@@ -363,7 +371,7 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
           description: normalized.notes || `${normalized.type.toUpperCase()}: ${normalized.category}`,
           notes: normalized.notes || '',
           date: normalized.date,
-          mandate: (normalized as any).mandate || currentMandateLabel,
+          mandate: (normalized as any).mandate || currentMandateLabel(),
           projectId: normalized.projectId || null,
           project: normalized.projectId || null,
           code: normalized.code || '',
@@ -377,10 +385,26 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
           createdAt: normalized.createdAt || new Date().toISOString(),
         };
 
-        const { error: err } = await supabase.from(COLLECTIONS.transactions).upsert(cleanPayload);
+        let { error: err } = await supabase.from(COLLECTIONS.transactions).upsert(cleanPayload);
+        if (err && (err.code === 'PGRST204' || String(err.message || '').includes('column'))) {
+          const corePayload = {
+            id: cleanPayload.id,
+            type: cleanPayload.type,
+            category: cleanPayload.category,
+            amount: cleanPayload.amount,
+            description: cleanPayload.description,
+            date: cleanPayload.date,
+            mandate: cleanPayload.mandate,
+            projectId: cleanPayload.projectId,
+          };
+          const fallbackRes = await supabase.from(COLLECTIONS.transactions).upsert(corePayload);
+          err = fallbackRes.error;
+        }
         if (err) throw err;
       } catch (err: any) {
-        console.warn('[budget] Supabase upsert error (kept locally):', err?.message || err);
+        console.warn('[budget] Supabase upsert error:', err?.message || err);
+        setError(err?.message || 'Eroare la salvarea tranzacției în baza de date.');
+        throw err;
       }
     },
     [logAudit]
@@ -411,7 +435,9 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         const { error: err } = await supabase.from(COLLECTIONS.transactions).delete().eq('id', tx.id);
         if (err) throw err;
       } catch (err: any) {
-        console.warn('[budget] Supabase delete error (kept locally deleted):', err?.message || err);
+        console.warn('[budget] Supabase delete error:', err?.message || err);
+        setError(err?.message || 'Eroare la ștergerea tranzacției în baza de date.');
+        throw err;
       }
     },
     [logAudit]
@@ -453,6 +479,8 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase approve error:', err?.message || err);
+        setError(err?.message || 'Eroare la aprobarea tranzacției în baza de date.');
+        throw err;
       }
     },
     [currentUserName, logAudit]
@@ -493,6 +521,8 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase revert error:', err?.message || err);
+        setError(err?.message || 'Eroare la anularea tranzacției în baza de date.');
+        throw err;
       }
     },
     [logAudit]
@@ -538,7 +568,7 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
 
       // 3. Supabase Upsert
       try {
-        const { error: err } = await supabase.from(COLLECTIONS.projects).upsert({
+        let { error: err } = await supabase.from(COLLECTIONS.projects).upsert({
           id: normalized.id,
           name: normalized.name,
           status: normalized.status,
@@ -548,9 +578,20 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
           eventId: normalized.eventId || null,
           date: normalized.date || null,
         });
+        if (err && (err.code === 'PGRST204' || String(err.message || '').includes('column'))) {
+          const fallbackRes = await supabase.from(COLLECTIONS.projects).upsert({
+            id: normalized.id,
+            name: normalized.name,
+            budget: normalized.estimatedExpense,
+            status: normalized.status,
+          });
+          err = fallbackRes.error;
+        }
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase project save error:', err?.message || err);
+        setError(err?.message || 'Eroare la salvarea proiectului în baza de date.');
+        throw err;
       }
     },
     [logAudit, events]
@@ -587,6 +628,8 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase project delete error:', err?.message || err);
+        setError(err?.message || 'Eroare la ștergerea proiectului în baza de date.');
+        throw err;
       }
     },
     [logAudit, events]
@@ -632,6 +675,8 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase line save error:', err?.message || err);
+        setError(err?.message || 'Eroare la salvarea liniei bugetare.');
+        throw err;
       }
     },
     [logAudit]
@@ -663,6 +708,8 @@ export function useBudgetData(currentUserName: string): BudgetData & Mutations {
         if (err) throw err;
       } catch (err: any) {
         console.warn('[budget] Supabase line delete error:', err?.message || err);
+        setError(err?.message || 'Eroare la ștergerea liniei bugetare.');
+        throw err;
       }
     },
     [logAudit]

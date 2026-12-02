@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Interact Camena Piatra-Neamț - Digital Command Center</title>
+    <title>Interact Camena Piatra-Neamț — Club de tineret Rotary</title>
 
     <meta name="description" content="Interact Camena Piatra-Neamț — club de tineret afiliat Rotary International, dedicat proiectelor de voluntariat și serviciu comunitar în Piatra-Neamț, România.">
     <link rel="icon" type="image/png" href="/logo.png">
@@ -12,6 +12,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Interact Camena">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FAF5E9">
     <meta name="theme-color" content="#0B132B">
 
     <meta property="og:type" content="website">
@@ -24,17 +25,15 @@
     <meta name="twitter:description" content="Club de tineret afiliat Rotary International, dedicat proiectelor de voluntariat și serviciu comunitar în Piatra-Neamț, România.">
     <meta name="twitter:image" content="/logo.png">
 
-    <!-- Google Fonts -->
+    <!-- Fonts: Newsreader (titluri), Hanken Grotesk (interfață), Caveat (note de mână) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,900;1,400;1,600&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Hanken+Grotesk:wght@300..900&family=Caveat:wght@400..700&display=swap" rel="stylesheet">
+
     <script src="https://unpkg.com/lenis@1.1.2/dist/lenis.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-    
-    <script type="module" src="https://unpkg.com/@splinetool/viewer@1.3.3/build/spline-viewer.js"></script>
-    
+
     <script>
         // Enable pre-animation hidden states (prevents flash before GSAP runs)
         if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -64,748 +63,532 @@
         }
     </script>
     <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="/ornaments.css">
+    <link rel="stylesheet" href="/landing.css">
 </head>
 <body class="dynamic-gradient-bg text-text-executive_dark transition-colors duration-300 overflow-x-hidden font-headings" id="main-body">
 
+    <!-- Duotone gradient maps for board portraits (shadows -> colour, highlights -> paper) -->
+    <svg class="lp-svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <filter id="lp-duo-blue" color-interpolation-filters="sRGB">
+            <feColorMatrix type="saturate" values="0"/>
+            <feComponentTransfer>
+                <feFuncR type="table" tableValues="0.090 0.980"/>
+                <feFuncG type="table" tableValues="0.271 0.961"/>
+                <feFuncB type="table" tableValues="0.561 0.914"/>
+            </feComponentTransfer>
+        </filter>
+        <filter id="lp-duo-warm" color-interpolation-filters="sRGB">
+            <feColorMatrix type="saturate" values="0"/>
+            <feComponentTransfer>
+                <feFuncR type="table" tableValues="0.063 0.976"/>
+                <feFuncG type="table" tableValues="0.114 0.886"/>
+                <feFuncB type="table" tableValues="0.204 0.690"/>
+            </feComponentTransfer>
+        </filter>
+        <!-- Pixel grids for the impact figures resolving (14 / 10 / 6 px blocks) -->
+        <filter id="lp-px-14" x="0" y="0">
+            <feFlood x="6" y="6" width="2" height="2"/>
+            <feComposite width="14" height="14"/>
+            <feTile result="grid"/>
+            <feComposite in="SourceGraphic" in2="grid" operator="in"/>
+            <feMorphology operator="dilate" radius="6"/>
+        </filter>
+        <filter id="lp-px-10" x="0" y="0">
+            <feFlood x="4" y="4" width="2" height="2"/>
+            <feComposite width="10" height="10"/>
+            <feTile result="grid"/>
+            <feComposite in="SourceGraphic" in2="grid" operator="in"/>
+            <feMorphology operator="dilate" radius="4"/>
+        </filter>
+        <filter id="lp-px-6" x="0" y="0">
+            <feFlood x="2" y="2" width="2" height="2"/>
+            <feComposite width="6" height="6"/>
+            <feTile result="grid"/>
+            <feComposite in="SourceGraphic" in2="grid" operator="in"/>
+            <feMorphology operator="dilate" radius="2"/>
+        </filter>
+    </svg>
+
+    <!-- Skip link (visible on keyboard focus only) -->
+    <a href="#main" class="lp-skip">Sari la conținut</a>
+
+    <noscript>
+        <p style="margin:0;padding:0.5rem 1rem;font-size:12px;text-align:center;background:#FAF5E9;color:#101D34;">Acest site folosește JavaScript pentru a funcționa corect. Te rugăm să activezi JavaScript în browser.</p>
+    </noscript>
+
     <!-- Scroll progress indicator -->
     <div id="scroll-progress" aria-hidden="true"></div>
-    <!-- Fine film grain for editorial texture -->
-    <div class="grain-overlay" aria-hidden="true"></div>
 
-    <div id="cursor-dot"></div>
-    <div id="cursor-ring"></div>
+    <div id="cursor-dot" aria-hidden="true"></div>
+    <div id="cursor-ring" aria-hidden="true"></div>
 
-    <!-- Top Navigation -->
-    <header class="fixed top-[max(0.75rem,env(safe-area-inset-top,0.75rem))] sm:top-4 md:top-6 left-3 sm:left-4 md:left-6 right-3 sm:right-4 md:right-6 z-50 rounded-none border border-text-executive_dark/10 px-3 sm:px-4 md:px-8 py-2.5 sm:py-3 flex items-center justify-between transition-all hover:border-brand_signature-baby_blue/50 bg-white/90 backdrop-blur-md shadow-sm">
-        <div class="flex items-center gap-2.5 sm:gap-3 md:gap-4 min-w-0">
-            <!-- Interact Logo (Prominent) -->
-            <img 
-                src="/logo.png" 
-                alt="Interact Camena" 
-                class="h-8 sm:h-9 md:h-12 w-auto object-contain shrink-0" 
-            />
-            <div class="hidden sm:flex flex-col border-l border-text-executive_dark/15 pl-3 md:pl-4 min-w-0">
-                <div class="flex items-center gap-2">
-                    <span class="w-1.5 h-1.5 rounded-full bg-brand_signature-baby_blue animate-pulse shrink-0"></span>
-                    <span class="font-headings text-xs font-black tracking-widest uppercase text-text-executive_dark truncate">District 2241 &bull; Piatra-Neamț</span>
-                </div>
-                <span class="font-data text-[10.5px] text-text-executive_dark/70 tracking-widest font-semibold uppercase mt-0.5 truncate">
-                    [ 46.9279° N, 26.3705° E ] &bull; Service Above Self
-                </span>
-            </div>
+    <!-- Top Navigation (must stay the first <header>: src/main.tsx hides it on #dashboard) -->
+    <header class="lp-nav">
+        <div class="lp-nav-inner">
+            <a href="#hero" class="lp-nav-brand" aria-label="Interact Camena, începutul paginii">
+                <img src="/logo.png" alt="Interact Camena" width="887" height="244" class="lp-nav-logo">
+                <span class="lp-nav-meta">Rotary District&nbsp;2241<br>Piatra-Neamț</span>
+            </a>
+            <ul class="lp-nav-links">
+                <li><a href="#initiatives">Proiecte</a></li>
+                <li><a href="#leadership">Consiliul director</a></li>
+                <li><a href="#community-pitch">Propune o idee</a></li>
+            </ul>
+            <a href="#dashboard" class="lp-btn lp-btn--ink lp-btn--sm">Acces administrație</a>
         </div>
-        <button onclick="window.location.hash = '#dashboard'" class="px-3.5 sm:px-5 md:px-6 py-2 md:py-2.5 rounded-none border border-text-executive_dark bg-text-executive_dark text-surface-background hover:bg-surface-background hover:text-text-executive_dark transition-colors shrink-0">
-            <span class="font-headings text-[11px] sm:text-xs font-bold tracking-wider sm:tracking-widest uppercase whitespace-nowrap">Acces Administrație</span>
-        </button>
     </header>
 
-    <main class="relative z-10">
-        
-        <!-- SECTION 1: The Layered Hero -->
-        <section id="hero" class="relative min-h-screen flex flex-col justify-center px-6 lg:px-16 pt-[max(6.5rem,calc(5.5rem+env(safe-area-inset-top,0px)))] md:pt-28 pb-16 md:pb-24">
+    <main id="main" tabindex="-1" class="relative z-10">
 
-            <!-- Aurora / mesh gradient backdrop for chromatic depth -->
-            <div class="hero-aurora" aria-hidden="true">
-                <span class="aurora-blob aurora-1"></span>
-                <span class="aurora-blob aurora-2"></span>
-                <span class="aurora-blob aurora-3"></span>
-            </div>
-
-            <!-- Rotating editorial badge / scroll cue -->
-            <button type="button" class="rotating-badge hidden lg:flex" aria-label="Descoperă povestea clubului"
-                onclick="window.lenis ? window.lenis.scrollTo('#story', { offset: -60 }) : document.getElementById('story').scrollIntoView({ behavior: 'smooth' })">
-                <svg class="badge-ring" viewBox="0 0 200 200" aria-hidden="true">
-                    <defs><path id="badge-circle" d="M 100,100 m -80,0 a 80,80 0 1,1 160,0 a 80,80 0 1,1 -160,0"/></defs>
-                    <text><textPath href="#badge-circle">INTERACT CAMENA &bull; DISTRICT 2241 &bull; SERVICE ABOVE SELF &bull;</textPath></text>
-                </svg>
-                <span class="badge-core">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
-                </span>
-            </button>
-
-            <!-- Redesigned Grid Background (12 columns for editorial structure) -->
-            <div class="absolute inset-0 z-0 grid grid-cols-12 gap-0 px-6 lg:px-16 pointer-events-none opacity-20 select-none">
-                <div class="border-l border-text-executive_dark/20 h-full"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full"></div>
-                <div class="border-l border-text-executive_dark/20 h-full hidden md:block"></div>
-                <div class="border-l border-text-executive_dark/20 h-full border-r"></div>
-            </div>
-
-            <!-- Horizontal Grid Lines -->
-            <div class="absolute inset-0 z-0 flex flex-col pointer-events-none opacity-20 select-none">
-                <div class="border-b border-text-executive_dark/20 w-full h-[33vh]"></div>
-                <div class="border-b border-text-executive_dark/20 w-full h-[33vh]"></div>
-                <div class="border-b border-text-executive_dark/20 w-full h-[33vh]"></div>
-            </div>
-
-            <!-- Optional: 3D Canvas - highly transparent to not clash with the grid -->
-            <div id="spline-3d-canvas-container" class="absolute inset-0 z-0 opacity-10 mix-blend-multiply pointer-events-none">
-                <spline-viewer url="https://prod.spline.design/qZ7K5w-1n9yP3WwJ/scene.splinecode"></spline-viewer>
-            </div>
-            
-            <!-- Redesigned Hero Grid Content -->
-            <div class="relative z-10 w-full max-w-[100rem] mx-auto flex flex-col justify-center h-full gap-8 md:gap-12 px-0 lg:px-0 mt-4 md:mt-6">
-                
-                <!-- Left Aligned Header -->
-                <div class="w-full flex flex-col items-start justify-center select-none text-left relative z-20" data-parallax-hero="-8">
-                    <h1 class="hero-title split-lines font-headings text-[12vw] lg:text-[9vw] font-black text-text-executive_dark tracking-tighter leading-[0.85] uppercase mb-4">
-                        Interact<br><span class="text-outline">Camena</span>
-                    </h1>
-                    <span class="hero-subtitle font-display text-3xl lg:text-4xl text-sky-700 dark:text-sky-300 block italic tracking-wide font-light">
-                        Service Above Self
-                    </span>
-                </div>
-
-                <!-- Split columns for details & panel -->
-                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end w-full mt-4 md:mt-6">
-                    <!-- Left: GPS coordinates & description (Columns 1-7) -->
-                    <div class="hero-el lg:col-span-7 flex flex-col gap-6 items-start bg-white/50 backdrop-blur-sm p-5 md:p-6 border border-text-executive_dark/10">
-                        <!-- Technical details -->
-                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-data text-xs sm:text-sm md:text-base font-bold text-text-executive_dark tracking-widest uppercase bg-white/60 p-3.5 border border-text-executive_dark/10 shadow-sm w-full">
-                            <div class="flex items-center gap-2.5">
-                                <span class="w-2.5 h-2.5 bg-brand_signature-baby_blue shadow-[0_0_8px_rgba(160,216,239,0.8)] animate-pulse"></span>
-                                <span>DISTRICT 2241</span>
-                            </div>
-                            <div class="text-slate-600 dark:text-slate-300 hidden sm:block">//</div>
-                            <div>[ 46.9279° N, 26.3705° E ]</div>
-                            <div class="text-slate-600 dark:text-slate-300 hidden md:block">//</div>
-                            <div>PIATRA-NEAMȚ</div>
-                        </div>
-                        <p class="font-headings text-lg lg:text-2xl text-text-executive_dark leading-relaxed font-light max-w-2xl border-l-2 border-brand_signature-baby_blue pl-6">
-                            Dezvoltăm viitorii lideri ai comunității prin voluntariat de impact, inițiative civice susținute și un portofoliu vast de proiecte dedicate locuitorilor din Piatra-Neamț.
-                        </p>
-                        
-                        <button onclick="window.location.hash = '#dashboard'" class="magnetic mt-4 px-8 py-4 bg-text-executive_dark text-surface-background border border-text-executive_dark hover:bg-surface-background hover:text-text-executive_dark transition-all duration-300 font-headings text-xs font-bold tracking-widest uppercase flex items-center group">
-                            <span class="magnetic-inner flex items-center">ACCES ADMINISTRAȚIE
-                            <svg class="ml-4 w-4 h-4 transform group-hover:translate-x-2 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg></span>
-                        </button>
-                    </div>
-
-                    <!-- Right: Editorial Information Panel (Columns 8-12) -->
-                    <div class="hero-panel lg:col-span-5 flex flex-col gap-6 w-full relative z-20" data-parallax-hero="12">
-                        <div class="w-full bg-white/80 p-8 border border-text-executive_dark/10 backdrop-blur-md flex flex-col gap-8 shadow-sm">
-                            <div class="flex items-center justify-between border-b border-text-executive_dark/10 pb-4">
-                                <span class="font-data text-xs font-bold tracking-widest uppercase text-text-executive_dark">METRICI DE IMPACT</span>
-                                <div class="flex items-center gap-2">
-                                    <span class="w-2 h-2 bg-green-500 animate-pulse"></span>
-                                    <span class="font-data text-[10px] font-bold text-text-executive_dark uppercase">LIVE</span>
-                                </div>
-                            </div>
-                            
-                            <div class="grid grid-cols-2 gap-6">
-                                <div class="border-l-2 border-text-executive_dark/10 pl-4">
-                                    <div class="font-data text-[10px] uppercase text-text-executive_dark/60 tracking-widest font-bold">MEMBRI ACTIVI</div>
-                                    <div class="font-headings text-4xl font-black text-text-executive_dark mt-2"><span class="counter" data-count="60">0</span>+</div>
-                                </div>
-                                <div class="border-l-2 border-brand_signature-baby_blue pl-4">
-                                    <div class="font-data text-[10px] uppercase text-text-executive_dark/60 tracking-widest font-bold">PORTOFOLIU PROIECTE</div>
-                                    <div class="font-headings text-4xl font-black text-text-executive_dark mt-2"><span class="counter" data-count="9">0</span>+</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 1.5: Global → Local Storytelling -->
-        <section id="story" class="py-36 px-6 lg:px-16 bg-surface-background relative overflow-hidden">
-            <div class="absolute inset-0 opacity-[0.025] pointer-events-none" style="background-image: radial-gradient(#101D34 1px, transparent 1px); background-size: 26px 26px;"></div>
-            <div class="max-w-[100rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-16 relative z-10">
-                <!-- Sticky intro column -->
-                <div class="lg:col-span-4">
-                    <div class="lg:sticky lg:top-36 reveal-on-scroll">
-                        <span class="font-data text-xs font-bold tracking-widest uppercase text-brand_signature-baby_blue block mb-4">// DE LA GLOBAL LA LOCAL</span>
-                        <h2 class="font-headings text-4xl lg:text-5xl font-black tracking-tight text-text-executive_dark uppercase leading-[1.02] mb-6">O mișcare globală.<br><em class="em-accent">O poveste locală.</em></h2>
-                        <p class="font-headings text-base text-text-executive_dark/60 font-light max-w-sm">Facem parte din cea mai mare rețea de cluburi de tineret din lume — și o traducem în fapte, aici, acasă.</p>
-                    </div>
-                </div>
-
-                <!-- Timeline rail -->
-                <div class="lg:col-span-8 story-rail relative">
-                    <div class="story-line" aria-hidden="true"><div class="story-line-fill"></div></div>
-
-                    <div class="story-step reveal-on-scroll">
-                        <span class="story-kicker">Rotary International</span>
-                        <h3 class="story-title">O rețea planetară</h3>
-                        <p class="story-text">Interact este programul global de tineret al Rotary International — adolescenți care transformă empatia în acțiune, pe fiecare continent.</p>
-                        <div class="story-stats">
-                            <div><span class="counter" data-count="15000">0</span><span class="plus">+</span><em>cluburi în lume</em></div>
-                            <div><span class="counter" data-count="145">0</span><span class="plus">+</span><em>țări</em></div>
-                        </div>
-                    </div>
-
-                    <div class="story-step reveal-on-scroll">
-                        <span class="story-kicker">România &amp; Rep. Moldova</span>
-                        <h3 class="story-title">District 2241</h3>
-                        <p class="story-text">Sub egida Districtului 2241, cluburile Interact din România și Republica Moldova formează o singură generație de lideri în devenire.</p>
-                        <div class="story-stats">
-                            <div><span class="counter" data-count="2">0</span><em>țări, o echipă</em></div>
-                        </div>
-                    </div>
-
-                    <div class="story-step reveal-on-scroll">
-                        <span class="story-kicker">Piatra-Neamț</span>
-                        <h3 class="story-title">Interact Camena</h3>
-                        <p class="story-text">La poalele Pietricicăi scriem capitolul nostru: proiecte care pun orașul în mișcare, conduse integral de elevi. Motto-ul nostru — <em class="em-accent">Service Above Self</em>.</p>
-                        <div class="story-stats">
-                            <div><span class="counter" data-count="60">0</span><span class="plus">+</span><em>voluntari activi</em></div>
-                            <div><span class="counter" data-count="9">0</span><span class="plus">+</span><em>proiecte fanion</em></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 2: Philosophical Core -->
-        <section id="manifesto" class="py-40 px-6 lg:px-16 relative bg-brand_signature-cream border-y border-text-executive_dark/10 overflow-hidden">
-            <!-- Subtle Grid Pattern in Peach Background -->
-            <div class="absolute inset-0 opacity-[0.03]" style="background-image: radial-gradient(var(--text-executive_dark) 1px, transparent 1px); background-size: 20px 20px;"></div>
-            
-            <div class="max-w-[100rem] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-16 items-center relative z-10">
-                <!-- Columns 1-3: Number -->
-                <div class="lg:col-span-3 reveal-on-scroll flex justify-start">
-                    <span class="font-display italic font-black text-[180px] leading-none text-text-executive_dark/10 tracking-tighter" data-parallax="-50">
-                        01
-                    </span>
-                </div>
-                <!-- Columns 4-12: Content -->
-                <div class="lg:col-span-9 flex flex-col gap-10 reveal-on-scroll relative">
-                    <div class="absolute left-0 top-0 bottom-0 w-px bg-brand_signature-baby_blue"></div>
-                    <div class="pl-12">
-                        <p class="font-data text-xs text-text-executive_dark/50 leading-relaxed uppercase tracking-widest font-bold mb-6">
-                            // ARHITECTURA SCHIMBĂRII LOCALE
-                        </p>
-                        <h2 class="split-lines font-headings text-3xl lg:text-5xl font-black text-text-executive_dark tracking-tight leading-[1.1] mb-8 uppercase">
-                            EFICIENȚĂ DIGITALĂ.<br><em class="em-accent">Leadership comunitar.</em>
-                        </h2>
-                        <p class="font-headings text-lg lg:text-xl text-text-executive_dark/80 leading-relaxed font-light max-w-4xl">
-                            Nu facem doar voluntariat. Construim un ecosistem dedicat intervenției comunitare în Piatra-Neamț. Fiecare proiect este gândit, măsurat și executat cu pasiune și organizare impecabilă de către tineri dedicați.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 2.5: Impact Metrics Band -->
-        <section id="impact" class="impact-band relative overflow-hidden py-28 px-6 lg:px-16 bg-text-executive_dark">
-            <!-- Ambient glow -->
-            <div class="impact-glow" aria-hidden="true"></div>
-            <!-- Fine grid pattern -->
-            <div class="absolute inset-0 opacity-[0.06] pointer-events-none" style="background-image: linear-gradient(rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.4) 1px, transparent 1px); background-size: 56px 56px;"></div>
-
-            <div class="max-w-[100rem] mx-auto relative z-10">
-                <div class="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6 reveal-on-scroll">
+        <!-- HERO -->
+        <section id="hero" class="lp-hero">
+            <div class="lp-wrap">
+                <div class="lp-hero-grid">
                     <div>
-                        <span class="font-data text-xs font-bold tracking-widest uppercase text-brand_signature-baby_blue block mb-4">// IMPACT MĂSURAT</span>
-                        <h2 class="font-headings text-3xl lg:text-5xl font-black tracking-tight text-white uppercase leading-[1.05]">Cifre care<br>vorbesc singure</h2>
+                        <h1 class="hero-title split-lines">Interact<br>Camena</h1>
+                        <p class="hero-subtitle">Club de tineret Rotary din Piatra-Neamț</p>
+                        <div class="hero-el lp-hero-copy">
+                            <p>Organizăm turnee caritabile, ecologizări pe Cozla și Pietricica și pomul de Crăciun pentru copiii din satele nemțene. Suntem peste 60 de membri activi.</p>
+                            <div class="lp-hero-actions">
+                                <a href="#initiatives" class="lp-btn lp-btn--primary">Vezi proiectele</a>
+                                <a href="#leadership" class="lp-btn lp-btn--ghost">Cunoaște consiliul</a>
+                            </div>
+                        </div>
                     </div>
-                    <p class="font-headings text-sm lg:text-base text-white/50 font-light max-w-sm">
-                        Fiecare oră investită, fiecare proiect livrat și fiecare voluntar activ construiesc un oraș mai bun.
-                    </p>
-                </div>
 
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 border border-white/10">
-                    <div class="stat-tile reveal-on-scroll">
-                        <div class="stat-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                        </div>
-                        <div class="stat-num"><span class="counter" data-count="60">0</span><span class="stat-plus">+</span></div>
-                        <div class="stat-label">Membri Activi</div>
-                    </div>
-                    <div class="stat-tile reveal-on-scroll" style="transition-delay: 80ms;">
-                        <div class="stat-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                        </div>
-                        <div class="stat-num"><span class="counter" data-count="9">0</span><span class="stat-plus">+</span></div>
-                        <div class="stat-label">Proiecte Fanion</div>
-                    </div>
-                    <div class="stat-tile reveal-on-scroll" style="transition-delay: 160ms;">
-                        <div class="stat-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-                        </div>
-                        <div class="stat-num"><span class="counter" data-count="40">0</span><span class="stat-plus">+</span></div>
-                        <div class="stat-label">Evenimente / An</div>
-                    </div>
-                    <div class="stat-tile reveal-on-scroll" style="transition-delay: 240ms;">
-                        <div class="stat-icon">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                        </div>
-                        <div class="stat-num"><span class="counter" data-count="1200">0</span><span class="stat-plus">+</span></div>
-                        <div class="stat-label">Ore Voluntariat</div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SECTION 3: Strategic Initiatives (Dossiers) -->
-        <section id="initiatives" class="py-40 px-6 lg:px-16 relative overflow-hidden bg-surface-background">
-            <div class="max-w-[100rem] mx-auto relative z-10">
-                <div class="flex justify-between items-end mb-16 reveal-on-scroll border-b border-text-executive_dark/10 pb-8">
-                    <div>
-                        <span class="font-data text-xs font-bold tracking-widest uppercase text-brand_signature-baby_blue block mb-4">// PORTOFOLIU</span>
-                        <h2 class="split-lines font-headings text-4xl lg:text-6xl font-black tracking-tight text-text-executive_dark uppercase">Portofoliu de<br>Proiecte</h2>
-                    </div>
-                    <span class="font-display italic text-6xl text-text-executive_dark/10 hidden md:block" data-parallax="-40">02</span>
-                </div>
-                
-                <!-- Category Filter Pills -->
-                <div class="flex flex-wrap items-center justify-between gap-4 mb-8 reveal-on-scroll">
-                    <div class="flex flex-wrap items-center gap-2" id="project-filters">
-                        <button type="button" class="proj-filter-btn active" data-filter="all">Toate (10)</button>
-                        <button type="button" class="proj-filter-btn" data-filter="sport">Sport &amp; Ecologie (4)</button>
-                        <button type="button" class="proj-filter-btn" data-filter="social">Social &amp; Dezvoltare (3)</button>
-                        <button type="button" class="proj-filter-btn" data-filter="traditie">Tradiție &amp; Comunitate (3)</button>
-                    </div>
-                    <div class="font-data text-xs text-text-executive_dark/60 font-semibold uppercase tracking-wider hidden sm:block">
-                        Format Nativ 4:5 &bull; Clic pe afiș pentru dosarul complet
-                    </div>
-                </div>
-
-                <!-- Story Accordion Drawer (Dynamically Expanded in Grid Flow) -->
-                <div id="project-story-drawer" class="proj-story-drawer" aria-live="polite">
-                    <div class="proj-drawer-grid">
-                        <div class="proj-drawer-media">
-                            <img id="drawer-poster-img" src="/images/projects/rocking the court.jpg" alt="Poster Proiect" class="proj-drawer-poster" />
-                        </div>
-                        <div class="proj-drawer-content">
-                            <div>
-                                <div class="flex flex-wrap items-center gap-2 mb-3">
-                                    <span id="drawer-cat-badge" class="proj-drawer-kicker">Sport &amp; Ecologie</span>
-                                    <span id="drawer-collab-badge" class="hidden px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/30 rounded"></span>
-                                </div>
-                                <h3 id="drawer-title" class="proj-drawer-title">Rocking the Court</h3>
-                                <p id="drawer-tagline" class="proj-drawer-tagline">Turneu caritabil de streetball &amp; modernizare terenuri de sport</p>
-                                
-                                <div class="mb-5">
-                                    <span class="font-data text-[10.5px] font-bold text-brand_signature-baby_blue uppercase tracking-widest block mb-2">// DOSAR &amp; POVESTEA DIN CULISE</span>
-                                    <p id="drawer-story" class="proj-drawer-story">
-                                        Descriere proiect...
-                                    </p>
-                                </div>
-
-                                <div class="mb-4">
-                                    <span class="font-data text-[10.5px] font-bold text-brand_signature-baby_blue uppercase tracking-widest block mb-2">// METRICI DE IMPACT</span>
-                                    <div id="drawer-metrics" class="proj-drawer-metrics">
-                                        <!-- populated dynamically -->
+                    <!-- Poster collage: layered in 3D, tilts with the cursor on hover devices only -->
+                    <div class="hero-panel" data-parallax-hero="8">
+                        <div class="lp-collage" id="lp-collage">
+                            <span class="lp-collage-sheet o-grid-paper" aria-hidden="true"></span>
+                            <div class="lp-collage-stage" id="lp-collage-stage">
+                                <figure class="lp-collage-item lp-collage-item--a">
+                                    <div class="o-polaroid">
+                                        <span class="o-tape o-tape--left" aria-hidden="true"></span>
+                                        <img src="/images/projects/rocking the court.jpg" alt="Afișul turneului Rocking the Court" width="1170" height="1463" fetchpriority="high">
                                     </div>
-                                </div>
-                            </div>
-
-                            <div class="proj-drawer-actions">
-                                <span class="text-xs text-white/50 font-data uppercase tracking-wider">Interact Camena &bull; Service Above Self</span>
-                                <button type="button" class="proj-drawer-close" id="drawer-close-btn">Închide Dosarul &times;</button>
+                                </figure>
+                                <figure class="lp-collage-item lp-collage-item--b">
+                                    <div class="o-polaroid">
+                                        <span class="o-tape o-tape--right" aria-hidden="true"></span>
+                                        <img src="/images/projects/camena christmas tree.jpg" alt="Afișul proiectului Camena Christmas Tree" width="1170" height="1463">
+                                    </div>
+                                </figure>
+                                <figure class="lp-collage-item lp-collage-item--c">
+                                    <div class="o-polaroid">
+                                        <span class="o-tape" aria-hidden="true"></span>
+                                        <img src="/images/projects/ecoact.jpg" alt="Voluntari EcoAct cu sacii de deșeuri strânși" width="1080" height="1350" fetchpriority="high">
+                                        <figcaption>EcoAct, saci plini</figcaption>
+                                    </div>
+                                </figure>
+                                <figure class="lp-collage-item lp-collage-item--d">
+                                    <div class="o-polaroid">
+                                        <span class="o-tape o-tape--right" aria-hidden="true"></span>
+                                        <img src="/images/projects/summers last wish.jpg" alt="Afișul festivalului Summer’s Last Wish" width="1170" height="1463">
+                                    </div>
+                                </figure>
+                                <div class="lp-collage-stamp"><span class="o-stamp">Voluntari din<br>Piatra-Neamț</span></div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- 4:5 POSTER GRID (Zero Crop) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" id="project-grid">
+                <!-- Next steps: three real destinations on this page -->
+                <nav class="lp-next hero-el" aria-label="Pași următori">
+                    <a href="#initiatives" class="lp-next-item">
+                        <span class="lp-next-title">Vezi proiectele</span>
+                        <span class="lp-next-text">10 proiecte, de la ecologizări la turnee caritabile.</span>
+                    </a>
+                    <a href="#community-pitch" class="lp-next-item">
+                        <span class="lp-next-title">Propune o idee</span>
+                        <span class="lp-next-text">Trimite clubului un proiect nou pentru oraș.</span>
+                    </a>
+                    <a href="#dashboard" class="lp-next-item">
+                        <span class="lp-next-title">Acces administrație</span>
+                        <span class="lp-next-text">Prezențe, calendar și buget, pentru membrii cu cont.</span>
+                    </a>
+                </nav>
+            </div>
+        </section>
 
-                    <!-- Project 1: Rocking the Court -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="rocking-the-court" data-category="sport">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Sport &amp; Ecologie</span>
-                            <img src="/images/projects/rocking the court.jpg" alt="Rocking the Court" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Rocking the Court</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
+        <!-- IMPACT: the club's ledger, one blue band -->
+        <section id="impact" class="lp-band lp-band--blue lp-impact o-ledger-dark" aria-labelledby="impact-title">
+            <div class="lp-wrap">
+                <div class="lp-impact-head reveal-on-scroll">
+                    <div class="lp-impact-text">
+                        <h2 id="impact-title" class="lp-h2 split-lines">Socoteala clubului</h2>
+                        <p class="lp-sub">Plusul înseamnă „cel puțin”.</p>
+                    </div>
+                    <div class="lp-theme-words" id="lp-theme-words" role="img" aria-label="Create Lasting Impact, tema Rotary a acestui an">
+                        <img class="lp-tw lp-tw-1" src="/brand/create-lasting-impact.png" alt="" aria-hidden="true" width="1359" height="766" loading="lazy" decoding="async">
+                        <img class="lp-tw lp-tw-2" src="/brand/create-lasting-impact.png" alt="" aria-hidden="true" width="1359" height="766" loading="lazy" decoding="async">
+                        <img class="lp-tw lp-tw-3" src="/brand/create-lasting-impact.png" alt="" aria-hidden="true" width="1359" height="766" loading="lazy" decoding="async">
+                        <span class="lp-tw-marker" aria-hidden="true"></span>
+                    </div>
+                </div>
+                <ol class="lp-figures reveal-on-scroll">
+                    <li><span class="lp-figure-num"><span class="counter" data-count="60">60</span>+</span><span class="lp-figure-label">membri activi</span></li>
+                    <li><span class="lp-figure-num"><span class="counter" data-count="10">10</span></span><span class="lp-figure-label">proiecte în portofoliu</span></li>
+                    <li><span class="lp-figure-num"><span class="counter" data-count="40">40</span>+</span><span class="lp-figure-label">evenimente pe an</span></li>
+                    <li><span class="lp-figure-num"><span class="counter" data-count="1200">1.200</span>+</span><span class="lp-figure-label">ore de voluntariat</span></li>
+                </ol>
+            </div>
+        </section>
+
+        <!-- STORY: Rotary -> District 2241 -> Piatra-Neamț -->
+        <section id="story" class="lp-band lp-band--paper lp-story">
+            <div class="lp-wrap lp-story-grid">
+                <div class="lp-story-intro reveal-on-scroll">
+                    <h2 class="lp-h2 split-lines">De la Rotary<br>la Piatra-Neamț</h2>
+                    <p class="lp-sub lp-sub--gap">Unde se află clubul nostru în rețeaua Rotary.</p>
+                </div>
+
+                <div class="lp-rail">
+                    <div class="lp-rail-line" aria-hidden="true"><div class="lp-rail-fill"></div></div>
+
+                    <div class="lp-step reveal-on-scroll">
+                        <p class="lp-step-where">În lume</p>
+                        <h3 class="lp-h3">Rotary International</h3>
+                        <p>Interact este programul Rotary pentru tineri: peste 15.000 de cluburi, în peste 145 de țări.</p>
                     </div>
 
-                    <!-- Project 2: FUTNET -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="futnet" data-category="sport">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Sport &amp; Ecologie</span>
-                            <img src="/images/projects/futnet.jpg" alt="FUTNET" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">FUTNET</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
+                    <div class="lp-step reveal-on-scroll">
+                        <p class="lp-step-where">România și Republica Moldova</p>
+                        <h3 class="lp-h3">District&nbsp;2241</h3>
+                        <p>Districtul care reunește cluburile Interact din cele două țări.</p>
                     </div>
 
-                    <!-- Project 3: ECOACT -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="ecoact" data-category="sport">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Sport &amp; Ecologie</span>
-                            <img src="/images/projects/ecoact.jpg" alt="ECOACT" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">ECOACT</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
+                    <div class="lp-step reveal-on-scroll">
+                        <p class="lp-step-where">Piatra-Neamț</p>
+                        <h3 class="lp-h3">Interact Camena</h3>
+                        <p>Clubul nostru, la poalele Pietricicăi. Proiectele de mai jos sunt conduse în întregime de elevi.</p>
                     </div>
+                </div>
+            </div>
+        </section>
 
-                    <!-- Project 4: Padelicious -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="padelicious" data-category="sport">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Sport &amp; Ecologie</span>
-                            <img src="/images/projects/padelicious.jpg" alt="Padelicious" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Padelicious</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+        <!-- POSTER STRIP: static row on desktop, scroll-snap on touch widths -->
+        <section class="lp-band lp-band--ink lp-strip" aria-label="Afișe din proiectele clubului">
+            <div class="lp-wrap">
+                <ul class="lp-strip-row" tabindex="0" aria-label="Afișe, derulează orizontal pe ecrane mici">
+                    <li class="lp-strip-item"><img src="/images/projects/futnet.jpg" alt="Afișul turneului Futnet" width="1170" height="1463" loading="lazy" decoding="async"></li>
+                    <li class="lp-strip-item"><img src="/images/projects/padelicious.jpg" alt="Afișul turneului Padelicious" width="1080" height="1349" loading="lazy" decoding="async"></li>
+                    <li class="lp-strip-item"><img src="/images/projects/minte-ma frumos.jpg" alt="Afișul jocului Minte-mă Frumos" width="1061" height="1335" loading="lazy" decoding="async"></li>
+                    <li class="lp-strip-item"><img src="/images/projects/la familia.jpg" alt="Afișul proiectului La Familia" width="1080" height="1350" loading="lazy" decoding="async"></li>
+                    <li class="lp-strip-item"><img src="/images/projects/Date or mate.jpg" alt="Afișul serii Date or Mate" width="1080" height="1350" loading="lazy" decoding="async"></li>
+                    <li class="lp-strip-item"><img src="/images/projects/interact of crime.jpg" alt="Afișul jocului Interact of Crime" width="1170" height="1463" loading="lazy" decoding="async"></li>
+                </ul>
+            </div>
+        </section>
 
-                    <!-- Project 5: Minte-mă Frumos -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="minte-ma-frumos" data-category="social">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Social &amp; Oratorie</span>
-                            <img src="/images/projects/minte-ma frumos.jpg" alt="Minte-mă Frumos" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Minte-mă Frumos</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+        <!-- MOTTO + four-way test: gold band, ink text (wording from the login panel) -->
+        <section id="manifesto" class="lp-band lp-band--gold lp-motto" aria-labelledby="motto-title">
+            <div class="lp-wrap lp-motto-grid">
+                <div class="reveal-on-scroll">
+                    <h2 id="motto-title" class="lp-motto-text split-lines" lang="en">Service<br>Above Self</h2>
+                    <p class="lp-motto-lead">A servi mai presus de sine. Motto-ul Rotary. La noi înseamnă proiecte planificate, măsurate și duse la capăt de elevi voluntari.</p>
+                </div>
+                <div class="lp-test reveal-on-scroll">
+                    <h3 class="lp-test-title">Testul celor patru întrebări</h3>
+                    <p class="lp-test-lead">Dintre lucrurile pe care le gândim, le spunem sau le întreprindem în comunitate:</p>
+                    <ol class="lp-test-list">
+                        <li>Este oare adevărat?</li>
+                        <li>Este loial și corect pentru toți?</li>
+                        <li>Va consolida bunăvoința și buna înțelegere?</li>
+                        <li>Va fi în folosul tuturor celor interesați?</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
 
-                    <!-- Project 6: Date or Mate -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="date-or-mate" data-category="social">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Valentine's Special</span>
-                            <img src="/images/projects/Date or mate.jpg" alt="Date or Mate" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Date or Mate</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+        <!-- PROJECTS: stapled posters -->
+        <section id="initiatives" class="lp-band lp-band--paper-dark lp-projects">
+            <div class="lp-wrap">
+                <div class="lp-head reveal-on-scroll">
+                    <h2 class="lp-h2" data-fx="stamp">Ce am organizat</h2>
+                    <p class="lp-sub">Fiecare afiș e un proiect făcut de voluntarii clubului. Apasă pe un afiș ca să citești povestea.</p>
+                </div>
 
-                    <!-- Project 7: La Familia -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="la-familia" data-category="social">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Solidaritate Socială</span>
-                            <img src="/images/projects/la familia.jpg" alt="La Familia" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">La Familia</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="lp-filters reveal-on-scroll" id="project-filters" role="tablist" aria-label="Filtrare proiecte după categorie">
+                    <button type="button" class="lp-filter active" data-filter="all">Toate (10)</button>
+                    <button type="button" class="lp-filter" data-filter="sport">Sport și ecologie (4)</button>
+                    <button type="button" class="lp-filter" data-filter="social">Social (3)</button>
+                    <button type="button" class="lp-filter" data-filter="traditie">Tradiție și comunitate (3)</button>
+                </div>
 
-                    <!-- Project 8: Camena Christmas Tree -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="camena-christmas-tree" data-category="traditie">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Tradiție de Iarnă</span>
-                            <img src="/images/projects/camena christmas tree.jpg" alt="Camena Christmas Tree" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Camena Christmas Tree</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+                <div class="lp-poster-grid" id="project-grid">
 
-                    <!-- Project 9: Summer's Last Wish -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="summers-last-wish" data-category="traditie">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Festival Comunitar</span>
-                            <img src="/images/projects/summers last wish.jpg" alt="Summer's Last Wish" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Summer's Last Wish</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="rocking-the-court" data-category="sport" tabindex="0" role="button" aria-label="Deschide povestea Rocking the Court">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/rocking the court.jpg" alt="Rocking the Court" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Rocking the Court</h3>
+                        <p class="lp-poster-cat">Sport și ecologie</p>
+                    </article>
 
-                    <!-- Project 10: Interact of Crime -->
-                    <div class="proj-poster-card reveal-on-scroll" data-proj-id="interact-of-crime" data-category="traditie">
-                        <div class="proj-poster-frame">
-                            <span class="proj-poster-badge">Parteneriat Oficial</span>
-                            <img src="/images/projects/interact of crime.jpg" alt="Interact of Crime" class="proj-poster-img" loading="lazy">
-                        </div>
-                        <div class="proj-poster-footer">
-                            <h3 class="proj-poster-title">Interact of Crime</h3>
-                            <div class="proj-poster-cta">
-                                <span>Află povestea</span>
-                                <span class="font-bold text-sm">&darr;</span>
-                            </div>
-                        </div>
-                    </div>
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="futnet" data-category="sport" tabindex="0" role="button" aria-label="Deschide povestea FUTNET">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/futnet.jpg" alt="FUTNET" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Futnet</h3>
+                        <p class="lp-poster-cat">Sport și ecologie</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="ecoact" data-category="sport" tabindex="0" role="button" aria-label="Deschide povestea ECOACT">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/ecoact.jpg" alt="ECOACT" width="1080" height="1350" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">EcoAct</h3>
+                        <p class="lp-poster-cat">Sport și ecologie</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="padelicious" data-category="sport" tabindex="0" role="button" aria-label="Deschide povestea Padelicious">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/padelicious.jpg" alt="Padelicious" width="1080" height="1349" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Padelicious</h3>
+                        <p class="lp-poster-cat">Sport și ecologie</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="minte-ma-frumos" data-category="social" tabindex="0" role="button" aria-label="Deschide povestea Minte-mă Frumos">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/minte-ma frumos.jpg" alt="Minte-mă Frumos" width="1061" height="1335" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Minte-mă Frumos</h3>
+                        <p class="lp-poster-cat">Social și oratorie</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="date-or-mate" data-category="social" tabindex="0" role="button" aria-label="Deschide povestea Date or Mate">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/Date or mate.jpg" alt="Date or Mate" width="1080" height="1350" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Date or Mate</h3>
+                        <p class="lp-poster-cat">De Valentine’s Day</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="la-familia" data-category="social" tabindex="0" role="button" aria-label="Deschide povestea La Familia">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/la familia.jpg" alt="La Familia" width="1080" height="1350" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">La Familia</h3>
+                        <p class="lp-poster-cat">Solidaritate socială</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="camena-christmas-tree" data-category="traditie" tabindex="0" role="button" aria-label="Deschide povestea Camena Christmas Tree">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/camena christmas tree.jpg" alt="Camena Christmas Tree" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Camena Christmas Tree</h3>
+                        <p class="lp-poster-cat">Tradiție de iarnă</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="summers-last-wish" data-category="traditie" tabindex="0" role="button" aria-label="Deschide povestea Summer's Last Wish">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/summers last wish.jpg" alt="Summer's Last Wish" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Summer’s Last Wish</h3>
+                        <p class="lp-poster-cat">Festival de final de vară</p>
+                    </article>
+
+                    <article class="lp-poster reveal-on-scroll" data-proj-id="interact-of-crime" data-category="traditie" tabindex="0" role="button" aria-label="Deschide povestea Interact of Crime">
+                        <div class="lp-poster-sheet"><span class="o-staple" aria-hidden="true"></span><img src="/images/projects/interact of crime.jpg" alt="Interact of Crime" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <h3 class="lp-poster-title">Interact of Crime</h3>
+                        <p class="lp-poster-cat">Cu Interact Piatra-Neamț</p>
+                    </article>
 
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 4: Governance Corps (Dossier Profiles) -->
-        <section id="leadership" class="pt-40 pb-32 px-6 lg:px-16 bg-[#FFFFFF] border-y border-text-executive_dark/10 relative overflow-hidden">
-
-            <!-- ── INTRO: Welcome the New Board ─────────────────────────────── -->
-            <div class="max-w-[100rem] mx-auto mb-28">
-
-                <!-- Section header -->
-                <div class="mb-14 reveal-on-scroll border-b border-text-executive_dark/10 pb-8 flex justify-between items-end">
-                    <div>
-                        <span class="font-data text-xs font-bold tracking-widest uppercase text-brand_signature-baby_blue block mb-4">// COMMAND STRUCTURE</span>
-                        <h2 class="split-lines font-headings text-4xl lg:text-6xl font-black tracking-tight text-text-executive_dark uppercase">Consiliul Director</h2>
-                    </div>
-                    <span class="font-display italic text-6xl text-text-executive_dark/10 hidden md:block" data-parallax="-40">03</span>
+        <!-- BOARD: group photo + large colour-plated portraits -->
+        <section id="leadership" class="lp-band lp-band--paper lp-board" aria-labelledby="board-title">
+            <div class="lp-wrap">
+                <div class="lp-head lp-head--split reveal-on-scroll">
+                    <h2 id="board-title" class="lp-h2 lp-h2--ledger" data-fx="ledger">Consiliul director</h2>
+                    <p class="lp-sub">Mandatul 2026–2027. Apasă pe o fotografie ca să vezi ce face fiecare.</p>
                 </div>
 
-                <!-- Cinematic group-photo hero -->
-                <div id="board-hero" class="board-hero-wrap reveal-on-scroll w-full flex flex-col items-center">
-
-                    <!-- Eyebrow row (Clean independent top bar before photo) -->
-                    <div class="board-hero-eyebrow w-full max-w-5xl flex items-center justify-between gap-4">
-                        <div class="flex items-center gap-3">
-                            <span class="board-hero-kicker font-data text-xs font-bold tracking-widest text-brand_signature-baby_blue uppercase">// NEW CHAPTER</span>
-                            <span class="text-text-executive_dark/30 hidden sm:inline">&bull;</span>
-                            <span class="font-data text-[11px] font-semibold tracking-wider text-text-executive_dark/60 uppercase hidden sm:inline">[ 46.9279° N, 26.3705° E ]</span>
-                        </div>
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-2 h-2 bg-brand_signature-baby_blue animate-pulse inline-block rounded-full"></span>
-                            <span class="font-data text-[11px] font-bold tracking-widest uppercase text-text-executive_dark/60">Interact Camena &bull; 2025–2026</span>
-                        </div>
-                    </div>
-
-                    <!-- Photo frame (Centered, reshaped & beautifully framed) -->
-                    <div class="board-hero-frame w-full max-w-5xl mx-auto rounded-2xl md:rounded-3xl overflow-hidden shadow-2xl relative" id="board-photo-frame">
-                        <img
-                            id="board-group-img"
-                            src="/images/board/board-all.jpg"
-                            alt="Meet the New Board Interact Camena 2025–2026"
-                            class="board-hero-img w-full block object-cover"
-                            onerror="this.style.display='none'; document.getElementById('board-placeholder').style.display='flex';"
-                        />
-                        <!-- Placeholder shown when photo is missing -->
-                        <div id="board-placeholder" class="board-hero-placeholder" style="display:none;">
-                            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                            <p>Adaugă fotografia de grup la<br><code>/public/images/board/board-all.jpg</code></p>
-                        </div>
-                        <!-- Cinematic overlay -->
-                        <div class="board-hero-overlay" aria-hidden="true">
-                            <div class="board-hero-overlay-content">
-                                <h3 class="board-hero-title">Meet<br><em>the New Board</em></h3>
-                                <p class="board-hero-subtitle">Consiliul director al clubului Interact Camena Piatra-Neamț — dedicat serviciului comunitar și excelenței.</p>
-                            </div>
-                            <!-- Decorative grid lines -->
-                            <div class="board-hero-grid" aria-hidden="true">
-                                <span></span><span></span><span></span><span></span>
+                <figure id="board-hero" class="lp-board-group reveal-on-scroll">
+                    <div class="lp-board-group-frame o-crop-marks" id="board-photo-frame">
+                        <span class="o-tape o-tape--left" aria-hidden="true"></span>
+                        <span class="o-tape o-tape--right" aria-hidden="true"></span>
+                        <div class="lp-board-group-crop">
+                            <img
+                                src="/images/board/board-all.jpg"
+                                alt="Consiliul Director Interact Camena 2026–2027, toți opt membrii, îmbrăcați în alb"
+                                width="1170" height="1463" loading="lazy" decoding="async"
+                                onerror="this.style.display='none'; document.getElementById('board-placeholder').style.display='flex';"
+                            />
+                            <div id="board-placeholder" class="board-hero-placeholder" style="display:none;">
+                                <p>Fotografia de grup lipsește: <code>/public/images/board/board-all.jpg</code></p>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
+                    <figcaption class="lp-board-caption">Toți opt, în alb. Mandatul ’26–’27</figcaption>
+                </figure>
 
-            <!-- ── MEMBER CARDS ─────────────────────────────────────────────── -->
-            <div class="max-w-[100rem] mx-auto">
-                <div class="mb-10 reveal-on-scroll">
-                    <span class="font-data text-xs font-bold tracking-widest uppercase text-brand_signature-baby_blue">// MEMBRI BOARD</span>
-                </div>
+                <div class="lp-members" id="gov-grid">
 
-                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="gov-grid">
-
-                    <div class="member-photo-card gov-anim" data-gov-i="0">
-                        <img src="/images/board/timofte-teodora.jpg" alt="Timofte Teodora" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">01</span>
-                            <div>
-                                <h3 class="member-photo-name">Timofte Teodora</h3>
-                                <span class="member-photo-role member-photo-role-lead">Președinte</span>
-                            </div>
+                    <article class="lp-member lp-member--blue" data-gov-i="0" data-member-id="timofte-teodora" tabindex="0" role="button" aria-label="Timofte Teodora, Președinte. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/timofte-teodora.jpg" alt="Timofte Teodora" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/timofte-teodora.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Timofte Teodora</h3>
+                            <p class="lp-member-role">Președinte</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="1">
-                        <img src="/images/board/pascaru-rares.jpg" alt="Pascaru Rareș" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">02</span>
-                            <div>
-                                <h3 class="member-photo-name">Pascaru Rareș</h3>
-                                <span class="member-photo-role">Vicepreședinte</span>
-                            </div>
+                    <article class="lp-member lp-member--gold" data-gov-i="1" data-member-id="pascaru-rares" tabindex="0" role="button" aria-label="Pascaru Rareș, Vicepreședinte. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/pascaru-rares.jpg" alt="Pascaru Rareș" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/pascaru-rares.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Pascaru Rareș</h3>
+                            <p class="lp-member-role">Vicepreședinte</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="2">
-                        <img src="/images/board/cacciola-anastasia.jpg" alt="Cacciola Anastasia" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">03</span>
-                            <div>
-                                <h3 class="member-photo-name">Cacciola Anastasia</h3>
-                                <span class="member-photo-role">Secretar</span>
-                            </div>
+                    <article class="lp-member lp-member--ink" data-gov-i="2" data-member-id="cacciola-anastasia" tabindex="0" role="button" aria-label="Cacciola Anastasia, Secretar. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/cacciola-anastasia.jpg" alt="Cacciola Anastasia" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/cacciola-anastasia.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Cacciola Anastasia</h3>
+                            <p class="lp-member-role">Secretar</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="3">
-                        <img src="/images/board/popa-matei.jpg" alt="Popa Matei" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">04</span>
-                            <div>
-                                <h3 class="member-photo-name">Popa Matei</h3>
-                                <span class="member-photo-role">Director PR</span>
-                            </div>
+                    <article class="lp-member lp-member--sand" data-gov-i="3" data-member-id="popa-matei" tabindex="0" role="button" aria-label="Popa Matei, Director PR. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/popa-matei.jpg" alt="Popa Matei" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/popa-matei.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Popa Matei</h3>
+                            <p class="lp-member-role">Director PR</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="4">
-                        <img src="/images/board/caruntu-ruxandra.jpg" alt="Căruntu Ruxandra" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">05</span>
-                            <div>
-                                <h3 class="member-photo-name">Căruntu Ruxandra</h3>
-                                <span class="member-photo-role">Agent PR</span>
-                            </div>
+                    <article class="lp-member lp-member--gold" data-gov-i="4" data-member-id="caruntu-ruxandra" tabindex="0" role="button" aria-label="Căruntu Ruxandra, Agent PR. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/caruntu-ruxandra.jpg" alt="Căruntu Ruxandra" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/caruntu-ruxandra.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Căruntu Ruxandra</h3>
+                            <p class="lp-member-role">Agent PR</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="5">
-                        <img src="/images/board/mazare-sofia.jpg" alt="Mazăre Sofia" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">06</span>
-                            <div>
-                                <h3 class="member-photo-name">Mazăre Sofia</h3>
-                                <span class="member-photo-role">Project Manager</span>
-                            </div>
+                    <article class="lp-member lp-member--blue" data-gov-i="5" data-member-id="mazare-sofia" tabindex="0" role="button" aria-label="Mazăre Sofia, Project Manager. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/mazare-sofia.jpg" alt="Mazăre Sofia" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/mazare-sofia.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Mazăre Sofia</h3>
+                            <p class="lp-member-role">Project Manager</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="6">
-                        <img src="/images/board/popa-ioana.jpg" alt="Popa Ioana" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">07</span>
-                            <div>
-                                <h3 class="member-photo-name">Popa Ioana</h3>
-                                <span class="member-photo-role">Past President</span>
-                            </div>
+                    <article class="lp-member lp-member--sand" data-gov-i="6" data-member-id="popa-ioana" tabindex="0" role="button" aria-label="Popa Ioana, Past President. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/popa-ioana.jpg" alt="Popa Ioana" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/popa-ioana.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Popa Ioana</h3>
+                            <p class="lp-member-role">Past President</p>
                         </div>
-                    </div>
+                    </article>
 
-                    <div class="member-photo-card gov-anim" data-gov-i="7">
-                        <img src="/images/board/stan-stefan.jpg" alt="Stan Rareș Ștefan" class="member-photo-img" loading="lazy">
-                        <div class="member-photo-overlay">
-                            <span class="member-photo-index">08</span>
-                            <div>
-                                <h3 class="member-photo-name">Stan Rareș Ștefan</h3>
-                                <span class="member-photo-role">Trezorier</span>
-                            </div>
+                    <article class="lp-member lp-member--ink" data-gov-i="7" data-member-id="stan-stefan" tabindex="0" role="button" aria-label="Stan Rareș Ștefan, Trezorier. Deschide povestea">
+                        <span class="o-tape" aria-hidden="true"></span>
+                        <div class="lp-member-photo"><img src="/images/board/stan-stefan.jpg" alt="Stan Rareș Ștefan" width="1170" height="1463" loading="lazy" decoding="async"><img class="lp-member-duo" src="/images/board/stan-stefan.jpg" alt="" aria-hidden="true" width="1170" height="1463" loading="lazy" decoding="async"></div>
+                        <div class="lp-member-plate">
+                            <h3 class="lp-member-name">Stan Rareș Ștefan</h3>
+                            <p class="lp-member-role">Trezorier</p>
                         </div>
-                    </div>
+                    </article>
 
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 4.5: Project Marquee Band -->
-        <section class="marquee-band bg-text-executive_dark py-8 relative overflow-hidden select-none" aria-hidden="true">
-            <div class="marquee-track font-headings text-4xl lg:text-6xl font-black uppercase tracking-tight">
-                <span class="marquee-seg">
-                    <span>ECOACT</span><span class="dot">&bull;</span>
-                    <span>Rocking the Court</span><span class="dot">&bull;</span>
-                    <span>La Familia</span><span class="dot">&bull;</span>
-                    <span>Date or Mate</span><span class="dot">&bull;</span>
-                    <span>FUTNET</span><span class="dot">&bull;</span>
-                    <span>Padelicious</span><span class="dot">&bull;</span>
-                    <span>Camena Christmas Tree</span><span class="dot">&bull;</span>
-                    <span>Summer's Last Wish</span><span class="dot">&bull;</span>
-                    <span>Minte-mă Frumos</span><span class="dot">&bull;</span>
-                    <span>Interact of Crime</span><span class="dot">&bull;</span>
-                </span>
-                <span class="marquee-seg" aria-hidden="true">
-                    <span>ECOACT</span><span class="dot">&bull;</span>
-                    <span>Rocking the Court</span><span class="dot">&bull;</span>
-                    <span>La Familia</span><span class="dot">&bull;</span>
-                    <span>Date or Mate</span><span class="dot">&bull;</span>
-                    <span>FUTNET</span><span class="dot">&bull;</span>
-                    <span>Padelicious</span><span class="dot">&bull;</span>
-                    <span>Camena Christmas Tree</span><span class="dot">&bull;</span>
-                    <span>Summer's Last Wish</span><span class="dot">&bull;</span>
-                    <span>Minte-mă Frumos</span><span class="dot">&bull;</span>
-                    <span>Interact of Crime</span><span class="dot">&bull;</span>
-                </span>
+        <!-- CLOSING CALL TO ACTION: blue band -->
+        <section class="lp-band lp-band--blue lp-cta o-perforated" aria-labelledby="cta-title">
+            <div class="lp-wrap lp-cta-grid">
+                <div class="reveal-on-scroll">
+                    <h2 id="cta-title" class="lp-h2" data-fx="words">Ai un proiect<br>pentru Piatra-Neamț?</h2>
+                    <p class="lp-sub">Echipa Interact Camena citește fiecare propunere și te contactează. Ai nevoie doar de o descriere și de un PDF.</p>
+                </div>
+                <div class="lp-cta-actions reveal-on-scroll">
+                    <a href="#community-pitch" class="lp-btn lp-btn--gold">Scrie propunerea</a>
+                    <a href="#initiatives" class="lp-btn lp-btn--on-blue">Vezi proiectele</a>
+                </div>
             </div>
         </section>
 
-        <!-- SECTION 5: Initiative Intake Portal -->
-        <section id="community-pitch" class="py-40 px-6 lg:px-16 bg-brand_signature-cream relative overflow-hidden">
-            <!-- Subtle Grid Pattern -->
-            <div class="absolute inset-0 opacity-[0.04]" style="background-image: linear-gradient(var(--text-executive_dark) 1px, transparent 1px), linear-gradient(90deg, var(--text-executive_dark) 1px, transparent 1px); background-size: 40px 40px;"></div>
-            
-            <div id="community-pitch-root" class="relative z-10 max-w-3xl mx-auto"></div>
+        <!-- COMMUNITY PITCH (React form mounts here) -->
+        <section id="community-pitch" class="lp-band lp-band--paper-dark lp-pitch">
+            <div class="lp-wrap">
+                <div id="community-pitch-root" class="lp-pitch-inner"></div>
+            </div>
         </section>
 
-        <!-- SECTION 6: The Massive Footer -->
-        <footer class="bg-surface-background pt-40 pb-12 overflow-hidden relative border-t border-text-executive_dark/10">
-            <div class="max-w-[100rem] mx-auto px-6 lg:px-16 flex flex-col md:flex-row items-center justify-between gap-12 z-10 relative mb-32">
-                <div class="reveal-on-scroll w-full md:w-auto text-center md:text-left">
-                    <span class="font-data text-xs font-bold uppercase tracking-widest text-brand_signature-baby_blue block mb-4">// SECURE PROTOCOL</span>
-                    <h2 class="font-headings text-3xl lg:text-4xl font-black text-text-executive_dark mb-4 uppercase tracking-tight">Acces Administrație Internă</h2>
-                    <p class="font-headings text-sm lg:text-base text-text-executive_dark/80 max-w-md font-light mb-8">
-                        Portal dedicat exclusiv membrilor board-ului Interact Camena pentru gestionarea platformei.
-                    </p>
-                    <button id="system-access-btn" onclick="window.location.hash = '#dashboard'" class="magnetic bg-surface-background text-text-executive_dark border-2 border-text-executive_dark px-10 py-4 rounded-none hover:bg-text-executive_dark hover:text-surface-background transition-colors duration-300 group inline-flex items-center justify-center">
-                        <span class="magnetic-inner font-headings text-xs font-bold tracking-widest uppercase flex items-center">
-                            LOGIN SISTEM
-                            <svg class="ml-4 w-4 h-4 transform group-hover:translate-x-2 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                        </span>
-                    </button>
-                </div>
-                <div class="text-center md:text-right reveal-on-scroll">
-                    <p class="font-headings text-sm lg:text-base text-text-executive_dark font-medium leading-relaxed text-right">
-                        Piatra-Neamț, România<br>Service Above Self
-                    </p>
-                    <p class="font-data text-[10px] text-text-executive_dark/50 font-bold uppercase tracking-widest mt-6 text-right">
-                        © 2026 INTERACT CAMENA
-                    </p>
-                    <div class="mt-4 flex flex-wrap gap-3 justify-center md:justify-end">
-                        <a href="/termeni-si-conditii.html" class="inline-flex items-center gap-2 font-headings text-xs font-bold uppercase tracking-wider text-text-executive_dark bg-text-executive_dark/5 hover:bg-text-executive_dark hover:text-surface-background border border-text-executive_dark/20 px-4 py-2.5 rounded-full transition-all duration-300 shadow-sm">
-                            <svg class="w-4 h-4 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            Termeni și Condiții
-                        </a>
-                        <a href="/politica-de-confidentialitate.html" class="inline-flex items-center gap-2 font-headings text-xs font-bold uppercase tracking-wider text-text-executive_dark bg-text-executive_dark/5 hover:bg-text-executive_dark hover:text-surface-background border border-text-executive_dark/20 px-4 py-2.5 rounded-full transition-all duration-300 shadow-sm">
-                            <svg class="w-4 h-4 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                            Politica de Confidențialitate
-                        </a>
+        <!-- FOOTER -->
+        <footer class="lp-footer">
+            <div class="lp-wrap">
+                <div class="lp-footer-grid">
+                    <div class="lp-footer-col">
+                        <img src="/logo.png" alt="Interact Camena Piatra-Neamț" width="887" height="244" class="lp-footer-logo" loading="lazy" decoding="async">
+                        <p>Club de tineret Rotary din Piatra-Neamț.</p>
+                        <p lang="en" class="lp-footer-motto">Service Above Self</p>
+                        <figure class="lp-sponsor">
+                            <img src="/brand/rotary-piatra-neamt-camena.jpg" alt="Rotary Club Piatra Neamț Camena" width="1294" height="513" loading="lazy" decoding="async">
+                            <figcaption>Club sponsor: Rotary Club Piatra Neamț Camena</figcaption>
+                        </figure>
+                    </div>
+                    <nav class="lp-footer-col" aria-labelledby="footer-links-title">
+                        <h2 id="footer-links-title" class="lp-footer-h">Pe pagină</h2>
+                        <ul class="lp-footer-links">
+                            <li><a href="#initiatives">Proiecte</a></li>
+                            <li><a href="#leadership">Consiliul director</a></li>
+                            <li><a href="#community-pitch">Propune o idee</a></li>
+                            <li><a href="/termeni-si-conditii.html">Termeni și condiții</a></li>
+                            <li><a href="/politica-de-confidentialitate.html">Politica de confidențialitate</a></li>
+                        </ul>
+                    </nav>
+                    <div class="lp-footer-col">
+                        <h2 class="lp-footer-h">Unde ne găsești</h2>
+                        <p>Piatra-Neamț, România<br>Rotary District&nbsp;2241<br>România și Republica Moldova</p>
+                        <p class="lp-footer-note">Platforma clubului: prezențe, calendar și buget, pentru membrii cu cont.</p>
+                        <button type="button" id="system-access-btn" onclick="window.location.hash = '#dashboard'" class="lp-btn lp-btn--gold lp-btn--sm">Acces administrație</button>
                     </div>
                 </div>
-            </div>
-
-            <!-- Massive Footer Text -->
-            <div class="w-full relative flex justify-center items-end opacity-[0.03] pointer-events-none select-none -mb-8 lg:-mb-16">
-                <h1 class="footer-mega font-display italic font-black text-[25vw] leading-[0.7] text-text-executive_dark tracking-tighter m-0 p-0 text-center w-full">
-                    CAMENA
-                </h1>
+                <p class="lp-footer-copy">© 2026 Interact Camena</p>
+                <!-- Club rubber stamp, pressed over the closing rule (decorative; same facts as the text above) -->
+                <svg class="o-seal lp-footer-seal" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                    <defs><path id="lp-seal-ring" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0"/></defs>
+                    <circle cx="50" cy="50" r="48" stroke-width="2"/>
+                    <circle cx="50" cy="50" r="45" stroke-width="0.8"/>
+                    <circle cx="50" cy="50" r="28" stroke-width="0.8"/>
+                    <text font-size="8.2" letter-spacing="0.6"><textPath href="#lp-seal-ring" textLength="228" lengthAdjust="spacing">INTERACT CAMENA · PIATRA-NEAMȚ · D 2241 ·</textPath></text>
+                    <text x="50" y="47" text-anchor="middle" font-size="9">ROTARY</text>
+                    <text x="50" y="60" text-anchor="middle" font-size="9.5">’26–’27</text>
+                </svg>
             </div>
         </footer>
+
+        <!-- UNIFIED INTERACTIVE SPOTLIGHT MODAL (Projects & Board) -->
+        <div id="showcase-modal" class="lp-modal" role="dialog" aria-modal="true" aria-labelledby="sm-title" aria-hidden="true">
+            <div class="lp-modal-backdrop" id="sm-backdrop"></div>
+            <div class="lp-modal-shell">
+                <div class="lp-modal-card" id="sm-card">
+                    <div class="lp-modal-media">
+                        <img id="sm-img" src="" alt="" />
+                    </div>
+                    <div class="lp-modal-body" data-lenis-prevent>
+                        <div>
+                            <div class="lp-modal-top">
+                                <div>
+                                    <span id="sm-kicker" class="lp-modal-kicker"></span>
+                                    <span id="sm-collab" class="lp-modal-collab hidden"></span>
+                                </div>
+                                <span id="sm-counter" class="lp-modal-counter">1 / 8</span>
+                            </div>
+
+                            <h3 id="sm-title" class="lp-modal-title"></h3>
+                            <p id="sm-subtitle" class="lp-modal-subtitle"></p>
+                            <p id="sm-text" class="lp-modal-text"></p>
+
+                            <ul id="sm-metrics" class="lp-modal-metrics hidden"></ul>
+                        </div>
+
+                        <div class="lp-modal-actions">
+                            <div class="lp-modal-nav">
+                                <button type="button" id="sm-prev-btn" class="lp-icon-btn" aria-label="Elementul anterior" title="Anterior">&larr;</button>
+                                <button type="button" id="sm-next-btn" class="lp-icon-btn" aria-label="Elementul următor" title="Următor">&rarr;</button>
+                                <span id="sm-nav-hint" class="lp-modal-hint">Navighează</span>
+                            </div>
+                            <button type="button" id="sm-close-btn" class="lp-btn lp-btn--ghost lp-btn--sm" aria-label="Închide">Închide <span aria-hidden="true">&times;</span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
     </main>
 
@@ -890,7 +673,9 @@
             heroTl
                 .to('.hero-title', { opacity: 1, duration: 0.01 })
                 .to('.hero-title .line-inner', { yPercent: 0, duration: 1.3, stagger: 0.1 }, 0.05)
-                .fromTo('.hero-subtitle', { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 1 }, 0.5)
+                // the subline is typed in (TEXT REVEALS script below); it only needs to become visible here
+                .to('.hero-subtitle', { opacity: 1, duration: 0.01 }, 0.45)
+                .call(() => { if (window.lpTypeHero) window.lpTypeHero(); }, null, 0.5)
                 .fromTo('.hero-el', { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1 }, 0.65)
                 .fromTo('.hero-panel', { opacity: 0, y: 40, x: 20 }, { opacity: 1, y: 0, x: 0, duration: 1.1 }, 0.75);
         }
@@ -907,39 +692,43 @@
                     scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
                 });
             });
-            // Spline canvas drifts slower for depth + subtle fade
-            gsap.to('#spline-3d-canvas-container', {
-                yPercent: 20, ease: 'none',
-                scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
-            });
         }
 
         /* ================================================================
            STORY TIMELINE — line draws itself as you scroll
            ================================================================ */
-        if (document.querySelector('.story-line-fill')) {
+        if (document.querySelector('.lp-rail-fill')) {
             if (REDUCED_MOTION) {
-                gsap.set('.story-line-fill', { scaleY: 1 });
+                gsap.set('.lp-rail-fill', { scaleY: 1 });
             } else {
-                gsap.to('.story-line-fill', {
+                gsap.to('.lp-rail-fill', {
                     scaleY: 1, ease: 'none',
-                    scrollTrigger: { trigger: '.story-rail', start: 'top 75%', end: 'bottom 55%', scrub: 0.6 }
+                    scrollTrigger: { trigger: '.lp-rail', start: 'top 75%', end: 'bottom 55%', scrub: 0.6 }
                 });
             }
         }
 
         /* ================================================================
-           FOOTER MEGA TEXT — rises with parallax as footer enters
+           HERO POSTER COLLAGE — cursor tilt (max 6deg), only on devices with
+           a real hover pointer; static on touch and under reduced motion.
            ================================================================ */
-        if (!REDUCED_MOTION) {
-            gsap.fromTo('.footer-mega', { yPercent: 45 }, {
-                yPercent: 0, ease: 'none',
-                scrollTrigger: { trigger: 'footer', start: 'top bottom', end: 'bottom bottom', scrub: true }
+        (function initCollageTilt() {
+            const stage = document.getElementById('lp-collage-stage');
+            const zone = document.getElementById('lp-collage');
+            if (!stage || !zone || REDUCED_MOTION) return;
+            if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+            zone.addEventListener('pointermove', (e) => {
+                const r = zone.getBoundingClientRect();
+                const px = Math.max(-0.5, Math.min(0.5, (e.clientX - r.left) / r.width - 0.5));
+                const py = Math.max(-0.5, Math.min(0.5, (e.clientY - r.top) / r.height - 0.5));
+                stage.style.setProperty('--rx', (-py * 10).toFixed(2) + 'deg');
+                stage.style.setProperty('--ry', (px * 12).toFixed(2) + 'deg');
             });
-
-            // Gentle float on the hero metrics panel (inner el — avoids clash with entrance tween)
-            gsap.to('.hero-panel > div', { y: -10, duration: 3.2, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: 2.2 });
-        }
+            zone.addEventListener('pointerleave', () => {
+                stage.style.removeProperty('--rx');
+                stage.style.removeProperty('--ry');
+            });
+        })();
 
         /* ================================================================
            GENERIC PARALLAX (section numbers etc.)
@@ -953,26 +742,13 @@
             });
         });
 
-        /* ================================================================
-           NUMBER COUNTERS (count up when in view)
-           ================================================================ */
-        document.querySelectorAll('.counter').forEach(el => {
-            const target = parseInt(el.getAttribute('data-count'), 10) || 0;
-            if (REDUCED_MOTION) { el.textContent = target.toLocaleString('ro-RO'); return; }
-            const obj = { val: 0 };
-            ScrollTrigger.create({
-                trigger: el, start: 'top 90%', once: true,
-                onEnter: () => gsap.to(obj, {
-                    val: target, duration: 1.8, ease: 'power2.out',
-                    onUpdate: () => { el.textContent = Math.round(obj.val).toLocaleString('ro-RO'); }
-                })
-            });
-        });
+        /* NUMBER COUNTERS: the markup holds the final values; the pixel/scramble
+           resolve lives in the TEXT REVEALS script below. */
 
         /* ================================================================
            INTERSECTION OBSERVER for generic reveals (staggered fades)
            ================================================================ */
-        const observerOptions = { threshold: 0.1, rootMargin: "0px 0px -50px 0px" };
+        const observerOptions = { threshold: 0.05, rootMargin: "0px 0px 80px 0px" };
         const observer = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
                 if (entry.isIntersecting) {
@@ -1023,346 +799,494 @@
         }
 
         /* ================================================================
-           BOARD HERO PHOTO — REVEAL + PARALLAX + CARD STAGGER
+           INTERACTIVE 3D CURSOR TILT & SPECULAR SHEEN (Poster & Board Cards)
            ================================================================ */
-        (function () {
-            const frame = document.getElementById('board-photo-frame');
-            const govCards = document.querySelectorAll('.gov-anim');
-
-            if (!frame) return;
-
-            if (REDUCED_MOTION) {
-                // Just show everything immediately
-                frame.classList.add('is-revealed');
-                govCards.forEach(c => { c.style.opacity = 1; c.style.transform = 'none'; });
-                return;
-            }
-
-            // ── Photo frame: clip-path wipe up + Ken Burns ──────────────────
-            ScrollTrigger.create({
-                trigger: frame,
-                start: 'top 82%',
-                once: true,
-                onEnter: () => {
-                    frame.classList.add('is-revealed');
-                }
+        if (!REDUCED_MOTION && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+            document.querySelectorAll('.lp-poster, .lp-member').forEach(card => {
+                gsap.set(card, { transformPerspective: 900 });
+                const rX = gsap.quickTo(card, 'rotationX', { duration: 0.45, ease: 'power3.out' });
+                const rY = gsap.quickTo(card, 'rotationY', { duration: 0.45, ease: 'power3.out' });
+                card.addEventListener('mousemove', (e) => {
+                    const r = card.getBoundingClientRect();
+                    const relX = ((e.clientX - r.left) / r.width) * 100;
+                    const relY = ((e.clientY - r.top) / r.height) * 100;
+                    card.style.setProperty('--mx', relX.toFixed(1) + '%');
+                    card.style.setProperty('--my', relY.toFixed(1) + '%');
+                    const px = (e.clientX - r.left) / r.width - 0.5;
+                    const py = (e.clientY - r.top) / r.height - 0.5;
+                    rX(-py * 5.5);
+                    rY(px * 5.5);
+                });
+                card.addEventListener('mouseleave', () => {
+                    rX(0);
+                    rY(0);
+                });
             });
-
-            // Subtle parallax on the photo as you scroll past the section
-            const img = document.getElementById('board-group-img');
-            if (img) {
-                gsap.to(img, {
-                    yPercent: 8,
-                    ease: 'none',
-                    scrollTrigger: {
-                        trigger: frame,
-                        start: 'top bottom',
-                        end: 'bottom top',
-                        scrub: true
-                    }
-                });
-            }
-
-            // ── Board member cards: GSAP staggered entrance ──────────────────
-            if (govCards.length) {
-                gsap.to(govCards, {
-                    opacity: 1,
-                    y: 0,
-                    duration: 0.8,
-                    ease: 'power3.out',
-                    stagger: {
-                        each: 0.08,
-                        from: 'start'
-                    },
-                    scrollTrigger: {
-                        trigger: '#gov-grid',
-                        start: 'top 84%',
-                        once: true
-                    }
-                });
-            }
-        })();
+        }
 
         /* ================================================================
-           PROJECT STORYTELLING SHOWCASE CONTROLLER (Zero Crop & Accordion)
+           UNIFIED SPOTLIGHT MODAL + BOARD & PROJECT SHOWCASE CONTROLLERS
            ================================================================ */
-        (function initProjectShowcase() {
+        (function initUnifiedShowcases() {
+            const modal = document.getElementById('showcase-modal');
+            const backdrop = document.getElementById('sm-backdrop');
+            const modalCard = document.getElementById('sm-card');
+            const smImg = document.getElementById('sm-img');
+            const smKicker = document.getElementById('sm-kicker');
+            const smCollab = document.getElementById('sm-collab');
+            const smCounter = document.getElementById('sm-counter');
+            const smTitle = document.getElementById('sm-title');
+            const smSubtitle = document.getElementById('sm-subtitle');
+            const smText = document.getElementById('sm-text');
+            const smMetrics = document.getElementById('sm-metrics');
+            const smPrevBtn = document.getElementById('sm-prev-btn');
+            const smNextBtn = document.getElementById('sm-next-btn');
+            const smNavHint = document.getElementById('sm-nav-hint');
+            const smCloseBtn = document.getElementById('sm-close-btn');
+
+            const BOARD_MEMBERS = [
+                {
+                    id: 'timofte-teodora',
+                    name: 'Timofte Teodora',
+                    role: 'Președinte',
+                    image: '/images/board/timofte-teodora.jpg',
+                    quote: '„Leadership-ul începe cu puterea exemplului personal și grija autentică față de echipă.”',
+                    bio: 'Coordonează clubul, ține legătura cu Rotary Club Piatra-Neamț și cu Districtul 2241 și sprijină fiecare membru activ.'
+                },
+                {
+                    id: 'pascaru-rares',
+                    name: 'Pascaru Rareș',
+                    role: 'Vicepreședinte',
+                    image: '/images/board/pascaru-rares.jpg',
+                    quote: '„Puterea unei echipe se vede în felul în care transformă ideile curajoase în fapte concrete.”',
+                    bio: 'Ajută la coordonarea proiectelor clubului și ține legătura între departamente, ca fiecare proiect să-și păstreze ritmul.'
+                },
+                {
+                    id: 'cacciola-anastasia',
+                    name: 'Cacciola Anastasia',
+                    role: 'Secretar',
+                    image: '/images/board/cacciola-anastasia.jpg',
+                    quote: '„Claritatea și rigoarea dau stabilitate fiecărui vis al nostru.”',
+                    bio: 'Ține evidența oficială a clubului: procese-verbale, corespondența internă și prezențele membrilor la activități.'
+                },
+                {
+                    id: 'popa-matei',
+                    name: 'Popa Matei',
+                    role: 'Director PR',
+                    image: '/images/board/popa-matei.jpg',
+                    quote: '„Fiecare proiect merită o voce care să inspire și alți tineri să se implice.”',
+                    bio: 'Se ocupă de identitatea vizuală a clubului, de comunicarea publică și de promovarea proiectelor.'
+                },
+                {
+                    id: 'caruntu-ruxandra',
+                    name: 'Căruntu Ruxandra',
+                    role: 'Agent PR',
+                    image: '/images/board/caruntu-ruxandra.jpg',
+                    quote: '„Poveștile autentice apropie oamenii și construiesc legături de durată.”',
+                    bio: 'Realizează conținutul scris și vizual despre proiectele clubului, direct din teren.'
+                },
+                {
+                    id: 'mazare-sofia',
+                    name: 'Mazăre Sofia',
+                    role: 'Project Manager',
+                    image: '/images/board/mazare-sofia.jpg',
+                    quote: '„Detaliile bine gândite transformă un simplu eveniment într-o experiență memorabilă.”',
+                    bio: 'Planifică logistica și calendarul proiectelor și coordonează echipele de organizare, de la idee până la evaluarea finală.'
+                },
+                {
+                    id: 'popa-ioana',
+                    name: 'Popa Ioana',
+                    role: 'Past President',
+                    image: '/images/board/popa-ioana.jpg',
+                    quote: '„Continuitatea și mentoratul păstrează vii valorile noastre de la o generație la alta.”',
+                    bio: 'A condus clubul în mandatul anterior. Acum sfătuiește board-ul actual și ajută la păstrarea tradițiilor clubului.'
+                },
+                {
+                    id: 'stan-stefan',
+                    name: 'Stan Rareș Ștefan',
+                    role: 'Trezorier',
+                    image: '/images/board/stan-stefan.jpg',
+                    quote: '„Transparența financiară și sistemele clare oferă încredere întregii comunități.”',
+                    bio: 'Administrează bugetul clubului, registrul de cotizații și platforma digitală Interact Camena.'
+                }
+            ];
+
+            const PROJECT_ORDER = [
+                'rocking-the-court',
+                'futnet',
+                'ecoact',
+                'padelicious',
+                'minte-ma-frumos',
+                'date-or-mate',
+                'la-familia',
+                'camena-christmas-tree',
+                'summers-last-wish',
+                'interact-of-crime'
+            ];
+
             const PROJECTS_DATA = {
                 'rocking-the-court': {
                     title: 'Rocking the Court',
-                    category: 'Sport & Ecologie',
-                    catKey: 'sport',
+                    category: 'Sport și ecologie',
                     image: '/images/projects/rocking the court.jpg',
-                    tagline: 'Turneu caritabil de streetball & modernizare terenuri de sport',
-                    story: 'O competiție energică de baschet 3x3 organizată pe terenurile din Piatra-Neamț, unde pasiunea pentru sport a fost transformată în acțiune comunitară pentru reabilitarea infrastructurii sportive locale și promovarea stilului de viață activ în rândul tinerilor.',
+                    tagline: 'Turneu caritabil de baschet 3x3',
+                    story: 'Turneu de baschet 3x3 pe terenurile din Piatra-Neamț, organizat pentru reabilitarea terenurilor de sport din oraș.',
                     collaboration: null,
                     metrics: [
-                        { val: '120+', lbl: 'Tineri Sportivi' },
-                        { val: '80', lbl: 'Ore Voluntariat' },
-                        { val: '3x3', lbl: 'Format Streetball' }
+                        { val: '120+', lbl: 'tineri sportivi' },
+                        { val: '80', lbl: 'ore de voluntariat' },
+                        { val: '3x3', lbl: 'format streetball' }
                     ]
                 },
                 'futnet': {
-                    title: 'FUTNET',
-                    category: 'Sport & Ecologie',
-                    catKey: 'sport',
+                    title: 'Futnet',
+                    category: 'Sport și ecologie',
                     image: '/images/projects/futnet.jpg',
                     tagline: 'Campionat de tenis cu piciorul pentru liceenii din oraș',
-                    story: 'Turneu antrenant care aduce laolaltă elevi din toate liceele din Piatra-Neamț, stimulând fair-play-ul, camaraderia și mișcarea în aer liber într-o atmosferă competitivă și pozitivă de echipă.',
+                    story: 'Turneu în aer liber pentru elevi din toate liceele din Piatra-Neamț. Se ține în fiecare an.',
                     collaboration: null,
                     metrics: [
-                        { val: '16', lbl: 'Echipe Înscrise' },
-                        { val: '64', lbl: 'Voluntari & Jucători' },
-                        { val: 'Anual', lbl: 'Ediție Tradițională' }
+                        { val: '16', lbl: 'echipe înscrise' },
+                        { val: '64', lbl: 'voluntari și jucători' }
                     ]
                 },
                 'ecoact': {
-                    title: 'ECOACT',
-                    category: 'Sport & Ecologie',
-                    catKey: 'sport',
+                    title: 'EcoAct',
+                    category: 'Sport și ecologie',
                     image: '/images/projects/ecoact.jpg',
-                    tagline: 'Igienizare montană & educație ecologică pe Cozla și Pietricica',
-                    story: 'Acțiune civică de mare anvergură pentru ecologizarea potecilor turistice și a zonelor de belvedere ce străjuiesc orașul Piatra-Neamț. Voluntarii au combinat curățarea traseelor cu ateliere de colectare selectivă și reciclare responsabilă.',
+                    tagline: 'Ecologizare pe Cozla și Pietricica',
+                    story: 'Voluntarii au curățat potecile turistice și punctele de belvedere de pe Cozla și Pietricica și au ținut ateliere despre colectarea selectivă și reciclare.',
                     collaboration: null,
                     metrics: [
-                        { val: '3+ Tone', lbl: 'Deșeuri Colectate' },
-                        { val: '90+', lbl: 'Voluntari Mobilizați' },
-                        { val: '2 Munți', lbl: 'Cozla & Pietricica' }
+                        { val: '3+ tone', lbl: 'deșeuri colectate' },
+                        { val: '90+', lbl: 'voluntari' },
+                        { val: '2 munți', lbl: 'Cozla și Pietricica' }
                     ]
                 },
                 'padelicious': {
                     title: 'Padelicious',
-                    category: 'Sport & Ecologie',
-                    catKey: 'sport',
+                    category: 'Sport și ecologie',
                     image: '/images/projects/padelicious.jpg',
-                    tagline: 'Competiție de padel & fonduri pentru burse școlare',
-                    story: 'Un concept proaspăt și dinamic de turneu caritabil de padel, aducând comunitatea locală pe teren pentru a genera fonduri destinate burselor de studiu și sprijinirii elevilor merituoși din Neamț.',
+                    tagline: 'Turneu caritabil de padel pentru burse școlare',
+                    story: 'Turneu de padel deschis comunității. Toți banii strânși au mers spre burse pentru elevi din Neamț.',
                     collaboration: null,
                     metrics: [
-                        { val: '40+', lbl: 'Jucători Competiție' },
-                        { val: '4.500 RON', lbl: 'Fonduri Atrase' },
-                        { val: '100%', lbl: 'Dedicat Burselor' }
+                        { val: '40+', lbl: 'jucători' },
+                        { val: '4.500 RON', lbl: 'fonduri strânse' },
+                        { val: '100%', lbl: 'merg spre burse' }
                     ]
                 },
                 'minte-ma-frumos': {
                     title: 'Minte-mă Frumos',
-                    category: 'Social & Oratorie',
-                    catKey: 'social',
+                    category: 'Social și oratorie',
                     image: '/images/projects/minte-ma frumos.jpg',
-                    tagline: 'Joc de cacealma, persuasiune oratorică și deducție logică',
-                    story: 'Un joc interactiv captivant în care echipele prezintă povești sau ipoteze personale și trebuie să-i convingă pe adversari de autenticitatea lor, indiferent care este răspunsul fals. Echipa rivală dezbate, analizează argumentele și dă verdictul final. Proiectul dezvoltă gândirea critică, arta oratoriei și perspicacitatea.',
+                    tagline: 'Joc de cacealma și argumentare',
+                    story: 'Echipele spun povești, unele adevărate, altele inventate, și încearcă să-i convingă pe adversari că sunt reale. Echipa rivală dezbate argumentele și dă verdictul.',
                     collaboration: null,
                     metrics: [
-                        { val: '100+', lbl: 'Liceeni Participanți' },
-                        { val: 'Debate', lbl: 'Format Interactiv' },
-                        { val: 'Verdict', lbl: 'Deducție & Logică' }
+                        { val: '100+', lbl: 'liceeni participanți' }
                     ]
                 },
                 'date-or-mate': {
                     title: 'Date or Mate',
-                    category: 'Social & Divertisment',
-                    catKey: 'social',
+                    category: 'Social și divertisment',
                     image: '/images/projects/Date or mate.jpg',
-                    tagline: 'Minigame-uri caritabile de cupluri și prieteni de Valentine\'s Day',
-                    story: 'Eveniment plin de umor, energie și probe inedite organizat de Ziua Îndrăgostiților (Valentine\'s Day). Cuplurile și echipele de prieteni se întrec într-o serie de minigame-uri amuzante, îmbinând buna dispoziție cu strângerea de fonduri pentru cauze comunitare.',
+                    tagline: 'Minigame-uri caritabile pentru cupluri și prieteni, de Valentine’s Day',
+                    story: 'De Ziua Îndrăgostiților, cupluri și echipe de prieteni se întrec în minigame-uri. Banii strânși merg spre cauze din comunitate.',
                     collaboration: null,
                     metrics: [
-                        { val: '30+', lbl: 'Cupluri & Echipe' },
-                        { val: '14 Feb', lbl: 'Valentine\'s Special' },
-                        { val: 'Caritabil', lbl: 'Donații Comunitate' }
+                        { val: '30+', lbl: 'cupluri și echipe' },
+                        { val: '14 feb.', lbl: 'Valentine’s Day' }
                     ]
                 },
                 'la-familia': {
                     title: 'La Familia',
-                    category: 'Solidaritate Socială',
-                    catKey: 'social',
+                    category: 'Solidaritate socială',
                     image: '/images/projects/la familia.jpg',
-                    tagline: 'Solidaritate socială & suport pentru familii defavorizate',
-                    story: 'Inițiativă dedicată apropierii și sprijinului direct pentru copiii și familiile aflate în situații vulnerabile. Voluntarii au organizat ateliere creative, colecte de rechizite și bunuri de primă necesitate, oferind căldură, atenție și solidaritate.',
+                    tagline: 'Sprijin pentru copii și familii în situații vulnerabile',
+                    story: 'Voluntarii au organizat ateliere creative pentru copii și colecte de rechizite și bunuri de primă necesitate pentru familiile lor.',
                     collaboration: null,
                     metrics: [
-                        { val: '50+', lbl: 'Copii Beneficiari' },
-                        { val: '100%', lbl: 'Implicare Directă' },
-                        { val: 'Comunitar', lbl: 'Ajutor Social' }
+                        { val: '50+', lbl: 'copii ajutați' }
                     ]
                 },
                 'camena-christmas-tree': {
                     title: 'Camena Christmas Tree',
-                    category: 'Tradiție de Iarnă',
-                    catKey: 'traditie',
+                    category: 'Tradiție de iarnă',
                     image: '/images/projects/camena christmas tree.jpg',
-                    tagline: 'Pomul dorințelor & daruri de Crăciun pentru copiii din mediul rural',
-                    story: 'Tradiția emblematică de iarnă a clubului Interact Camena. În fiecare an, scrisorile și dorințele copiilor din satele nemțene sunt preluate de voluntari și transformate în cadouri complete cu ghetuțe, hăinuțe, jucării și rechizite.',
+                    tagline: 'Daruri de Crăciun pentru copiii din satele nemțene',
+                    story: 'Tradiția de iarnă a clubului. În fiecare an, voluntarii preiau scrisorile copiilor din satele nemțene și le transformă în cadouri: ghetuțe, haine, jucării și rechizite.',
                     collaboration: null,
                     metrics: [
-                        { val: '100+', lbl: 'Copii cu Cadouri' },
-                        { val: '15+', lbl: 'Spiriduși Voluntari' },
-                        { val: 'Tradiție', lbl: 'Ediție Anuală' }
+                        { val: '100+', lbl: 'copii cu cadouri' },
+                        { val: '15+', lbl: 'voluntari (spiriduși)' }
                     ]
                 },
                 'summers-last-wish': {
                     title: 'Summer\'s Last Wish',
-                    category: 'Festival Comunitar',
-                    catKey: 'traditie',
+                    category: 'Festival comunitar',
                     image: '/images/projects/summers last wish.jpg',
-                    tagline: 'Festival cultural, muzică live și celebrarea tinerilor la final de vară',
-                    story: 'Evenimentul de referință care marchează finalul vacanței mari pentru tinerii din Piatra-Neamț. O seară dedicată muzicii live susținute de trupe locale de adolescenți, artei vizuale și voluntariatului civic.',
+                    tagline: 'Seară de muzică live la final de vară',
+                    story: 'Seara care încheie vacanța mare pentru tinerii din Piatra-Neamț: concerte ale trupelor locale de adolescenți, artă vizuală și voluntariat.',
                     collaboration: null,
                     metrics: [
-                        { val: '250+', lbl: 'Participanți' },
-                        { val: 'Live Music', lbl: 'Artiști Locali' },
-                        { val: 'Comunitate', lbl: 'Final de Sezon' }
+                        { val: '250+', lbl: 'participanți' }
                     ]
                 },
                 'interact-of-crime': {
                     title: 'Interact of Crime',
-                    category: 'Parteneriat Oficial',
-                    catKey: 'traditie',
+                    category: 'Parteneriat oficial',
                     image: '/images/projects/interact of crime.jpg',
-                    tagline: 'Joc urban imersiv de anchetă polițistă în tot orașul Piatra-Neamț',
-                    story: 'Un proiect de mare anvergură organizat ca un joc captivant de investigație la scară reală pe străzile din Piatra-Neamț. Echipele au primit dosare criminalistice complexe, au descifrat indicii ascunse în puncte cheie din oraș și au interogat suspecți pentru a soluționa cazul.',
+                    tagline: 'Joc de anchetă pe străzile din Piatra-Neamț',
+                    story: 'Un joc de investigație jucat în tot orașul. Echipele au primit dosare, au căutat indicii în mai multe puncte din Piatra-Neamț și au interogat suspecți.',
                     collaboration: 'În parteneriat oficial cu clubul Interact Piatra-Neamț',
                     metrics: [
-                        { val: 'Tot Orașul', lbl: 'Tablă de Joc' },
-                        { val: 'Parteneriat', lbl: 'Interact Piatra-Neamț' },
-                        { val: '80+', lbl: 'Detectivi Înscriși' }
+                        { val: '80+', lbl: 'detectivi înscriși' },
+                        { val: 'Tot orașul', lbl: 'tabla de joc' }
                     ]
                 }
             };
 
-            const drawer = document.getElementById('project-story-drawer');
-            const drawerImg = document.getElementById('drawer-poster-img');
-            const drawerCat = document.getElementById('drawer-cat-badge');
-            const drawerCollab = document.getElementById('drawer-collab-badge');
-            const drawerTitle = document.getElementById('drawer-title');
-            const drawerTagline = document.getElementById('drawer-tagline');
-            const drawerStory = document.getElementById('drawer-story');
-            const drawerMetrics = document.getElementById('drawer-metrics');
-            const drawerCloseBtn = document.getElementById('drawer-close-btn');
+            const frame = document.getElementById('board-photo-frame');
+            const govCards = document.querySelectorAll('.gov-anim');
+            if (frame) {
+                if (REDUCED_MOTION) {
+                    frame.classList.add('is-revealed');
+                    govCards.forEach(c => { c.style.opacity = 1; c.style.transform = 'none'; });
+                } else {
+                    ScrollTrigger.create({
+                        trigger: frame,
+                        start: 'top 86%',
+                        once: true,
+                        onEnter: () => frame.classList.add('is-revealed')
+                    });
 
-            let currentActiveId = null;
+                    const img = document.getElementById('board-group-img');
+                    if (img) {
+                        gsap.to(img, {
+                            yPercent: 6,
+                            ease: 'none',
+                            scrollTrigger: {
+                                trigger: frame,
+                                start: 'top bottom',
+                                end: 'bottom top',
+                                scrub: true
+                            }
+                        });
+                    }
 
-            function openProject(id) {
-                const data = PROJECTS_DATA[id];
-                if (!data || !drawer) return;
-
-                if (currentActiveId === id && drawer.classList.contains('is-open')) {
-                    closeDrawer();
-                    return;
+                    if (govCards.length) {
+                        const revealGov = () => {
+                            gsap.to(govCards, {
+                                opacity: 1,
+                                y: 0,
+                                duration: 0.72,
+                                ease: 'power3.out',
+                                stagger: { each: 0.06, from: 'start' },
+                                overwrite: 'auto'
+                            });
+                        };
+                        ScrollTrigger.create({
+                            trigger: '#gov-grid',
+                            start: 'top 96%',
+                            once: true,
+                            onEnter: revealGov,
+                            onEnterBack: revealGov
+                        });
+                    }
                 }
+            }
 
-                currentActiveId = id;
+            let activeMode = null; // 'project' | 'board'
+            let activeKey = null;
 
-                document.querySelectorAll('.proj-poster-card').forEach(c => {
-                    if (c.getAttribute('data-proj-id') === id) {
-                        c.classList.add('is-active');
-                    } else {
-                        c.classList.remove('is-active');
+            function getVisibleProjectOrder() {
+                const visible = [];
+                document.querySelectorAll('.lp-poster').forEach(c => {
+                    if (c.style.display !== 'none') {
+                        const pid = c.getAttribute('data-proj-id');
+                        if (pid) visible.push(pid);
                     }
                 });
+                return visible.length ? visible : PROJECT_ORDER;
+            }
 
-                drawerImg.src = data.image;
-                drawerImg.alt = data.title;
-                drawerCat.textContent = data.category;
-                drawerTitle.textContent = data.title;
-                drawerTagline.textContent = data.tagline;
-                drawerStory.textContent = data.story;
+            function renderModalContent(mode, key) {
+                if (!modal) return;
 
-                if (data.collaboration) {
-                    drawerCollab.textContent = data.collaboration;
-                    drawerCollab.classList.remove('hidden');
-                } else {
-                    drawerCollab.classList.add('hidden');
+                if (mode === 'project') {
+                    const data = PROJECTS_DATA[key];
+                    const order = getVisibleProjectOrder();
+                    const pos = order.indexOf(key);
+                    if (!data) return;
+
+                    smImg.src = data.image;
+                    smImg.alt = data.title;
+                    smKicker.textContent = data.category;
+                    smCounter.textContent = `${pos >= 0 ? pos + 1 : 1} / ${order.length}`;
+                    smTitle.textContent = data.title;
+                    smSubtitle.textContent = data.tagline;
+                    smText.textContent = data.story;
+                    if (smNavHint) smNavHint.textContent = 'Navighează între proiecte';
+
+                    if (data.collaboration) {
+                        smCollab.textContent = data.collaboration;
+                        smCollab.classList.remove('hidden');
+                    } else {
+                        smCollab.classList.add('hidden');
+                    }
+
+                    smMetrics.classList.remove('hidden');
+                    smMetrics.innerHTML = data.metrics.map(m => `
+                        <li class="lp-modal-metric">
+                            <span class="lp-modal-metric-val">${m.val}</span>
+                            <span class="lp-modal-metric-lbl">${m.lbl}</span>
+                        </li>
+                    `).join('');
+                } else if (mode === 'board') {
+                    const idx = BOARD_MEMBERS.findIndex(m => m.id === key);
+                    const member = BOARD_MEMBERS[idx >= 0 ? idx : 0];
+                    if (!member) return;
+
+                    smImg.src = member.image;
+                    smImg.alt = member.name;
+                    smKicker.textContent = member.role;
+                    smCounter.textContent = `${(idx >= 0 ? idx : 0) + 1} / ${BOARD_MEMBERS.length}`;
+                    smTitle.textContent = member.name;
+                    smSubtitle.textContent = member.quote;
+                    smText.textContent = member.bio;
+                    if (smNavHint) smNavHint.textContent = 'Restul consiliului';
+                    smCollab.classList.add('hidden');
+                    smMetrics.classList.add('hidden');
+                    smMetrics.innerHTML = '';
                 }
 
-                drawerMetrics.innerHTML = data.metrics.map(m => `
-                    <div class="proj-metric-box">
-                        <div class="proj-metric-val">${m.val}</div>
-                        <div class="proj-metric-lbl">${m.lbl}</div>
-                    </div>
-                `).join('');
-
-                drawer.classList.add('is-open');
-
-                setTimeout(() => {
-                    drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                }, 50);
-
-                if (window.ScrollTrigger) ScrollTrigger.refresh();
+                document.querySelectorAll('.lp-poster').forEach(c => {
+                    c.classList.toggle('is-active', mode === 'project' && c.getAttribute('data-proj-id') === key);
+                });
+                document.querySelectorAll('.lp-member').forEach(c => {
+                    c.classList.toggle('is-selected', mode === 'board' && c.getAttribute('data-member-id') === key);
+                });
             }
 
-            function closeDrawer() {
-                if (!drawer) return;
-                drawer.classList.remove('is-open');
-                document.querySelectorAll('.proj-poster-card').forEach(c => c.classList.remove('is-active'));
-                currentActiveId = null;
-                if (window.ScrollTrigger) ScrollTrigger.refresh();
+            function openModal(mode, key) {
+                if (!modal) return;
+                const wasOpen = modal.classList.contains('is-open');
+                activeMode = mode;
+                activeKey = key;
+
+                if (wasOpen && modalCard) {
+                    modalCard.classList.add('is-swapping');
+                    setTimeout(() => {
+                        renderModalContent(mode, key);
+                        modalCard.classList.remove('is-swapping');
+                    }, 120);
+                } else {
+                    renderModalContent(mode, key);
+                    modal.classList.add('is-open');
+                    modal.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('showcase-modal-open');
+                    if (window.lenis && typeof window.lenis.stop === 'function') window.lenis.stop();
+                }
             }
 
-            if (drawerCloseBtn) {
-                drawerCloseBtn.addEventListener('click', closeDrawer);
+            function closeModal() {
+                if (!modal || !modal.classList.contains('is-open')) return;
+                modal.classList.remove('is-open');
+                modal.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('showcase-modal-open');
+                if (window.lenis && typeof window.lenis.start === 'function') window.lenis.start();
+                document.querySelectorAll('.lp-poster').forEach(c => c.classList.remove('is-active'));
+                document.querySelectorAll('.lp-member').forEach(c => c.classList.remove('is-selected'));
+                activeMode = null;
+                activeKey = null;
             }
 
-            document.querySelectorAll('.proj-poster-card').forEach(card => {
-                card.addEventListener('click', () => {
-                    const id = card.getAttribute('data-proj-id');
-                    if (id) openProject(id);
+            function stepModal(delta) {
+                if (!activeMode || !activeKey) return;
+                if (activeMode === 'project') {
+                    const order = getVisibleProjectOrder();
+                    const idx = order.indexOf(activeKey);
+                    const nextKey = order[(idx + delta + order.length) % order.length];
+                    openModal('project', nextKey);
+                } else if (activeMode === 'board') {
+                    const idx = BOARD_MEMBERS.findIndex(m => m.id === activeKey);
+                    const next = BOARD_MEMBERS[(idx + delta + BOARD_MEMBERS.length) % BOARD_MEMBERS.length];
+                    openModal('board', next.id);
+                }
+            }
+
+            document.querySelectorAll('.lp-poster').forEach(card => {
+                const pid = card.getAttribute('data-proj-id');
+                if (!pid) return;
+                card.addEventListener('click', () => openModal('project', pid));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openModal('project', pid);
+                    }
                 });
             });
 
-            const filterButtons = document.querySelectorAll('.proj-filter-btn');
+            document.querySelectorAll('.lp-member').forEach(card => {
+                const mid = card.getAttribute('data-member-id');
+                if (!mid) return;
+                card.addEventListener('click', () => openModal('board', mid));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openModal('board', mid);
+                    }
+                });
+            });
+
+            if (smPrevBtn) smPrevBtn.addEventListener('click', () => stepModal(-1));
+            if (smNextBtn) smNextBtn.addEventListener('click', () => stepModal(1));
+            if (smCloseBtn) smCloseBtn.addEventListener('click', closeModal);
+            if (backdrop) backdrop.addEventListener('click', closeModal);
+
+            window.addEventListener('keydown', (e) => {
+                if (modal && modal.classList.contains('is-open')) {
+                    if (e.key === 'Escape') closeModal();
+                    else if (e.key === 'ArrowLeft') stepModal(-1);
+                    else if (e.key === 'ArrowRight') stepModal(1);
+                }
+            });
+
+            const filterButtons = document.querySelectorAll('.lp-filter');
             filterButtons.forEach(btn => {
                 btn.addEventListener('click', () => {
                     filterButtons.forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
 
                     const filter = btn.getAttribute('data-filter');
-                    const cards = document.querySelectorAll('.proj-poster-card');
+                    const cards = document.querySelectorAll('.lp-poster');
+                    const shownCards = [];
 
                     cards.forEach(card => {
                         const cat = card.getAttribute('data-category');
                         if (filter === 'all' || cat === filter) {
                             card.style.display = 'flex';
+                            shownCards.push(card);
                         } else {
                             card.style.display = 'none';
-                            if (card.getAttribute('data-proj-id') === currentActiveId) {
-                                closeDrawer();
+                            if (activeMode === 'project' && card.getAttribute('data-proj-id') === activeKey) {
+                                closeModal();
                             }
                         }
                     });
 
+                    if (!REDUCED_MOTION && window.gsap && shownCards.length) {
+                        gsap.fromTo(
+                            shownCards,
+                            { opacity: 0, y: 18, scale: 0.96 },
+                            { opacity: 1, y: 0, scale: 1, duration: 0.55, stagger: 0.05, ease: 'power3.out', overwrite: 'auto' }
+                        );
+                    }
+
                     if (window.ScrollTrigger) ScrollTrigger.refresh();
                 });
             });
-
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && drawer && drawer.classList.contains('is-open')) {
-                    closeDrawer();
-                }
-            });
-        })();
-
-        /* ================================================================
-           PROJECT MARQUEE (seamless infinite loop, direction on scroll)
-           ================================================================ */
-        (function () {
-            const track = document.querySelector('.marquee-track');
-            if (!track || REDUCED_MOTION) return;
-            const seg = track.querySelector('.marquee-seg');
-            const loop = gsap.to(track, {
-                x: () => -seg.offsetWidth,
-                duration: 24, ease: 'none', repeat: -1
-            });
-            // Scroll velocity nudges the marquee speed for a lively feel
-            let lastScroll = 0;
-            if (window.lenis && window.lenis.on) {
-                window.lenis.on('scroll', ({ scroll }) => {
-                    const v = scroll - lastScroll;
-                    lastScroll = scroll;
-                    loop.timeScale(1 + Math.min(Math.abs(v) * 0.06, 5));
-                    gsap.to(loop, { timeScale: 1, duration: 0.8, overwrite: true, ease: 'power2.out' });
-                });
-            }
         })();
 
         /* ================================================================
@@ -1390,7 +1314,7 @@
 
             window.addEventListener('mouseover', (e) => {
                 const target = e.target;
-                if (target && target.closest && target.closest('button, a, .group, .roster-row, .tilt-card, [role="button"], input, textarea, select, .cursor-pointer')) {
+                if (target && target.closest && target.closest('button, a, .group, .roster-row, .tilt-card, .lp-poster, .lp-member, [role="button"], input, textarea, select, .cursor-pointer')) {
                     document.body.classList.add('cursor-hover');
                 } else {
                     document.body.classList.remove('cursor-hover');
@@ -1423,7 +1347,365 @@
         // Recalculate triggers once fonts/layout settle
         window.addEventListener('load', () => ScrollTrigger.refresh());
     </script>
+
+    <script>
+    /* ====================================================================
+       TEXT REVEALS: each chapter puts its words on paper a different way.
+         hero subline ........ typed on a keyboard (caret, irregular pace)
+         story paragraphs .... written line by line with a pen nib, fresh ink dries
+         motto ............... hand-drawn ink underline under "Above Self";
+                               the four questions are written in one by one
+         impact figures ...... digits resolve from coarse pixels + scramble
+         "Ce am organizat" ... rubber-stamp press
+         "Consiliul director"  double ledger rule drawn under the title
+         closing question .... words set one by one from a mask
+       Progressive enhancement: the HTML always holds the final text. Hidden
+       states are added here, right before animating. Split text keeps a
+       visually hidden full copy; the animated pieces are aria-hidden and are
+       folded back into plain text when the animation ends. Reduced motion:
+       nothing is split or hidden.
+       ==================================================================== */
+    (function () {
+        'use strict';
+        var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var CAN = !RM && 'IntersectionObserver' in window && typeof Element.prototype.animate === 'function';
+        var INK = '#101D34', BLUE = '#17458F';
+
+        function $(s, c) { return (c || document).querySelector(s); }
+        function $$(s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); }
+        function once(el, fn, threshold) {
+            var io = new IntersectionObserver(function (entries) {
+                for (var i = 0; i < entries.length; i++) {
+                    if (entries[i].isIntersecting) { io.disconnect(); fn(); return; }
+                }
+            }, { threshold: threshold == null ? 0.35 : threshold });
+            io.observe(el);
+        }
+        // Run an effect; if anything throws, put the plain final text back.
+        function guard(fn, undo) { try { fn(); } catch (e) { try { if (undo) undo(); } catch (e2) { /* ignore */ } } }
+        function plainText(el) {
+            var out = '';
+            el.childNodes.forEach(function (n) { out += n.nodeName === 'BR' ? ' ' : n.textContent; });
+            return out.replace(/\s+/g, ' ').trim();
+        }
+        function el(tag, cls, text) {
+            var n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text != null) n.textContent = text;
+            return n;
+        }
+        // Replace el's content with [visually hidden full text][aria-hidden visual copy].
+        // Returns null (and changes nothing) if the visual copy would change the element's height.
+        function split(node, build) {
+            var html = node.innerHTML, text = plainText(node), h = node.getBoundingClientRect().height;
+            var vis = el('span', 'fx-vis');
+            vis.setAttribute('aria-hidden', 'true');
+            build(vis);
+            node.innerHTML = '';
+            node.appendChild(el('span', 'lp-sr', text));
+            node.appendChild(vis);
+            var restore = function () { node.innerHTML = html; };
+            if (Math.abs(node.getBoundingClientRect().height - h) > 0.5) { restore(); return null; }
+            return { vis: vis, restore: restore };
+        }
+
+        /* ---------- 1. Hero subline: typewriter ---------- */
+        (function () {
+            var sub = $('.hero-subtitle');
+            if (!sub || !CAN) return;
+            var chars = [], s;
+            guard(function () {
+                var text = sub.textContent.trim();
+                s = split(sub, function (vis) {
+                    Array.from(text).forEach(function (c) { var ch = el('span', 'fx-ch', c); chars.push(ch); vis.appendChild(ch); });
+                });
+                if (!s) return;
+                sub.classList.add('fx-typing');
+            }, function () { sub.classList.remove('fx-typing'); if (s) s.restore(); });
+            if (!s) return;
+
+            var started = false;
+            function finish(last) {
+                s.vis.classList.add('is-done');            // caret blinks twice (CSS), then goes
+                setTimeout(function () {
+                    if (last) last.classList.remove('is-caret');
+                    sub.classList.remove('fx-typing');
+                    s.restore();
+                }, 2300);
+            }
+            function start() {
+                if (started) return;
+                started = true;
+                var i = 0, last = null;
+                s.vis.classList.add('is-pre');               // caret waits at the start
+                function step() {
+                    if (i >= chars.length) { finish(last); return; }
+                    if (last) last.classList.remove('is-caret');
+                    s.vis.classList.remove('is-pre');
+                    last = chars[i++];
+                    last.classList.add('is-on', 'is-caret');
+                    var c = last.textContent, d = 28 + Math.random() * 27;
+                    if (c === ' ') d += 30;                    // a beat between words
+                    if (c === '-') d += 60;
+                    setTimeout(step, d);
+                }
+                setTimeout(step, 420);
+            }
+            window.lpTypeHero = start;
+            setTimeout(start, 2200);                           // if the hero timeline never calls us
+        })();
+
+        /* ---------- 2. Story: written line by line with a pen nib ---------- */
+        $$('.lp-step > p:not(.lp-step-where)').forEach(function (p) {
+            if (!CAN) return;
+            var words = [], s;
+            guard(function () {
+                var text = p.textContent;
+                s = split(p, function (vis) {
+                    text.split(/(\s+)/).forEach(function (tok) {
+                        if (!tok) return;
+                        if (/^\s+$/.test(tok)) { vis.appendChild(document.createTextNode(tok)); return; }
+                        var w = el('span', 'fx-w', tok); words.push(w); vis.appendChild(w);
+                    });
+                });
+                if (s) p.classList.add('fx-ink-wait');
+            }, function () { p.classList.remove('fx-ink-wait'); if (s) s.restore(); });
+            if (!s) return;
+
+            once(p, function () {
+                guard(function () {
+                    p.classList.add('fx-ink');
+                    var pr = p.getBoundingClientRect(), lines = [];
+                    words.forEach(function (w) {
+                        var r = w.getBoundingClientRect(), top = r.top - pr.top, ln = lines[lines.length - 1];
+                        if (!ln || Math.abs(ln.top - top) > 4) { ln = { top: top, h: r.height, l: r.left - pr.left, r: r.right - pr.left, words: [] }; lines.push(ln); }
+                        ln.l = Math.min(ln.l, r.left - pr.left);
+                        ln.r = Math.max(ln.r, r.right - pr.left);
+                        ln.words.push({ el: w, l: r.left - pr.left, w: r.width });
+                    });
+                    var SPEED = 0.6, GAP = 150, t = 0, path = [];   // px per ms; pen lift between lines
+                    lines.forEach(function (ln) {
+                        ln.words.forEach(function (o) {
+                            var delay = t + (o.l - ln.l) / SPEED, dur = Math.max(50, o.w / SPEED);
+                            o.el.animate([{ clipPath: 'inset(-0.4em 100% -0.4em -0.1em)' }, { clipPath: 'inset(-0.4em -0.1em -0.4em -0.1em)' }],
+                                { duration: dur, delay: delay, easing: 'linear', fill: 'backwards' });
+                            o.el.animate([{ color: BLUE }, { color: INK }],
+                                { duration: 900, delay: delay + dur, easing: 'ease-out', fill: 'backwards' });
+                        });
+                        var dur = (ln.r - ln.l) / SPEED;
+                        path.push({ t: t, x: ln.l, y: ln.top, h: ln.h }, { t: t + dur, x: ln.r, y: ln.top, h: ln.h });
+                        t += dur + GAP;
+                    });
+                    p.classList.remove('fx-ink-wait');
+                    var total = t - GAP;
+                    var nib = el('span', 'fx-nib');
+                    nib.setAttribute('aria-hidden', 'true');
+                    nib.style.height = (lines[0] ? lines[0].h * 0.8 : 16) + 'px';
+                    p.appendChild(nib);
+                    var frames = path.map(function (k) {
+                        return { offset: total ? k.t / total : 0, transform: 'translate(' + (k.x + 1).toFixed(1) + 'px,' + (k.y + k.h * 0.12).toFixed(1) + 'px) rotate(22deg)' };
+                    });
+                    nib.animate(frames, { duration: total, easing: 'linear', fill: 'both' });
+                    nib.animate([{ opacity: 0 }, { opacity: 1, offset: 0.04 }, { opacity: 1, offset: 0.96 }, { opacity: 0 }], { duration: total + 200, fill: 'both' });
+                    setTimeout(function () { p.classList.remove('fx-ink'); s.restore(); }, total + 1000);
+                }, function () { p.classList.remove('fx-ink-wait', 'fx-ink'); s.restore(); });
+            }, 0.75);
+        });
+
+        /* ---------- 3a. Motto: hand-drawn underline under "Above Self" ---------- */
+        (function () {
+            var h = $('#motto-title');
+            if (!h) return;
+            var inners = $$('.line-inner', h), target = inners[inners.length - 1];
+            if (!target) return;
+            var line;
+            guard(function () {
+                var mark = el('span', 'fx-mark');
+                while (target.firstChild) mark.appendChild(target.firstChild);
+                target.appendChild(mark);
+                var NS = 'http://www.w3.org/2000/svg';
+                line = document.createElementNS(NS, 'svg');
+                line.setAttribute('class', 'fx-mark-line');
+                line.setAttribute('viewBox', '0 0 200 20');
+                line.setAttribute('preserveAspectRatio', 'none');
+                line.setAttribute('aria-hidden', 'true');
+                line.setAttribute('focusable', 'false');
+                var path = document.createElementNS(NS, 'path');
+                path.setAttribute('d', 'M3 12 C 34 8.5, 78 14.5, 120 11 S 178 8, 197 10.5');
+                path.setAttribute('vector-effect', 'non-scaling-stroke');
+                line.appendChild(path);
+                mark.appendChild(line);
+            });
+            if (!CAN || !line) return;
+            line.classList.add('fx-mark-wait');
+            once(h, function () {
+                line.classList.remove('fx-mark-wait');
+                line.animate([{ clipPath: 'inset(-50% 100% -50% -5%)' }, { clipPath: 'inset(-50% -5% -50% -5%)' }],
+                    { duration: 700, delay: 900, easing: 'cubic-bezier(.35,.1,.25,1)', fill: 'backwards' });
+            }, 0.5);
+        })();
+
+        /* ---------- 3b. Four-way test: each question written in ---------- */
+        (function () {
+            var list = $('.lp-test-list');
+            if (!list || !CAN) return;
+            var spans = [];
+            guard(function () {
+                $$('li', list).forEach(function (li) {
+                    var s = el('span', 'fx-wl');
+                    while (li.firstChild) s.appendChild(li.firstChild);
+                    li.appendChild(s);
+                    spans.push(s);
+                });
+                list.classList.add('fx-writing');
+            }, function () { list.classList.remove('fx-writing'); });
+            if (!list.classList.contains('fx-writing')) return;
+            once(list, function () {
+                var anims = spans.map(function (s, i) {
+                    return s.animate([{ maskPosition: '100% 0', webkitMaskPosition: '100% 0' }, { maskPosition: '0% 0', webkitMaskPosition: '0% 0' }],
+                        { duration: 900, delay: 150 + i * 340, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'both' });
+                });
+                anims[anims.length - 1].onfinish = function () {
+                    list.classList.remove('fx-writing');
+                    anims.forEach(function (a) { a.cancel(); });
+                };
+            }, 0.4);
+        })();
+
+        /* ---------- 4. Impact figures: pixels resolve into the real numbers ---------- */
+        (function () {
+            var list = $('.lp-figures');
+            if (!list) return;
+            function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+            var items = $$('.counter', list).map(function (c) {
+                var final = fmt(parseInt(c.getAttribute('data-count'), 10) || 0);
+                c.textContent = final;
+                c.parentNode.insertBefore(el('span', 'lp-sr', final), c);
+                c.setAttribute('aria-hidden', 'true');
+                return { el: c, num: c.closest('.lp-figure-num') || c, final: final };
+            });
+            if (!CAN || !items.length) return;
+            function scramble(final, locked) {
+                var d = 0;
+                return final.replace(/\d/g, function (ch) {
+                    var keep = d < locked; d++;
+                    return keep ? ch : String(Math.floor(Math.random() * 10));
+                });
+            }
+            items.forEach(function (it) {
+                it.digits = it.final.replace(/\D/g, '').length;
+                it.el.textContent = scramble(it.final, 0);
+                it.num.style.filter = 'url(#lp-px-14)';
+            });
+            var DUR = 760, STEPS = [[180, 'url(#lp-px-14)'], [360, 'url(#lp-px-10)'], [540, 'url(#lp-px-6)']];
+            once(list, function () {
+                var t0 = performance.now();
+                items.forEach(function (it, k) {
+                    var start = t0 + k * 130, lastSwap = 0, lastFilter = '';
+                    function frame(now) {
+                        var t = now - start;
+                        if (t >= DUR) { it.el.textContent = it.final; it.num.style.filter = ''; return; }
+                        if (t >= 0 && now - lastSwap >= 50) {
+                            lastSwap = now;
+                            var locked = Math.floor(Math.max(0, Math.min(1, (t - 240) / (DUR - 300))) * it.digits);
+                            it.el.textContent = scramble(it.final, locked);
+                        }
+                        var f = '';
+                        for (var i = 0; i < STEPS.length; i++) { if (t < STEPS[i][0]) { f = STEPS[i][1]; break; } }
+                        if (t < 0) f = STEPS[0][1];
+                        if (f !== lastFilter) { it.num.style.filter = f; lastFilter = f; }
+                        requestAnimationFrame(frame);
+                    }
+                    requestAnimationFrame(frame);
+                });
+            }, 0.45);
+        })();
+
+        /* ---------- 5. "Ce am organizat": rubber stamp ---------- */
+        $$('[data-fx="stamp"]').forEach(function (h) {
+            if (!CAN) return;
+            h.classList.add('fx-stamp-wait');
+            once(h, function () {
+                guard(function () {
+                    var r = document.createRange(); r.selectNodeContents(h);
+                    var tr = r.getBoundingClientRect(), hr = h.getBoundingClientRect();
+                    h.style.transformOrigin = (tr.left - hr.left + tr.width / 2).toFixed(1) + 'px 60%';
+                    h.classList.remove('fx-stamp-wait');
+                    var press = h.animate([
+                        { opacity: 0, transform: 'scale(1.14) rotate(-2deg)' },
+                        { opacity: 1, transform: 'scale(1) rotate(0deg)' }
+                    ], { duration: 210, delay: 150, easing: 'cubic-bezier(.55,0,.9,.4)', fill: 'backwards' });
+                    // the ink spreads for a moment where the stamp hit the paper
+                    h.animate([
+                        { textShadow: '0 0 0 rgba(16,29,52,0)' },
+                        { textShadow: '0.02em 0.025em 0.04em rgba(16,29,52,0.5)', offset: 0.2 },
+                        { textShadow: '0 0 0 rgba(16,29,52,0)' }
+                    ], { duration: 560, delay: 350, easing: 'ease-out' });
+                    press.onfinish = function () { h.style.transformOrigin = ''; };
+                }, function () { h.classList.remove('fx-stamp-wait'); });
+            }, 0.6);
+        });
+
+        /* ---------- 6. "Consiliul director": double ledger rule ---------- */
+        $$('[data-fx="ledger"]').forEach(function (h) {
+            if (!CAN) return;
+            h.classList.add('fx-ledger-wait');
+            once(h, function () {
+                h.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+                h.classList.remove('fx-ledger-wait');          // the two rules draw via CSS transition
+            }, 0.6);
+        });
+
+        /* ---------- 7. Closing question: words set one by one ---------- */
+        $$('[data-fx="words"]').forEach(function (h) {
+            if (!CAN) return;
+            var pieces = [], s;
+            guard(function () {
+                var nodes = Array.prototype.slice.call(h.childNodes);
+                s = split(h, function (vis) {
+                    nodes.forEach(function (n) {
+                        if (n.nodeName === 'BR') { vis.appendChild(document.createElement('br')); return; }
+                        n.textContent.split(/(\s+)/).forEach(function (tok) {
+                            if (!tok) return;
+                            if (/^\s+$/.test(tok)) { vis.appendChild(document.createTextNode(tok)); return; }
+                            // keep the hyphen as a break point ("Piatra-" + "Neamț?")
+                            tok.replace(/-/g, '-\u0000').split('\u0000').forEach(function (part) {
+                                if (!part) return;
+                                var m = el('span', 'fx-wm'), i = el('span', 'fx-wi', part);
+                                m.appendChild(i); vis.appendChild(m); pieces.push(i);
+                            });
+                        });
+                    });
+                });
+                if (s) h.classList.add('fx-words-wait');
+            }, function () { h.classList.remove('fx-words-wait'); if (s) s.restore(); });
+            if (!s) return;
+            once(h, function () {
+                guard(function () {
+                    var last;
+                    pieces.forEach(function (w, i) {
+                        last = w.animate([{ transform: 'translateY(115%)' }, { transform: 'translateY(0)' }],
+                            { duration: 720, delay: i * 85, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
+                    });
+                    h.classList.remove('fx-words-wait');
+                    if (last) last.onfinish = function () { s.restore(); };
+                }, function () { h.classList.remove('fx-words-wait'); s.restore(); });
+            }, 0.6);
+        });
+    })();
+    </script>
     <div id="root" class="hidden"></div>
     <script type="module" src="/src/main.tsx"></script>
+<script>
+(function () {
+  var el = document.getElementById('lp-theme-words');
+  if (!el) return;
+  if (!('IntersectionObserver' in window)) { el.classList.add('is-in'); return; }
+  // Cuvintele intră pe rând de fiecare dată când banda ajunge în ecran și se retrag când iese
+  new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) { el.classList.toggle('is-in', e.isIntersecting); });
+  }, { threshold: 0.45 }).observe(el);
+})();
+</script>
 </body>
 </html>

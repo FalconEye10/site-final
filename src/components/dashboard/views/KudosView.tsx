@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase } from '../../../supabase';
-import { Heart, Send, Sparkles, Search, Award } from 'lucide-react';
+import { Send, Sparkles, Search } from 'lucide-react';
 import { toast } from '../../ui/Toast';
 import { triggerKudosPushNotification } from '../../../utils/pushNotifications';
 import { formatRomaniaDate } from '../../../utils/romaniaTime';
@@ -24,11 +24,11 @@ interface KudosViewProps {
 }
 
 const KUDOS_CATEGORIES = [
-  { id: 'Spirit de Echipă', label: 'Spirit de Echipă', color: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800' },
-  { id: 'Ajutor Logistic', label: 'Ajutor Logistic', color: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800' },
-  { id: 'Creativitate', label: 'Creativitate & Idei', color: 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800' },
-  { id: 'Energie Pozitivă', label: 'Energie Pozitivă', color: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800' },
-  { id: 'Leadership', label: 'Leadership & Implicare', color: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800' },
+  { id: 'Spirit de Echipă', label: 'Spirit de Echipă', color: 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border-[color:var(--line)]' },
+  { id: 'Ajutor Logistic', label: 'Ajutor Logistic', color: 'bg-[color:var(--paper)] text-[color:var(--ok)] border-[color:var(--line)]' },
+  { id: 'Creativitate', label: 'Creativitate & Idei', color: 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border-[color:var(--line)]' },
+  { id: 'Energie Pozitivă', label: 'Energie Pozitivă', color: 'bg-[color:var(--paper)] text-[color:var(--warn)] border-[color:var(--line)]' },
+  { id: 'Leadership', label: 'Leadership & Implicare', color: 'bg-[color:var(--paper)] text-[color:var(--bad)] border-[color:var(--line)]' },
 ];
 
 export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUsername, members }) => {
@@ -104,7 +104,7 @@ export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUser
       if (error) throw error;
 
       triggerKudosPushNotification(recipient.id, sender?.name || currentUsername, kudosMessage.trim());
-      toast.success(`I-ai trimis o apreciere lui ${recipient.name}! 👏`);
+      toast.success(`Kudos trimis lui ${recipient.name}.`);
       setShowSendModal(false);
       setSelectedRecipientId('');
       setKudosMessage('');
@@ -147,150 +147,116 @@ export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUser
   }, [kudosList, currentUserId, currentUsername]);
 
   return (
-    <div className="space-y-6 font-anthropic">
-      {/* Header & Hero */}
-      <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-5">
+    <div className="space-y-6 font-[family-name:var(--font-ui)]">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <div className="w-10 h-10 rounded-[2px] bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
-              <Heart size={22} className="fill-rose-500 text-rose-500" />
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold font-anthropicSerif text-slate-900 dark:text-white tracking-tight">Kudos & Recunoaștere</h1>
-          </div>
-          <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 font-anthropic mt-1">
-            Trimite aprecieri și mulțumește colegilor pentru implicarea și energia lor în club!
+          <h1 className="text-3xl md:text-4xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] tracking-tight">Kudos</h1>
+          <p className="text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] mt-1 max-w-xl">
+            Mulțumiri și aprecieri între colegii din club.
           </p>
         </div>
 
         <button
           onClick={() => setShowSendModal(true)}
-          className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2px] text-xs font-bold font-title uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
+          className="px-4 py-2.5 min-h-[40px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] rounded-[4px] text-sm font-bold font-[family-name:var(--font-ui)] flex items-center justify-center gap-1.5 shadow-xs shrink-0 cursor-pointer"
         >
-          <Sparkles size={14} /> TRIMITE UN KUDOS
+          <Sparkles size={15} /> Trimite un kudos
         </button>
       </div>
 
-      {/* Top Stat Badges */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-        <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs border-t-2 border-t-blue-600">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Toate Aprecierile</span>
-          <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white mt-1 font-data">{stats.total}</div>
-          <div className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">Kudos trimise în comunitate</div>
-        </div>
-
-        <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs border-t-2 border-t-rose-500">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Aprecieri Primite</span>
-          <div className="text-3xl sm:text-4xl font-black text-rose-600 dark:text-rose-400 mt-1 font-data">{stats.receivedCount}</div>
-          <div className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">Kudos primite de tine</div>
-        </div>
-
-        <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs border-t-2 border-t-emerald-600">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Aprecieri Trimise</span>
-          <div className="text-3xl sm:text-4xl font-black text-emerald-600 dark:text-emerald-400 mt-1 font-data">{stats.sentCount}</div>
-          <div className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">Mulțumiri oferite colegilor</div>
-        </div>
-      </div>
+      {/* Counts */}
+      <dl className="grid grid-cols-3 rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] shadow-xs divide-x divide-[color:var(--line)]">
+        {[
+          { label: 'În club', value: stats.total },
+          { label: 'Primite de tine', value: stats.receivedCount },
+          { label: 'Trimise de tine', value: stats.sentCount },
+        ].map(s => (
+          <div key={s.label} className="p-3.5 sm:p-5">
+            <dt className="text-xs sm:text-sm font-medium text-[color:var(--ink-soft)]">{s.label}</dt>
+            <dd className="text-3xl sm:text-4xl font-semibold text-[color:var(--ink)] mt-1 font-[family-name:var(--font-display)] tabular-nums">{s.value}</dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Toolbar & Filters */}
-      <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 shadow-xs flex flex-col md:flex-row gap-3 justify-between items-center font-anthropic">
-        <div className="flex flex-wrap gap-2 w-full md:w-auto font-title">
-          <button
-            onClick={() => setActiveFilter('all')}
-            className={`px-4 py-2 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
-              activeFilter === 'all' 
-                ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs' 
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            Toate ({stats.total})
-          </button>
-          <button
-            onClick={() => setActiveFilter('received')}
-            className={`px-4 py-2 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
-              activeFilter === 'received' 
-                ? 'bg-rose-600 text-white shadow-xs' 
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            Primite de mine ({stats.receivedCount})
-          </button>
-          <button
-            onClick={() => setActiveFilter('sent')}
-            className={`px-4 py-2 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
-              activeFilter === 'sent' 
-                ? 'bg-emerald-600 text-white shadow-xs' 
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-            }`}
-          >
-            Trimise de mine ({stats.sentCount})
-          </button>
+      <div className="flex flex-col md:flex-row gap-3 justify-between items-stretch md:items-center font-[family-name:var(--font-ui)]">
+        <div className="flex flex-wrap gap-2 w-full md:w-auto font-[family-name:var(--font-ui)]">
+          {([
+            { id: 'all', label: `Toate (${stats.total})` },
+            { id: 'received', label: `Primite de mine (${stats.receivedCount})` },
+            { id: 'sent', label: `Trimise de mine (${stats.sentCount})` },
+          ] as const).map(f => (
+            <button
+              key={f.id}
+              onClick={() => setActiveFilter(f.id)}
+              className={`px-4 py-2 min-h-[40px] rounded-[4px] text-sm font-bold transition-colors cursor-pointer ${
+                activeFilter === f.id
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                  : 'bg-[color:var(--paper-card)] border border-[color:var(--line)] text-[color:var(--ink)] hover:bg-[color:var(--paper)]'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
         </div>
 
         <div className="relative w-full md:w-80">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" size={16} />
           <input
             type="text"
-            placeholder="Caută după membru sau mesaj..."
+            placeholder="Caută după membru sau mesaj"
             value={searchMember}
             onChange={e => setSearchMember(e.target.value)}
-            className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm focus:outline-none focus:border-indigo-500 focus:bg-white dark:focus:bg-slate-900 dark:text-white transition-all font-anthropic"
+            className="w-full pl-9 pr-3.5 py-2.5 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
           />
         </div>
       </div>
 
-      {/* Feed List */}
+      {/* Feed List: bilete prinse pe panou */}
       {loading ? (
-        <div className="p-10 text-center text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-bold">Se încarcă aprecierile...</div>
+        <div className="p-10 text-center text-[color:var(--ink-soft)] text-sm font-semibold">Se încarcă aprecierile…</div>
       ) : filteredKudos.length === 0 ? (
-        <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center shadow-xs">
-          <Award className="w-10 h-10 mx-auto text-slate-300 dark:text-slate-700 mb-2" />
-          <h3 className="text-base sm:text-lg font-bold font-title text-slate-800 dark:text-white">Nu a fost găsită nicio apreciere</h3>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-anthropic">Fii primul care trimite un Kudos unui coleg din club!</p>
+        <div className="rounded-[6px] border border-dashed border-[color:var(--line)] bg-[color:var(--paper-card)] p-10 text-center">
+          <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Nicio apreciere găsită</h3>
+          <p className="text-sm text-[color:var(--ink-soft)] mt-1 font-[family-name:var(--font-ui)]">Trimite primul kudos unui coleg.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {filteredKudos.map(item => {
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-8 pt-3">
+          {filteredKudos.map((item, idx) => {
             const cat = KUDOS_CATEGORIES.find(c => c.id === item.category) || KUDOS_CATEGORIES[0];
             const dateStr = formatRomaniaDate(item.createdAt, {
               day: 'numeric',
               month: 'short',
               year: 'numeric'
             });
+            const tilt = [-1.2, 0.9, -0.6, 1.1][idx % 4];
 
             return (
-              <div
+              <article
                 key={item.id}
-                className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between"
+                className="o-paper p-5 sm:p-6 pt-8 flex flex-col justify-between"
+                style={{ transform: `rotate(${tilt}deg)` }}
               >
+                <span className="o-tape" aria-hidden="true" />
                 <div>
-                  {/* Category & Date */}
-                  <div className="flex items-center justify-between gap-2 mb-3 font-title">
-                    <span className={`px-3 py-1 rounded-[2px] text-xs font-bold border ${cat.color} dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 uppercase tracking-wider`}>
-                      {cat.label}
-                    </span>
-                    <span className="text-xs font-medium text-slate-400 dark:text-slate-500 font-data">{dateStr}</span>
+                  <div className="flex items-baseline justify-between gap-2 mb-3 font-[family-name:var(--font-ui)] text-xs text-[color:var(--ink-soft)]">
+                    <span className="font-semibold">{cat.label}</span>
+                    <span className="tabular-nums">{dateStr}</span>
                   </div>
 
-                  {/* Message */}
-                  <p className="text-sm sm:text-base font-normal text-slate-800 dark:text-slate-100 leading-relaxed font-anthropic mb-4 italic">
-                    "{item.message}"
+                  <p className="text-base text-[color:var(--ink)] leading-relaxed font-[family-name:var(--font-ui)] mb-5">
+                    {item.message}
                   </p>
                 </div>
 
-                {/* Sender & Recipient bar */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-400 font-title">
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400 dark:text-slate-500 font-normal text-xs">De la:</span>
-                    <span className="text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-[2px] text-xs sm:text-sm font-bold">{item.fromName}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-slate-400 dark:text-slate-500 font-normal text-xs">Pentru:</span>
-                    <span className="text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 px-2.5 py-1 rounded-[2px] text-xs sm:text-sm font-bold">
-                      {item.toName}
-                    </span>
-                  </div>
+                <div className="pt-3 border-t border-[color:var(--line)] flex items-end justify-between gap-3 font-[family-name:var(--font-ui)]">
+                  <span className="text-xs sm:text-sm text-[color:var(--ink-soft)]">
+                    Pentru <span className="font-bold text-[color:var(--ink)]">{item.toName}</span>
+                  </span>
+                  <span className="text-xl leading-none text-[color:var(--rotary-blue)] font-[family-name:var(--font-hand)]">{item.fromName}</span>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>
@@ -298,39 +264,37 @@ export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUser
 
       {/* Modal Send Kudos */}
       {showSendModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 font-anthropic">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
           <div 
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#101D34]/70"
             onClick={() => setShowSendModal(false)}
           />
-          <div className="relative bg-white dark:bg-slate-900 rounded-[2px] max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-800 h-[90vh] max-h-[640px] flex flex-col z-10 overflow-hidden font-anthropic animate-in zoom-in-95">
-            <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800 shrink-0">
+          <div className="relative bg-[color:var(--paper-card)] rounded-[6px] max-w-lg w-full p-5 sm:p-6 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] border border-[color:var(--line)] h-[90vh] max-h-[640px] flex flex-col z-10 overflow-hidden font-[family-name:var(--font-ui)] animate-in zoom-in-95">
+            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[color:var(--line)] shrink-0">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-[2px] bg-rose-50 dark:bg-rose-950/30 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold">
-                  <Sparkles size={20} />
-                </div>
-                <h3 className="text-lg sm:text-xl font-bold font-title text-slate-900 dark:text-white">Trimite un Kudos</h3>
+                <h3 className="text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Trimite un kudos</h3>
               </div>
               <button
                 onClick={() => setShowSendModal(false)}
-                className="p-1.5 rounded-[2px] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                className="p-2.5 rounded-[4px] hover:bg-[color:var(--paper)] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] transition-colors cursor-pointer"
+                aria-label="Închide"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleSendKudos} className="space-y-4 font-anthropic flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }}>
+            <form onSubmit={handleSendKudos} className="space-y-4 font-[family-name:var(--font-ui)] flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 touch-pan-y" style={{ WebkitOverflowScrolling: 'touch' }}>
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
-                  Alege Destinatarul
+                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
+                  Destinatar
                 </label>
                 <select
                   value={selectedRecipientId}
                   onChange={e => setSelectedRecipientId(e.target.value)}
                   required
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                  className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
                 >
-                  <option value="">-- Selectează un coleg din club --</option>
+                  <option value="">Alege un coleg</option>
                   {members
                     .filter(m => m.id !== currentUserId)
                     .sort((a, b) => a.name.localeCompare(b.name))
@@ -343,19 +307,19 @@ export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUser
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                   Categorie
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-title">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-[family-name:var(--font-ui)]">
                   {KUDOS_CATEGORIES.map(cat => (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`p-2.5 rounded-[2px] border text-left text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      className={`p-2.5 rounded-[4px] border text-left text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
                         selectedCategory === cat.id
-                          ? 'border-slate-900 dark:border-white bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
+                          ? 'border-[color:var(--ink)] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                          : 'border-[color:var(--line)] bg-[color:var(--paper)] text-[color:var(--ink)] hover:bg-[color:var(--line)]'
                       }`}
                     >
                       {cat.label}
@@ -365,34 +329,34 @@ export const KudosView: React.FC<KudosViewProps> = ({ currentUserId, currentUser
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
-                  Mesaj Personalizat
+                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
+                  Mesaj
                 </label>
                 <textarea
                   rows={3}
                   value={kudosMessage}
                   onChange={e => setKudosMessage(e.target.value)}
                   required
-                  placeholder="Scrie câteva cuvinte frumoase sau mulțumește-i pentru sprijin..."
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-anthropic resize-none"
+                  placeholder="Scrie câteva cuvinte sau mulțumește-i pentru ceva anume"
+                  className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] resize-none"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex gap-3 pt-2 font-title">
+              <div className="flex gap-3 pt-2 font-[family-name:var(--font-ui)]">
                 <button
                   type="button"
                   onClick={() => setShowSendModal(false)}
-                  className="flex-1 py-2.5 rounded-[2px] border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs sm:text-sm uppercase tracking-wider hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                  className="flex-1 py-2.5 rounded-[4px] border border-[color:var(--line)] text-[color:var(--ink-soft)] font-bold text-xs sm:text-sm hover:bg-[color:var(--paper)] cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   type="submit"
                   disabled={sending}
-                  className="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                  className="flex-1 py-2.5 bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] rounded-[4px] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-xs cursor-pointer"
                 >
-                  <Send size={16} /> {sending ? 'Se trimite...' : 'Trimite Kudos'}
+                  <Send size={16} /> {sending ? 'Se trimite…' : 'Trimite kudos'}
                 </button>
               </div>
             </form>

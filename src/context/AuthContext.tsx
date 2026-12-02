@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { supabase } from '../supabase';
+import { supabase, setAccessToken, getAccessTokenExpiry } from '../supabase';
 import { isBoardMember } from '../utils/permissions';
 
 interface AuthContextType {
@@ -24,6 +24,14 @@ const AuthContext = createContext<AuthContextType>({
   refreshProfile: async () => {},
 });
 
+function getMemberIdFromStorage(): string | null {
+  try {
+    return JSON.parse(localStorage.getItem('active_member_session') || 'null')?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<any | null>(null);
   const [user, setUser] = useState<any | null>(null);
@@ -34,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const [mRes, pRes] = await Promise.allSettled([
         supabase.from('members').select('*').eq('id', memberId).maybeSingle(),
-        supabase.from('payments').select('*').or(`memberId.eq.${memberId},memberId.ilike.%${memberId}%`)
+        supabase.from('payments').select('id, "memberId", "memberName", amount, month, date, status').eq('memberId', memberId)
       ]);
 
       const freshMember = mRes.status === 'fulfilled' && !mRes.value.error && mRes.value.data
@@ -42,8 +50,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         : null;
 
       const payments = pRes.status === 'fulfilled' && !pRes.value.error && pRes.value.data
-        ? pRes.value.data
+        ? pRes.value.data.filter((p: any) => p.status !== 'Anulat')
         : [];
+
+      // Dacă între timp s-a făcut logout, ignorăm răspunsul întârziat (altfel sesiunea "reînvie" fără token)
+      if (!localStorage.getItem('active_member_session')) return;
 
       if (freshMember) {
         const pSum = payments.reduce((acc: number, p: any) => acc + (Number(p.amount) || 0), 0);
@@ -86,11 +97,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const parsed = JSON.parse(stored);
           if (parsed && parsed.id) {
             // Re-validăm existența în baza de date
-            const { data: freshMember } = await supabase
+            const { data: freshMember, error: fetchError } = await supabase
               .from('members')
               .select('*')
               .eq('id', parsed.id)
               .maybeSingle();
+
+            // Fără profil confirmat de server (token expirat/invalid sau membru șters) nu mai avem sesiune.
+            // Păstrăm profilul local doar la eroare de rețea, când token-ul încă e valid.
+            // Erorile PostgREST au `code`; un eșec de rețea nu are.
+            const networkOnly = Boolean(fetchError) && !(fetchError as any).code;
+            if (!freshMember && !networkOnly) {
+              localStorage.removeItem('active_member_session');
+              setAccessToken(null);
+              return;
+            }
 
             if (mounted) {
               const activeMember = freshMember || parsed;
@@ -125,17 +146,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     initSession();
 
     // Re-check profile on window focus or mobile tab resume (wake up)
+    let syncTimer: any = null;
     const handleWakeup = () => {
       if (document.visibilityState === 'visible') {
-        const stored = localStorage.getItem('active_member_session');
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            if (parsed?.id) fetchProfileById(parsed.id);
-          } catch (err) {
-            // Ignore JSON parse errors on invalid storage
+        if (syncTimer) clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => {
+          const stored = localStorage.getItem('active_member_session');
+          if (stored) {
+            try {
+              const parsed = JSON.parse(stored);
+              if (parsed?.id) fetchProfileById(parsed.id);
+            } catch (err) {
+              // Ignore JSON parse errors on invalid storage
+            }
           }
-        }
+        }, 350);
       }
     };
 
@@ -145,21 +170,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Supabase realtime channel for member session profile updates
     const channel = supabase
       .channel('auth_profile_sync_' + Date.now())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => {
-        handleWakeup();
+      // Refetch doar când se schimbă rândul PROPRIU (altfel fiecare client reîncărca profilul la orice modificare din club)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, (payload: any) => {
+        const me = getMemberIdFromStorage();
+        const row = payload?.new || payload?.old;
+        if (me && row?.id === me) handleWakeup();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => {
-        handleWakeup();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, (payload: any) => {
+        const me = getMemberIdFromStorage();
+        const row = payload?.new || payload?.old;
+        if (me && row?.memberId === me) handleWakeup();
       })
       .subscribe();
 
     return () => {
       mounted = false;
+      if (syncTimer) clearTimeout(syncTimer);
       document.removeEventListener('visibilitychange', handleWakeup);
       window.removeEventListener('focus', handleWakeup);
       supabase.removeChannel(channel);
     };
   }, []);
+
+  // Deconectare automată când expiră token-ul (12 h), ca să nu rămână o interfață "logată" fără drepturi reale.
+  useEffect(() => {
+    if (!session) return;
+    const exp = getAccessTokenExpiry();
+    if (!exp) return;
+    const ms = Math.max(0, exp * 1000 - Date.now());
+    const timer = setTimeout(() => {
+      void logout();
+    }, Math.min(ms, 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [session]);
 
   const refreshProfile = async () => {
     if (memberProfile?.id) {
@@ -214,6 +257,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
       };
 
+      // JWT emis de baza de date: pe el se bazează politicile RLS. Se setează ÎNAINTE de orice cerere ulterioară.
+      setAccessToken(typeof data.token === 'string' ? data.token : null);
+
       setMemberProfile(member);
       setUser(usrObj);
       setSession({ user: usrObj, token: `sess_${member.id}` });
@@ -228,6 +274,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     localStorage.removeItem('active_member_session');
+    setAccessToken(null);
     setSession(null);
     setUser(null);
     setMemberProfile(null);

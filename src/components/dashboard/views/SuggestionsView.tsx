@@ -108,9 +108,9 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
       if (error) throw error;
 
       if (!isAnonymous) {
-        toast.success('🎉 Felicitări! Propunerea ta publică a fost trimisă și ai primit +50% Puncte Bonus Bimensuale!');
+        toast.success('Propunerea ta a fost trimisă.');
       } else {
-        toast.success('Sugestia anonimă a fost trimisă cu succes!');
+        toast.success('Sugestia anonimă a fost trimisă.');
       }
 
       setMessage('');
@@ -141,53 +141,50 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
   });
 
   return (
-    <div className="space-y-6 font-anthropic">
+    <div className="space-y-6 font-[family-name:var(--font-ui)]">
       {/* Header */}
-      <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div className="rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-6 md:p-8 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-[2px] bg-purple-50 dark:bg-purple-950/30 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold">
-              <MessageSquarePlus size={22} />
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold font-anthropicSerif text-slate-900 dark:text-white tracking-tight">Casetă Anonimă & Propuneri de Impact</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] tracking-tight">Caseta de sugestii</h1>
           </div>
-          <p className="text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 font-anthropic mt-1">
-            Spațiul tău de feedback și propuneri pentru conducerea clubului și ședințele generale.
+          <p className="text-xs sm:text-sm font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] mt-1">
+            Feedback și propuneri pentru Board și pentru ședințele generale. Poți scrie anonim.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-[2px] text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 font-title">
-          <ShieldCheck size={16} className="text-emerald-600 dark:text-emerald-400" />
+        <div className="flex items-center gap-2 bg-[color:var(--paper)] px-3.5 py-1.5 rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink-soft)] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
+          <ShieldCheck size={16} className="text-[color:var(--ok)]" />
           <span>Confidențialitate Protejată</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
         {/* Form Column */}
-        <div className="lg:col-span-1 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <Sparkles className="text-purple-600 dark:text-purple-400" size={18} />
-            <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-title">Trimite o Propunere</h2>
+        <div className="lg:col-span-1 rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-[color:var(--line)]">
+            <Sparkles className="text-[color:var(--rotary-blue)]" size={18} />
+            <h2 className="text-lg sm:text-xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)]">Trimite o Propunere</h2>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5 font-title">
+              <label className="block text-xs font-bold text-[color:var(--ink-soft)] mb-1.5 font-[family-name:var(--font-ui)]">
                 Subiect / Categorie
               </label>
               <select
                 value={topic}
                 onChange={e => setTopic(e.target.value)}
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 font-anthropic cursor-pointer"
+                className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] cursor-pointer"
               >
                 {TOPIC_TYPES.map((t, idx) => (
-                  <option key={idx} value={t} className="dark:bg-slate-900">{t}</option>
+                  <option key={idx} value={t} className="">{t}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1.5 font-title">
+              <label className="block text-xs font-bold text-[color:var(--ink-soft)] mb-1.5 font-[family-name:var(--font-ui)]">
                 Mesajul Tău
               </label>
               <textarea
@@ -196,16 +193,16 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
                 onChange={e => setMessage(e.target.value)}
                 placeholder="Descrie ideea sau întrebarea pe care dorești să o adresezi board-ului..."
                 required
-                className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-slate-400 font-anthropic resize-none"
+                className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] resize-none"
               />
             </div>
 
             {/* Anonymous Toggle & Reward Notice */}
             <div className="space-y-2.5">
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] flex items-center justify-between">
+              <div className="p-3.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <EyeOff size={16} className={isAnonymous ? "text-purple-600 dark:text-purple-400" : "text-slate-400"} />
-                  <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 font-title">
+                  <EyeOff size={16} className={isAnonymous ? "text-[color:var(--rotary-blue)]" : "text-[color:var(--ink-soft)]"} />
+                  <span className="text-xs sm:text-sm font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
                     {isAnonymous ? "Trimitere Anonimă" : "Trimitere Publică (cu Nume)"}
                   </span>
                 </div>
@@ -213,18 +210,18 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
                   type="checkbox"
                   checked={isAnonymous}
                   onChange={e => setIsAnonymous(e.target.checked)}
-                  className="w-4 h-4 rounded-[2px] text-purple-600 focus:ring-purple-500 cursor-pointer"
+                  className="w-4 h-4 rounded-[4px] text-[color:var(--rotary-blue)] focus:ring-[color:var(--rotary-blue)] cursor-pointer"
                 />
               </div>
 
               {/* Public Suggestion Notice Banner */}
-              <div className={`p-3 rounded-[2px] border text-xs leading-relaxed transition-all font-anthropic ${
+              <div className={`p-3 rounded-[4px] border text-xs leading-relaxed transition-all font-[family-name:var(--font-ui)] ${
                 !isAnonymous
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-900 dark:text-amber-300 font-semibold'
-                  : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                  ? 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--warn)] font-semibold'
+                  : 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--ink-soft)]'
               }`}>
                 {!isAnonymous ? (
-                  <span>Propunerea este semnată public cu numele tău și este eligibilă pentru punctaj suplimentar.</span>
+                  <span>Propunerea este semnată public cu numele tău și vizibilă echipei.</span>
                 ) : (
                   <span>Propunerea este trimisă complet anonim către conducerea clubului.</span>
                 )}
@@ -234,7 +231,7 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full btn-civic-primary py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs uppercase tracking-wider font-title cursor-pointer"
+              className="w-full btn-civic-primary py-2 px-3 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs font-[family-name:var(--font-ui)] cursor-pointer"
             >
               <Send size={14} /> {submitting ? 'Se trimite...' : 'Trimite Propunerea'}
             </button>
@@ -244,24 +241,24 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
         {/* Suggestions List Column */}
         <div className="lg:col-span-2 space-y-4">
           {/* Status Tabs */}
-          <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-2.5 sm:p-3 shadow-xs flex flex-wrap gap-1.5 items-center justify-between">
+          <div className="rounded-[4px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-2.5 sm:p-3 shadow-xs flex flex-wrap gap-1.5 items-center justify-between">
             <div className="flex items-center gap-1.5">
-              <Filter size={14} className="text-slate-400 dark:text-slate-500 ml-1" />
+              <Filter size={14} className="text-[color:var(--ink-soft)] ml-1" />
               {(['all', 'nou', 'discutat', 'implementat'] as const).map(tab => (
                 <button
                   key={tab}
                   onClick={() => setActiveFilter(tab)}
-                  className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all font-title cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[4px] text-xs font-bold transition-colors font-[family-name:var(--font-ui)] cursor-pointer ${
                     activeFilter === tab
-                      ? 'bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 shadow-xs'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                      : 'bg-[color:var(--paper)] text-[color:var(--ink)] hover:bg-[color:var(--line)]'
                   }`}
                 >
                   {tab === 'all' ? 'Toate' : tab}
                 </button>
               ))}
             </div>
-            <span className="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mr-2 font-data">
+            <span className="text-xs sm:text-sm font-bold text-[color:var(--ink-soft)] mr-2 font-[family-name:var(--font-ui)] tabular-nums">
               {filteredSuggestions.length} {filteredSuggestions.length === 1 ? 'sugestie' : 'sugestii'}
             </span>
           </div>
@@ -286,93 +283,93 @@ export const SuggestionsView: React.FC<SuggestionsViewProps> = ({
                 return (
                   <div
                     key={item.id}
-                    className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-xs space-y-3 font-anthropic"
+                    className="rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-5 sm:p-6 shadow-xs space-y-3 font-[family-name:var(--font-ui)]"
                   >
                     <div className="flex items-start justify-between gap-4 flex-wrap">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
-                          <span className="text-xs font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900/50 px-3 py-1 rounded-[2px] font-title">
+                          <span className="text-xs font-bold text-[color:var(--rotary-blue)] bg-[color:var(--paper)] border border-[color:var(--line)] px-3 py-1 rounded-[4px] font-[family-name:var(--font-ui)]">
                             {item.topic}
                           </span>
 
                           {/* Admin Submitter Status Badge */}
                           {isAdmin ? (
-                            <span className={`text-xs font-black px-2.5 py-0.5 rounded-[2px] border font-title ${
+                            <span className={`text-xs font-bold px-2.5 py-0.5 rounded-[4px] border font-[family-name:var(--font-ui)] ${
                               item.isAnonymous
-                                ? 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300'
-                                : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+                                ? 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--warn)]'
+                                : 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--ok)]'
                             }`}>
-                              {item.isAnonymous ? '🕵️ Trimis Anonim de utilizator (Audit Admin)' : '🌐 Trimis Public (+50% Bonus)'}
+                              {item.isAnonymous ? 'Trimisă anonim (vizibil doar pentru audit)' : 'Trimisă cu nume'}
                             </span>
                           ) : item.isAnonymous ? (
-                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-title">
-                              👤 Anonim
+                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+                              Anonim
                             </span>
                           ) : (
-                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-[2px] bg-purple-500/15 text-purple-700 dark:text-purple-300 font-title">
-                              🌐 Public
+                            <span className="text-xs font-bold px-2.5 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]">
+                              Public
                             </span>
                           )}
                         </div>
 
-                        <div className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1 font-anthropic">
-                          Postat la: <span className="font-data">{dateStr}</span> • {
+                        <div className="text-xs sm:text-sm font-semibold text-[color:var(--ink-soft)] mt-1 font-[family-name:var(--font-ui)]">
+                          Postat pe <span className="font-[family-name:var(--font-ui)] tabular-nums">{dateStr}</span> • {
                             isAdmin
-                              ? `👤 Autor Real: ${item.authorName || 'Necunoscut'} (@${item.submitterUsername || 'user'})`
+                              ? `Autor real: ${item.authorName || 'Necunoscut'} (@${item.submitterUsername || 'user'})`
                               : item.isAnonymous
-                              ? '👤 Membru Anonim'
-                              : `👤 ${item.authorName}`
+                              ? 'Membru anonim'
+                              : `${item.authorName}`
                           }
                         </div>
                       </div>
 
                       {/* Status badge */}
-                      <span className={`px-3 py-1 rounded-[2px] text-xs font-black uppercase tracking-wider border font-title ${
+                      <span className={`px-3 py-1 rounded-[4px] text-xs font-bold border font-[family-name:var(--font-ui)] ${
                         item.status === 'implementat'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                          ? 'bg-[color:var(--paper)] text-[color:var(--ok)] border-[color:var(--line)]'
                           : item.status === 'discutat'
-                          ? 'bg-blue-50 text-blue-700 border-blue-300'
-                          : 'bg-amber-50 text-amber-700 border-amber-300'
-                      } dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700`}>
-                        {item.status === 'implementat' ? '✓ Implementat' : item.status === 'discutat' ? '💬 Discutat' : '⏳ În așteptare'}
+                          ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border-[color:var(--line)]'
+                          : 'bg-[color:var(--paper)] text-[color:var(--warn)] border-[color:var(--line)]'
+                      }`}>
+                        {item.status === 'implementat' ? 'Implementat' : item.status === 'discutat' ? 'Discutat' : 'În așteptare'}
                       </span>
                     </div>
 
-                    <p className="text-sm sm:text-base font-semibold text-slate-800 dark:text-slate-200 leading-relaxed font-anthropic">
+                    <p className="text-sm sm:text-base font-semibold text-[color:var(--ink)] leading-relaxed font-[family-name:var(--font-ui)]">
                       {item.message}
                     </p>
 
                     {/* Admin Status Controls */}
                     {isAdmin && (
-                      <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs sm:text-sm">
-                        <span className="font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider font-title text-xs">Actualizează Stare:</span>
-                        <div className="flex items-center gap-2 font-title">
+                      <div className="pt-3 border-t border-[color:var(--line)] flex items-center justify-between text-xs sm:text-sm">
+                        <span className="font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] text-xs">Actualizează Stare:</span>
+                        <div className="flex items-center gap-2 font-[family-name:var(--font-ui)]">
                           <button
                             onClick={() => handleUpdateStatus(item.id, 'nou')}
-                            className={`px-3 py-1 rounded-[2px] border font-bold text-xs uppercase tracking-wider font-title cursor-pointer ${
+                            className={`px-3 py-1 rounded-[4px] border font-bold text-xs font-[family-name:var(--font-ui)] cursor-pointer ${
                               item.status === 'nou' 
-                                ? 'bg-amber-100 dark:bg-amber-950/40 border-amber-400 text-amber-900 dark:text-amber-300' 
-                                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350'
+                                ? 'bg-[color:var(--paper)] border-[color:var(--warn)] text-[color:var(--warn)]' 
+                                : 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--ink-soft)]'
                             }`}
                           >
                             Nou
                           </button>
                           <button
                             onClick={() => handleUpdateStatus(item.id, 'discutat')}
-                            className={`px-3 py-1 rounded-[2px] border font-bold text-xs uppercase tracking-wider font-title cursor-pointer ${
+                            className={`px-3 py-1 rounded-[4px] border font-bold text-xs font-[family-name:var(--font-ui)] cursor-pointer ${
                               item.status === 'discutat' 
-                                ? 'bg-blue-100 dark:bg-blue-950/40 border-blue-400 text-blue-900 dark:text-blue-300' 
-                                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350'
+                                ? 'bg-[color:var(--paper)] border-[color:var(--rotary-blue)] text-[color:var(--rotary-blue)]' 
+                                : 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--ink-soft)]'
                             }`}
                           >
                             Discutat
                           </button>
                           <button
                             onClick={() => handleUpdateStatus(item.id, 'implementat')}
-                            className={`px-3 py-1 rounded-[2px] border font-bold text-xs uppercase tracking-wider font-title cursor-pointer ${
+                            className={`px-3 py-1 rounded-[4px] border font-bold text-xs font-[family-name:var(--font-ui)] cursor-pointer ${
                               item.status === 'implementat' 
-                                ? 'bg-emerald-100 dark:bg-emerald-950/40 border-emerald-400 text-emerald-900 dark:text-emerald-300' 
-                                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-350'
+                                ? 'bg-[color:var(--paper)] border-[color:var(--ok)] text-[color:var(--ok)]' 
+                                : 'bg-[color:var(--paper)] border-[color:var(--line)] text-[color:var(--ink-soft)]'
                             }`}
                           >
                             Implementat

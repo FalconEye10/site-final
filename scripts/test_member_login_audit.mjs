@@ -20,6 +20,17 @@ const serviceKey = serviceKeyMatch[1].trim();
 const anonClient = createClient(supabaseUrl, anonKey);
 const adminClient = createClient(supabaseUrl, serviceKey);
 
+const oldCredMap = new Map();
+const optionalCredPath = path.resolve(__dirname, 'credentials.json');
+if (fs.existsSync(optionalCredPath)) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(optionalCredPath, 'utf8'));
+    if (Array.isArray(parsed)) {
+      parsed.forEach((row) => row?.id && row?.password && oldCredMap.set(row.id, row.password));
+    }
+  } catch { /* ignore invalid optional credentials */ }
+}
+
 async function runAudit() {
   console.log('🔍 Pornire audit complet de autentificare pentru toți membrii...');
 

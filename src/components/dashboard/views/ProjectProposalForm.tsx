@@ -96,14 +96,12 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
 
   if (submitted) {
     return (
-      <div className="max-w-2xl mx-auto font-anthropic">
-        <div className="bg-white dark:bg-[#161B22] rounded-[2px] shadow-xs border border-slate-200 dark:border-slate-800 p-8 text-center">
-          <div className="w-12 h-12 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-[2px] flex items-center justify-center mx-auto mb-4 text-emerald-700 dark:text-emerald-400">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <h2 className="text-xl font-bold font-anthropicSerif text-slate-900 dark:text-slate-100 mb-2">Propunerea a fost înregistrată</h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 font-anthropic">
-            Echipa de administrare va analiza propunerea ta de proiect. Vei fi notificat când statusul se schimbă.
+      <div className="max-w-2xl mx-auto font-[family-name:var(--font-ui)]">
+        <div className="bg-[color:var(--paper-card)] rounded-[6px] shadow-xs border border-[color:var(--line)] p-8 text-center">
+          <CheckCircle2 className="w-6 h-6 text-[color:var(--ok)] mx-auto mb-4" />
+          <h2 className="text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-2">Propunerea a fost înregistrată</h2>
+          <p className="text-xs text-[color:var(--ink-soft)] mb-6 font-[family-name:var(--font-ui)]">
+            Board-ul îți analizează propunerea. Primești o notificare când se schimbă statusul.
           </p>
           <button
             onClick={() => {
@@ -115,7 +113,7 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
               setIncludeUsername(false);
               if (onClose) onClose();
             }}
-            className="px-6 py-2.5 btn-civic-primary text-xs font-title uppercase tracking-wider"
+            className="px-6 py-2.5 btn-civic-primary text-xs font-[family-name:var(--font-ui)]"
           >
             Trimite altă propunere
           </button>
@@ -125,82 +123,80 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
   }
 
   return (
-    <div className="max-w-2xl mx-auto font-anthropic">
-      <div className="bg-white dark:bg-[#161B22] rounded-[2px] shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+    <div className="max-w-2xl mx-auto font-[family-name:var(--font-ui)]">
+      <div className="bg-[color:var(--paper-card)] rounded-[4px] shadow-xs border border-[color:var(--line)] overflow-hidden">
+        <div className="p-5 sm:p-6 border-b border-[color:var(--line)] bg-[color:var(--paper)]">
           <div className="flex items-center gap-3.5">
-            <div className="p-2.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-[2px] border border-slate-200 dark:border-slate-700">
-              <FileText className="w-5 h-5" />
-            </div>
+            <FileText className="w-5 h-5 text-[color:var(--ink)]" />
             <div>
-              <h2 className="text-lg sm:text-xl font-bold font-anthropicSerif text-slate-900 dark:text-slate-100">Propunere Proiect Nou</h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-anthropic">Formular oficial de înaintare inițiative comunitare</p>
+              <h2 className="text-lg sm:text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Propunere Proiect Nou</h2>
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Formular oficial de înaintare inițiative comunitare</p>
             </div>
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 font-anthropic">
+        <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 font-[family-name:var(--font-ui)]">
           {error && (
-            <div className="flex items-center gap-2 p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-[2px] text-xs sm:text-sm text-rose-700 dark:text-rose-300 font-anthropic">
+            <div className="flex items-center gap-2 p-3.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-xs sm:text-sm text-[color:var(--bad)] font-[family-name:var(--font-ui)]">
               <AlertCircle className="w-4 h-4 shrink-0" />
               {error}
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Titlul Proiectului *</label>
+            <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Titlul Proiectului *</label>
             <input
               type="text"
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="Ex: Amenajare spațiu de recreere comunitar"
-              className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 font-anthropic"
+              className="w-full rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Descrierea Proiectului *</label>
+            <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Descrierea Proiectului *</label>
             <textarea
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Descrie în detaliu scopul, obiectivele și planul de implementare..."
               rows={4}
-              className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 resize-none font-anthropic"
+              className="w-full rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] px-4 py-2.5 text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] resize-none font-[family-name:var(--font-ui)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Comitet Recomandat</label>
+            <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Comitet Recomandat</label>
             <select
               value={recommendedCommittee}
               onChange={e => setRecommendedCommittee(e.target.value)}
-              className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 font-anthropic cursor-pointer"
+              className="w-full rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] cursor-pointer"
             >
-              <option value="Servicii Comunitare & Proiecte">🤝 Servicii Comunitare & Proiecte</option>
-              <option value="Imagine Publică & PR">🎨 Imagine Publică & PR</option>
-              <option value="Finanțe & Fundraising">💼 Finanțe & Fundraising</option>
-              <option value="Leadership & Dezvoltare">🎯 Leadership & Dezvoltare</option>
-              <option value="Organizare & Logistică">⚙️ Organizare & Logistică</option>
+              <option value="Servicii Comunitare & Proiecte">Servicii comunitare și proiecte</option>
+              <option value="Imagine Publică & PR">Imagine publică și PR</option>
+              <option value="Finanțe & Fundraising">Finanțe și fundraising</option>
+              <option value="Leadership & Dezvoltare">Leadership și dezvoltare</option>
+              <option value="Organizare & Logistică">Organizare și logistică</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Buget Estimat (opțional)</label>
+            <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Buget Estimat (opțional)</label>
             <input
               type="text"
               value={budget}
               onChange={e => setBudget(e.target.value)}
               placeholder="Ex: 500 Lei sau Fără buget necesar"
-              className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 text-sm font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 font-anthropic"
+              className="w-full rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] px-4 py-2.5 text-sm font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Atașament PDF (opțional, max 500KB)</label>
+            <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Atașament PDF (opțional, max 500KB)</label>
             <div className="relative">
-              <label className="flex items-center gap-3.5 cursor-pointer w-full p-4 border border-dashed border-slate-300 dark:border-slate-700 hover:border-slate-500 rounded-[2px] transition-colors bg-slate-50 dark:bg-slate-900/60">
-                <Upload className="w-4 h-4 text-slate-400" />
-                <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-anthropic">
+              <label className="flex items-center gap-3.5 cursor-pointer w-full p-4 border border-dashed border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] hover:border-[color:var(--ink-soft)] rounded-[4px] transition-colors bg-[color:var(--paper)]">
+                <Upload className="w-4 h-4 text-[color:var(--ink-soft)]" />
+                <span className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
                   {pdfFile ? pdfFile.name : 'Click pentru a încărca document PDF'}
                 </span>
                 <input
@@ -214,7 +210,7 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
                 <button
                   type="button"
                   onClick={() => setPdfFile(null)}
-                  className="absolute top-2.5 right-2.5 text-xs text-slate-400 hover:text-rose-600 transition-colors p-1.5 cursor-pointer"
+                  className="absolute top-2.5 right-2.5 text-xs text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] transition-colors p-1.5 cursor-pointer"
                 >
                   ✕
                 </button>
@@ -222,17 +218,17 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
             </div>
           </div>
 
-          <div className="bg-slate-50 dark:bg-slate-900 p-4 rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-2">
+          <div className="bg-[color:var(--paper)] p-4 rounded-[4px] border border-[color:var(--line)] space-y-2">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includeUsername}
                 onChange={(e) => setIncludeUsername(e.target.checked)}
-                className="mt-1 rounded-[1px] border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-0 cursor-pointer"
+                className="mt-1 rounded-[1px] border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] text-[color:var(--rotary-blue)] focus:ring-0 cursor-pointer"
               />
-              <div className="text-xs sm:text-sm font-anthropic">
-                <span className="font-bold text-slate-900 dark:text-slate-100 block">Semnează propunerea cu numele meu</span>
-                <span className="text-slate-500 dark:text-slate-400 text-xs block mt-1 leading-relaxed">
+              <div className="text-xs sm:text-sm font-[family-name:var(--font-ui)]">
+                <span className="font-bold text-[color:var(--ink)] block">Semnează propunerea cu numele meu</span>
+                <span className="text-[color:var(--ink-soft)] text-xs block mt-1 leading-relaxed">
                   Dacă bifezi, conducerea va vedea autorul propunerii (<strong>{currentUsername || 'tu'}</strong>) pentru coordonare și implementare.
                 </span>
               </div>
@@ -242,7 +238,7 @@ export const ProjectProposalForm: React.FC<ProjectProposalFormProps> = ({ curren
           <button
             type="submit"
             disabled={isSubmitting || !title.trim() || !description.trim()}
-            className="flex items-center justify-center gap-2 w-full py-3 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full py-3 btn-civic-primary text-xs sm:text-sm font-[family-name:var(--font-ui)] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {isSubmitting ? (
               <>

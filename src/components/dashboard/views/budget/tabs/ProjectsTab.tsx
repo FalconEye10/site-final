@@ -49,6 +49,7 @@ import { EventData } from '../../../../../utils/supabaseService';
 import { processReceiptFile } from '../receiptUtils';
 import { downloadXlsx } from '../../../../../utils/xlsx';
 import { toast } from '../../../../ui/Toast';
+import { openImageSafely } from '../../../../../utils/safeUrl';
 
 interface ProjectsTabProps {
   projects: BudgetProject[];
@@ -374,12 +375,25 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
       return;
     }
 
+    // Escapare HTML pentru conținut introdus de utilizatori înainte de a-l scrie în fereastra de print
+    const esc = (v: unknown): string =>
+      String(v ?? '').replace(/[&<>"']/g, (c) => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<string, string>
+      )[c]);
+    // Imaginile pot fi doar data:image/(png|jpeg|webp|gif) sau https:; orice altceva (ex. javascript:) e înlocuit cu un pixel gol
+    const safeImg = (u: unknown): string => {
+      const url = String(u ?? '');
+      return /^(data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+|https:\/\/[^\s"'<>]+)$/i.test(url)
+        ? esc(url)
+        : 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    };
+
     const htmlContent = `
       <!DOCTYPE html>
       <html lang="ro">
       <head>
         <meta charset="utf-8" />
-        <title>Raport Financiar Oficial — ${project.name}</title>
+        <title>Raport Financiar Oficial — ${esc(project.name)}</title>
         <style>
           @page {
             size: A4 portrait;
@@ -527,11 +541,11 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
         <div class="header">
           <div>
             <h1 class="title">Interact Club Piatra Neamț Camena</h1>
-            <p class="subtitle">RAPORT FINANCIAR ȘI DE AUDIT AL PROIECTULUI: <strong>${project.name}</strong></p>
+            <p class="subtitle">RAPORT FINANCIAR ȘI DE AUDIT AL PROIECTULUI: <strong>${esc(project.name)}</strong></p>
           </div>
           <div style="text-align: right; font-size: 8.5pt; color: #64748b;">
             <div>Data Emiterii: <strong>${new Date().toLocaleDateString('ro-RO')}</strong></div>
-            <div>Data Calendar: <strong>${project.date || 'Mandat Activ'}</strong></div>
+            <div>Data Calendar: <strong>${esc(project.date || 'Mandat Activ')}</strong></div>
             <div>Status: <strong>${PROJECT_STATUS_LABELS[project.status]}</strong></div>
           </div>
         </div>
@@ -583,14 +597,14 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 (tx, i) => `
               <tr>
                 <td>${i + 1}</td>
-                <td><strong>${tx.code}</strong></td>
-                <td>${tx.date}</td>
+                <td><strong>${esc(tx.code)}</strong></td>
+                <td>${esc(tx.date)}</td>
                 <td style="font-weight: 700; color: ${tx.type === 'venit' ? '#047857' : '#b91c1c'};">
                   ${tx.type === 'venit' ? 'Venit' : 'Plată'}
                 </td>
-                <td>${tx.category}</td>
-                <td>${tx.source || '—'}</td>
-                <td>${tx.paymentMethod || '—'}</td>
+                <td>${esc(tx.category)}</td>
+                <td>${esc(tx.source || '—')}</td>
+                <td>${esc(tx.paymentMethod || '—')}</td>
                 <td style="text-align: right; font-weight: 800;">
                   ${tx.type === 'venit' ? '+' : '−'}${formatRON(tx.amount)}
                 </td>
@@ -619,10 +633,10 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 tx => `
               <div class="receipt-card">
                 <div class="receipt-header">
-                  ANEXA [${tx.code}] • Data: ${tx.date} • Suma: ${formatRON(tx.amount)} RON
-                  <br /><span style="font-weight: normal; color: #64748b;">${tx.source || tx.category}</span>
+                  ANEXA [${esc(tx.code)}] • Data: ${esc(tx.date)} • Suma: ${formatRON(tx.amount)} RON
+                  <br /><span style="font-weight: normal; color: #64748b;">${esc(tx.source || tx.category)}</span>
                 </div>
-                <img src="${tx.receiptImage}" class="receipt-img" alt="Bon ${tx.code}" />
+                <img src="${safeImg(tx.receiptImage)}" class="receipt-img" alt="Bon ${esc(tx.code)}" />
               </div>
             `
               )
@@ -658,20 +672,20 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
   };
 
   return (
-    <div className="space-y-6 font-anthropic">
+    <div className="space-y-6 font-[family-name:var(--font-ui)]">
       {/* Header Action Bar */}
-      <div className="flex items-center justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between gap-3 pb-2 border-b border-[color:var(--line)]">
         <div>
-          <h3 className="text-base sm:text-lg font-bold font-title text-slate-900 dark:text-white">
+          <h3 className="text-base sm:text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
             Proiecte &amp; Evenimente Bugetate
           </h3>
-          <p className="text-xs text-slate-500 font-data">
+          <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
             {rows.length} {rows.length === 1 ? 'proiect monitorizat' : 'proiecte monitorizate'}
           </p>
         </div>
         <button
           type="button"
-          className="adm-btn-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 py-2 px-3.5 shrink-0 shadow-xs cursor-pointer"
+          className="adm-btn-primary text-xs font-bold flex items-center gap-1.5 py-2 px-3.5 shrink-0 shadow-xs cursor-pointer"
           onClick={openCreate}
         >
           <Plus className="h-3.5 w-3.5" />
@@ -687,7 +701,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             title="Niciun proiect înregistrat în buget"
             description="Alege un proiect din Calendarul clubului sau creează o campanie financiară dedicată."
             action={
-              <button type="button" className="adm-btn-primary text-xs font-bold uppercase tracking-wider" onClick={openCreate}>
+              <button type="button" className="adm-btn-primary text-xs font-bold" onClick={openCreate}>
                 <Plus className="h-4 w-4" /> Adaugă Primul Proiect
               </button>
             }
@@ -703,13 +717,13 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             return (
               <div
                 key={project.id}
-                className="bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden transition-all duration-200 hover:border-slate-300 dark:hover:border-slate-700"
+                className="bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] shadow-xs overflow-hidden transition-colors duration-200 hover:border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]"
               >
                 {/* Project Header */}
-                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/80">
+                <div className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[color:var(--line)]">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <h3 className="text-base sm:text-lg font-bold font-title text-slate-900 dark:text-white">
+                      <h3 className="text-base sm:text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
                         {project.name}
                       </h3>
                       <Badge
@@ -717,19 +731,19 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         color={STATUS_COLORS[project.status]}
                       />
                       {project.eventId && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-bold font-data">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] text-[11px] font-bold font-[family-name:var(--font-ui)] tabular-nums">
                           <Calendar className="h-3 w-3" /> Calendar
                         </span>
                       )}
                       {project.isLocked && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-[11px] font-bold font-title uppercase tracking-wider" title="Proiectul are prezența închisă și data a trecut — protejat împotriva editărilor">
-                          <Lock className="h-3 w-3 text-amber-600 dark:text-amber-400" /> Încheiat &amp; Arhivat
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[color:var(--line)] text-[color:var(--ink)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] text-[11px] font-bold font-[family-name:var(--font-ui)]" title="Proiectul are prezența închisă și data a trecut — protejat împotriva editărilor">
+                          <Lock className="h-3 w-3 text-[color:var(--warn)]" /> Încheiat &amp; Arhivat
                         </span>
                       )}
                     </div>
                     {project.date && (
-                      <p className="text-xs text-slate-500 font-data">
-                        Dată programată: <strong className="text-slate-700 dark:text-slate-300">{project.date}</strong>
+                      <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
+                        Dată programată: <strong className="text-[color:var(--ink)]">{project.date}</strong>
                       </p>
                     )}
                   </div>
@@ -741,7 +755,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => openQuickTx(project, 'venit')}
-                          className="px-2.5 py-1.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border border-emerald-200 dark:border-emerald-800 text-xs font-bold font-title uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
+                          className="px-2.5 py-1.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ok)] hover:bg-[color:var(--line)] border border-[color:var(--line)] text-xs font-bold font-[family-name:var(--font-ui)] flex items-center gap-1 cursor-pointer transition-colors"
                           title="Înregistrează o încasare pe acest proiect"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -751,7 +765,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => openQuickTx(project, 'cheltuiala')}
-                          className="px-2.5 py-1.5 rounded-[2px] bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 border border-rose-200 dark:border-rose-800 text-xs font-bold font-title uppercase tracking-wider flex items-center gap-1 cursor-pointer transition-colors"
+                          className="px-2.5 py-1.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--bad)] hover:bg-[color:var(--line)] border border-[color:var(--line)] text-xs font-bold font-[family-name:var(--font-ui)] flex items-center gap-1 cursor-pointer transition-colors"
                           title="Înregistrează o plată sau decont cu bon pe acest proiect"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -763,10 +777,10 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setReportProject(project)}
-                      className="px-3 py-1.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold font-title uppercase tracking-wider flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="px-3 py-1.5 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--ink)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] text-xs font-bold font-[family-name:var(--font-ui)] flex items-center gap-1.5 cursor-pointer transition-colors"
                       title="Generează dosarul financiar complet"
                     >
-                      <FileCheck className="h-3.5 w-3.5 text-sky-500" />
+                      <FileCheck className="h-3.5 w-3.5 text-[color:var(--rotary-blue)]" />
                       <span>Raport Oficial</span>
                     </button>
 
@@ -775,7 +789,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => openEdit(project)}
-                          className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 cursor-pointer"
+                          className="p-1.5 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] cursor-pointer"
                           title="Editează detaliile proiectului"
                         >
                           <Pencil className="h-4 w-4" />
@@ -784,7 +798,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => handleDeleteRequest(project)}
-                          className="p-1.5 text-rose-500 hover:text-rose-700 cursor-pointer"
+                          className="p-1.5 text-[color:var(--bad)] hover:text-[color:var(--bad)] cursor-pointer"
                           title="Șterge proiectul din evidență"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -792,7 +806,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                       </>
                     ) : (
                       <span
-                        className="p-1.5 text-slate-400 dark:text-slate-600 cursor-not-allowed"
+                        className="p-1.5 text-[color:var(--ink-soft)] cursor-not-allowed"
                         title="Proiect blocat: prezența a fost finalizată și data a trecut."
                       >
                         <Lock className="h-4 w-4" />
@@ -802,49 +816,49 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 </div>
 
                 {/* 3 Financial Boxes */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-100 dark:divide-slate-800 bg-slate-50/50 dark:bg-slate-900/30">
+                <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[color:var(--line)] bg-[color:var(--paper)]">
                   {/* Box 1: Venituri */}
                   <div className="p-4 sm:p-5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title flex items-center gap-1.5">
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-300" /> Venituri Realizate
+                    <span className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] flex items-center gap-1.5">
+                      <TrendingUp className="h-3.5 w-3.5 text-[color:var(--ok)]" /> Venituri Realizate
                     </span>
-                    <div className="mt-1.5 text-xl sm:text-2xl font-bold font-data text-emerald-800 dark:text-emerald-300">
+                    <div className="mt-1.5 text-xl sm:text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--ok)]">
                       +{formatRON(project.realizedIncome)} RON
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-data block mt-0.5">
+                    <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums block mt-0.5">
                       Estimat / Țintă: <strong>{formatRON(project.estimatedIncome)} RON</strong>
                     </span>
                   </div>
 
                   {/* Box 2: Cheltuieli */}
                   <div className="p-4 sm:p-5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title flex items-center gap-1.5">
-                      <TrendingDown className="h-3.5 w-3.5 text-rose-800 dark:text-rose-300" /> Cheltuieli Reale
+                    <span className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] flex items-center gap-1.5">
+                      <TrendingDown className="h-3.5 w-3.5 text-[color:var(--bad)]" /> Cheltuieli Reale
                     </span>
-                    <div className="mt-1.5 text-xl sm:text-2xl font-bold font-data text-rose-800 dark:text-rose-300">
+                    <div className="mt-1.5 text-xl sm:text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--bad)]">
                       −{formatRON(project.realizedExpense)} RON
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-data block mt-0.5">
+                    <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums block mt-0.5">
                       Plafon Maxim: <strong>{formatRON(project.estimatedExpense)} RON</strong>
                     </span>
                   </div>
 
                   {/* Box 3: Profit Net Caritabil & ROI */}
-                  <div className="p-4 sm:p-5 bg-white dark:bg-[#161B22]/50">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-amber-500" /> Profit Net Caritabil
+                  <div className="p-4 sm:p-5 bg-[color:var(--paper-card)]">
+                    <span className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-[color:var(--warn)]" /> Profit Net Caritabil
                     </span>
                     <div
-                      className={`mt-1.5 text-xl sm:text-2xl font-black font-data ${
-                        isNetPositive ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                      className={`mt-1.5 text-xl sm:text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums ${
+                        isNetPositive ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                       }`}
                     >
                       {isNetPositive ? '+' : ''}
                       {formatRON(project.netCharitable)} RON
                     </div>
-                    <span className="text-xs text-slate-500 dark:text-slate-400 font-data block mt-0.5">
+                    <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums block mt-0.5">
                       Eficiență (ROI):{' '}
-                      <strong className={isNetPositive ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}>
+                      <strong className={isNetPositive ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}>
                         {project.roi !== null ? `${project.roi}%` : '—'}
                       </strong>
                     </span>
@@ -852,8 +866,8 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 </div>
 
                 {/* Footer Bar: Expand transactions toggle */}
-                <div className="px-4 py-2.5 bg-slate-100/60 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium font-data">
+                <div className="px-4 py-2.5 bg-[color:var(--paper)] border-t border-[color:var(--line)] flex items-center justify-between text-xs">
+                  <span className="text-[color:var(--ink-soft)] font-medium font-[family-name:var(--font-ui)] tabular-nums">
                     {projectTxs.length} tranzacții asociate ·{' '}
                     {projectTxs.filter(t => Boolean(t.receiptImage || t.documentUrl)).length} bonuri justificative
                   </span>
@@ -861,7 +875,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => toggleExpand(project.id)}
-                    className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold font-title uppercase tracking-wider cursor-pointer"
+                    className="inline-flex items-center gap-1 text-[color:var(--ink)] hover:text-[color:var(--ink)] font-bold font-[family-name:var(--font-ui)] cursor-pointer"
                   >
                     <span>{isExpanded ? 'Ascunde Tranzacții' : `Vezi Tranzacții & Bonuri (${projectTxs.length})`}</span>
                     {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -870,16 +884,16 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
 
                 {/* Expanded Transactions Accordion Table */}
                 {isExpanded && (
-                  <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161C] p-3 sm:p-4">
+                  <div className="border-t border-[color:var(--line)] bg-[color:var(--paper-card)] p-3 sm:p-4">
                     {projectTxs.length === 0 ? (
-                      <p className="text-xs text-slate-500 text-center py-4">
+                      <p className="text-xs text-[color:var(--ink-soft)] text-center py-4">
                         Nicio tranzacție asociată încă acestui proiect. Folosește butoanele de mai sus pentru a adăuga venituri sau cheltuieli.
                       </p>
                     ) : (
                       <div className="overflow-x-auto">
-                        <table className="w-full text-xs font-anthropic border-collapse">
+                        <table className="w-full text-xs font-[family-name:var(--font-ui)] border-collapse">
                           <thead>
-                            <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase tracking-wider font-title">
+                            <tr className="bg-[color:var(--paper)] border-b border-[color:var(--line)] text-[color:var(--ink-soft)] font-bold font-[family-name:var(--font-ui)]">
                               <th className="px-3 py-2 text-left">Cod</th>
                               <th className="px-3 py-2 text-left">Data</th>
                               <th className="px-3 py-2 text-left">Tip</th>
@@ -889,24 +903,24 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                               <th className="px-3 py-2 text-right">Sumă</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-data">
+                          <tbody className="divide-y divide-[color:var(--line)] font-[family-name:var(--font-ui)] tabular-nums">
                             {projectTxs.map(tx => {
                               const hasProof = Boolean(tx.receiptImage || tx.documentUrl);
                               return (
-                                <tr key={tx.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                                  <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">{tx.code}</td>
-                                  <td className="px-3 py-2 text-slate-500">{tx.date}</td>
+                                <tr key={tx.id} className="hover:bg-[color:var(--paper)]">
+                                  <td className="px-3 py-2 font-bold text-[color:var(--ink)]">{tx.code}</td>
+                                  <td className="px-3 py-2 text-[color:var(--ink-soft)]">{tx.date}</td>
                                   <td className="px-3 py-2 font-bold">
                                     <span
                                       className={
-                                        tx.type === 'venit' ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                                        tx.type === 'venit' ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                                       }
                                     >
                                       {tx.type === 'venit' ? 'Venit' : 'Cheltuială'}
                                     </span>
                                   </td>
-                                  <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{tx.category}</td>
-                                  <td className="px-3 py-2 text-slate-600 dark:text-slate-400 truncate max-w-[140px]">
+                                  <td className="px-3 py-2 text-[color:var(--ink)]">{tx.category}</td>
+                                  <td className="px-3 py-2 text-[color:var(--ink-soft)] truncate max-w-[140px]">
                                     {tx.source || '—'}
                                   </td>
                                   <td className="px-3 py-2 text-center">
@@ -914,16 +928,16 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                                       <button
                                         type="button"
                                         onClick={() => setLightboxTx(tx)}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[11px] font-bold font-title hover:brightness-105 cursor-pointer"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] text-[11px] font-bold font-[family-name:var(--font-ui)] hover:brightness-105 cursor-pointer"
                                       >
                                         {tx.receiptImage ? <ImageIcon className="h-3 w-3" /> : <FileText className="h-3 w-3" />}
                                         <span>Vezi Bon</span>
                                       </button>
                                     ) : (
-                                      <span className="text-slate-400">—</span>
+                                      <span className="text-[color:var(--ink-soft)]">—</span>
                                     )}
                                   </td>
-                                  <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
+                                  <td className="px-3 py-2 text-right font-bold text-[color:var(--ink)]">
                                     {tx.type === 'venit' ? '+' : '−'}
                                     {formatRON(tx.amount)} RON
                                   </td>
@@ -956,14 +970,14 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             <>
               <button
                 type="button"
-                className="adm-btn-ghost text-xs font-bold uppercase tracking-wider"
+                className="adm-btn-ghost text-xs font-bold"
                 onClick={() => setDraft(null)}
               >
                 Anulează
               </button>
               <button
                 type="button"
-                className="adm-btn-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="adm-btn-primary text-xs font-bold flex items-center gap-1.5"
                 onClick={submitProject}
                 disabled={saving || !draft.name.trim()}
               >
@@ -973,32 +987,32 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </>
           }
         >
-          <div className="space-y-4 font-anthropic">
+          <div className="space-y-4 font-[family-name:var(--font-ui)]">
             {/* Source Type Selector if creating new */}
             {!original && (
-              <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-[2px] border border-slate-200 dark:border-slate-700">
+              <div className="grid grid-cols-2 gap-2 p-1 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
                 <button
                   type="button"
                   onClick={() => setSourceType('calendar')}
-                  className={`py-2 px-3 text-xs font-bold font-title uppercase tracking-wider rounded-[2px] flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-2 px-3 text-xs font-bold font-[family-name:var(--font-ui)] rounded-[4px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     sourceType === 'calendar'
-                      ? 'bg-white dark:bg-[#1C2128] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                      ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs'
+                      : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                   }`}
                 >
-                  <Calendar className="h-3.5 w-3.5 text-sky-500" />
+                  <Calendar className="h-3.5 w-3.5 text-[color:var(--rotary-blue)]" />
                   <span>Din Calendar</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSourceType('custom')}
-                  className={`py-2 px-3 text-xs font-bold font-title uppercase tracking-wider rounded-[2px] flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  className={`py-2 px-3 text-xs font-bold font-[family-name:var(--font-ui)] rounded-[4px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     sourceType === 'custom'
-                      ? 'bg-white dark:bg-[#1C2128] text-slate-900 dark:text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                      ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs'
+                      : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                   }`}
                 >
-                  <FolderKanban className="h-3.5 w-3.5 text-amber-500" />
+                  <FolderKanban className="h-3.5 w-3.5 text-[color:var(--warn)]" />
                   <span>Proiect Custom</span>
                 </button>
               </div>
@@ -1006,17 +1020,17 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
 
             {/* Option 1: Pick from Calendar Events */}
             {sourceType === 'calendar' && !original && (
-              <div className="p-3 bg-sky-50/70 dark:bg-sky-950/30 rounded-[2px] border border-sky-200 dark:border-sky-800/60 space-y-2.5">
+              <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold font-title text-slate-900 dark:text-white uppercase tracking-wider">
+                  <span className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
                     Selectează Evenimentul din Calendar
                   </span>
-                  <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-[color:var(--ink-soft)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={showAllEvents}
                       onChange={e => setShowAllEvents(e.target.checked)}
-                      className="rounded text-sky-500"
+                      className="rounded text-[color:var(--rotary-blue)]"
                     />
                     <span>Arată toate tipurile</span>
                   </label>
@@ -1108,14 +1122,14 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             <>
               <button
                 type="button"
-                className="adm-btn-ghost text-xs font-bold uppercase tracking-wider"
+                className="adm-btn-ghost text-xs font-bold"
                 onClick={() => setQuickTxDraft(null)}
               >
                 Anulează
               </button>
               <button
                 type="button"
-                className="adm-btn-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="adm-btn-primary text-xs font-bold flex items-center gap-1.5"
                 onClick={submitQuickTx}
                 disabled={savingQuickTx || uploadingReceipt}
               >
@@ -1125,7 +1139,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </>
           }
         >
-          <div className="space-y-4 font-anthropic">
+          <div className="space-y-4 font-[family-name:var(--font-ui)]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Data Tranzacției" required error={quickTxErrors.date}>
                 <TextInput
@@ -1206,18 +1220,18 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </Field>
 
             {/* Bon Upload Box */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-bold text-[color:var(--ink)]">
                   Bon Fiscal / Factură / Chitanță
                 </span>
                 {quickTxDraft.tx.type === 'cheltuiala' && (
-                  <span className="text-[11px] text-rose-500 font-semibold">* Recomandat pentru decont</span>
+                  <span className="text-[11px] text-[color:var(--bad)] font-semibold">* Recomandat pentru decont</span>
                 )}
               </div>
 
-              <label className="flex items-center justify-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                <Upload className="h-4 w-4 text-sky-500" />
+              <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[color:var(--paper-card)] border border-dashed border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-bold text-[color:var(--ink-soft)] cursor-pointer hover:bg-[color:var(--paper)] transition-colors">
+                <Upload className="h-4 w-4 text-[color:var(--rotary-blue)]" />
                 <span>
                   {uploadingReceipt
                     ? 'Se optimizează bonul…'
@@ -1235,15 +1249,15 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
               </label>
 
               {quickTxDraft.tx.receiptImage && (
-                <div className="relative inline-flex items-center gap-3 p-2 bg-white dark:bg-slate-800 rounded-[2px] border border-slate-200 dark:border-slate-700">
+                <div className="relative inline-flex items-center gap-3 p-2 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
                   <img
                     src={quickTxDraft.tx.receiptImage}
                     alt="Preview Bon"
-                    className="h-16 w-auto max-w-[120px] object-cover rounded-[2px] border border-slate-200 dark:border-slate-700"
+                    className="h-16 w-auto max-w-[120px] object-cover rounded-[4px] border border-[color:var(--line)]"
                   />
                   <div className="text-xs">
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300 block">Bon atașat cu succes</span>
-                    <span className="text-[11px] text-slate-500">Gata de includere în raportul oficial</span>
+                    <span className="font-bold text-[color:var(--ok)] block">Bon atașat cu succes</span>
+                    <span className="text-[11px] text-[color:var(--ink-soft)]">Gata de includere în raportul oficial</span>
                   </div>
                   <button
                     type="button"
@@ -1253,7 +1267,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                         tx: { ...quickTxDraft.tx, receiptImage: '' },
                       })
                     }
-                    className="p-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full ml-auto"
+                    className="p-1 bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] rounded-full ml-auto"
                     title="Elimină bonul"
                   >
                     <X className="h-3 w-3" />
@@ -1290,12 +1304,12 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
           width="max-w-2xl"
           footer={
             <div className="flex items-center justify-between w-full">
-              <span className="text-xs text-slate-500 font-data">Dată: {lightboxTx.date}</span>
+              <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">Dată: {lightboxTx.date}</span>
               <div className="flex items-center gap-2">
                 {lightboxTx.receiptImage && (
                   <button
                     type="button"
-                    className="adm-btn-ghost text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                    className="adm-btn-ghost text-xs font-bold flex items-center gap-1.5"
                     onClick={() => {
                       const link = document.createElement('a');
                       link.href = lightboxTx.receiptImage!;
@@ -1308,7 +1322,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                 )}
                 <button
                   type="button"
-                  className="adm-btn-primary text-xs font-bold uppercase tracking-wider"
+                  className="adm-btn-primary text-xs font-bold"
                   onClick={() => setLightboxTx(null)}
                 >
                   Închide
@@ -1317,19 +1331,19 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </div>
           }
         >
-          <div className="space-y-3 font-anthropic">
+          <div className="space-y-3 font-[family-name:var(--font-ui)]">
             {lightboxTx.receiptImage ? (
-              <div className="flex flex-col items-center justify-center p-3 bg-slate-900/10 dark:bg-slate-950/50 rounded-[2px] border border-slate-200 dark:border-slate-800">
+              <div className="flex flex-col items-center justify-center p-3 bg-[#101D34]/10 rounded-[4px] border border-[color:var(--line)]">
                 <img
                   src={lightboxTx.receiptImage}
                   alt={`Bon ${lightboxTx.code}`}
-                  className="max-h-[60vh] w-auto max-w-full object-contain rounded-[2px] shadow-sm cursor-zoom-in"
-                  onClick={() => window.open(lightboxTx.receiptImage, '_blank')}
+                  className="max-h-[60vh] w-auto max-w-full object-contain rounded-[4px] shadow-xs cursor-zoom-in"
+                  onClick={() => openImageSafely(lightboxTx.receiptImage)}
                   title="Fă clic pentru a deschide la rezoluție maximă"
                 />
               </div>
             ) : (
-              <div className="p-6 text-center text-slate-500">
+              <div className="p-6 text-center text-[color:var(--ink-soft)]">
                 {lightboxTx.documentUrl || 'Chitanță fizică înregistrată la dosar.'}
               </div>
             )}
@@ -1349,22 +1363,22 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
           width="max-w-4xl"
           footer={
             <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-              <span className="text-xs text-slate-500 font-data">
+              <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                 Mandat: 2026/2027 · Trezorier: Stan Rareș-Ștefan
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handleExportProjectXLSX(reportProject)}
-                  className="adm-btn-ghost text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 py-2 px-3 cursor-pointer"
+                  className="adm-btn-ghost text-xs font-bold flex items-center gap-1.5 py-2 px-3 cursor-pointer"
                 >
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-800 dark:text-emerald-300" />
+                  <FileSpreadsheet className="h-4 w-4 text-[color:var(--ok)]" />
                   <span>Descarcă Excel (.xlsx)</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => handlePrintOfficialDossier(reportProject)}
-                  className="adm-btn-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 py-2 px-4 shadow-xs cursor-pointer"
+                  className="adm-btn-primary text-xs font-bold flex items-center gap-1.5 py-2 px-4 shadow-xs cursor-pointer"
                 >
                   <Printer className="h-4 w-4" />
                   <span>Generează Dosar PDF / Print (A4)</span>
@@ -1373,54 +1387,54 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </div>
           }
         >
-          <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1 font-anthropic">
+          <div className="space-y-6 max-h-[70vh] overflow-y-auto pr-1 font-[family-name:var(--font-ui)]">
             {/* Header Oficial Camena */}
-            <div className="p-4 rounded-[2px] bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-[4px] bg-[color:var(--paper)] border border-[color:var(--line)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 font-title">
+                <span className="text-xs font-bold text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]">
                   Interact Club Piatra Neamț Camena
                 </span>
-                <h2 className="text-lg font-bold font-title text-slate-900 dark:text-white mt-0.5">
+                <h2 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mt-0.5">
                   Raport Financiar: {reportProject.name}
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs text-[color:var(--ink-soft)] mt-0.5">
                   Data: {reportProject.date || 'În derulare'} · Status: {PROJECT_STATUS_LABELS[reportProject.status]}
                 </p>
               </div>
-              <div className="text-right text-xs font-data">
-                <span className="text-slate-400 block">Trezorier Responsabil</span>
-                <strong className="text-slate-800 dark:text-slate-200">Stan Rareș-Ștefan</strong>
+              <div className="text-right text-xs font-[family-name:var(--font-ui)] tabular-nums">
+                <span className="text-[color:var(--ink-soft)] block">Trezorier Responsabil</span>
+                <strong className="text-[color:var(--ink)]">Stan Rareș-Ștefan</strong>
               </div>
             </div>
 
             {/* 4 KPI Summary Cards */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-data">
-              <div className="p-3 bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Venituri</span>
-                <span className="text-lg font-bold text-emerald-800 dark:text-emerald-300 block mt-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-[family-name:var(--font-ui)] tabular-nums">
+              <div className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
+                <span className="text-[11px] font-bold text-[color:var(--ink-soft)] block">Total Venituri</span>
+                <span className="text-lg font-bold text-[color:var(--ok)] block mt-1">
                   +{formatRON(reportProject.realizedIncome)} RON
                 </span>
               </div>
-              <div className="p-3 bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Total Cheltuieli</span>
-                <span className="text-lg font-bold text-rose-800 dark:text-rose-300 block mt-1">
+              <div className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
+                <span className="text-[11px] font-bold text-[color:var(--ink-soft)] block">Total Cheltuieli</span>
+                <span className="text-lg font-bold text-[color:var(--bad)] block mt-1">
                   −{formatRON(reportProject.realizedExpense)} RON
                 </span>
               </div>
-              <div className="p-3 bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Profit Net Caritabil</span>
+              <div className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
+                <span className="text-[11px] font-bold text-[color:var(--ink-soft)] block">Profit Net Caritabil</span>
                 <span
-                  className={`text-lg font-black block mt-1 ${
-                    reportProject.netCharitable >= 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                  className={`text-lg font-bold block mt-1 ${
+                    reportProject.netCharitable >= 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                   }`}
                 >
                   {reportProject.netCharitable >= 0 ? '+' : ''}
                   {formatRON(reportProject.netCharitable)} RON
                 </span>
               </div>
-              <div className="p-3 bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800">
-                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block">Eficiență (ROI)</span>
-                <span className="text-lg font-bold text-slate-900 dark:text-white block mt-1">
+              <div className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
+                <span className="text-[11px] font-bold text-[color:var(--ink-soft)] block">Eficiență (ROI)</span>
+                <span className="text-lg font-bold text-[color:var(--ink)] block mt-1">
                   {reportProject.roi !== null ? `${reportProject.roi}%` : '—'}
                 </span>
               </div>
@@ -1428,13 +1442,13 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
 
             {/* Centralized Transactions Table */}
             <div>
-              <h4 className="text-xs font-bold font-title text-slate-900 dark:text-white uppercase tracking-wider mb-2">
+              <h4 className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)] mb-2">
                 Centralizator Operațiuni ({transactions.filter(t => t.projectId === reportProject.id).length})
               </h4>
-              <div className="overflow-x-auto rounded-[2px] border border-slate-200 dark:border-slate-800">
+              <div className="overflow-x-auto rounded-[4px] border border-[color:var(--line)]">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold uppercase tracking-wider font-title">
+                    <tr className="bg-[color:var(--paper)] border-b border-[color:var(--line)] text-[color:var(--ink-soft)] font-bold font-[family-name:var(--font-ui)]">
                       <th className="px-3 py-2 text-left">Cod</th>
                       <th className="px-3 py-2 text-left">Data</th>
                       <th className="px-3 py-2 text-left">Tip</th>
@@ -1444,34 +1458,34 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                       <th className="px-3 py-2 text-right">Sumă</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-data">
+                  <tbody className="divide-y divide-[color:var(--line)] font-[family-name:var(--font-ui)] tabular-nums">
                     {transactions
                       .filter(t => t.projectId === reportProject.id)
                       .map(tx => (
                         <tr key={tx.id}>
-                          <td className="px-3 py-2 font-bold text-slate-900 dark:text-white">{tx.code}</td>
-                          <td className="px-3 py-2 text-slate-500">{tx.date}</td>
+                          <td className="px-3 py-2 font-bold text-[color:var(--ink)]">{tx.code}</td>
+                          <td className="px-3 py-2 text-[color:var(--ink-soft)]">{tx.date}</td>
                           <td className="px-3 py-2 font-bold">
-                            <span className={tx.type === 'venit' ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}>
+                            <span className={tx.type === 'venit' ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}>
                               {tx.type === 'venit' ? 'Venit' : 'Plată'}
                             </span>
                           </td>
-                          <td className="px-3 py-2 text-slate-700 dark:text-slate-300">{tx.category}</td>
-                          <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{tx.source || '—'}</td>
-                          <td className="px-3 py-2 text-slate-500">{tx.paymentMethod || '—'}</td>
-                          <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">
+                          <td className="px-3 py-2 text-[color:var(--ink)]">{tx.category}</td>
+                          <td className="px-3 py-2 text-[color:var(--ink-soft)]">{tx.source || '—'}</td>
+                          <td className="px-3 py-2 text-[color:var(--ink-soft)]">{tx.paymentMethod || '—'}</td>
+                          <td className="px-3 py-2 text-right font-bold text-[color:var(--ink)]">
                             {tx.type === 'venit' ? '+' : '−'}
                             {formatRON(tx.amount)} RON
                           </td>
                         </tr>
                       ))}
-                    <tr className="bg-slate-50/70 dark:bg-slate-900/40 font-bold border-t border-slate-300 dark:border-slate-700">
-                      <td colSpan={6} className="px-3 py-2.5 text-right uppercase tracking-wider font-title">
+                    <tr className="bg-[color:var(--paper)] font-bold border-t border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
+                      <td colSpan={6} className="px-3 py-2.5 text-right font-[family-name:var(--font-ui)]">
                         Rezultat Net Proiect:
                       </td>
                       <td
                         className={`px-3 py-2.5 text-right text-sm ${
-                          reportProject.netCharitable >= 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                          reportProject.netCharitable >= 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                         }`}
                       >
                         {reportProject.netCharitable >= 0 ? '+' : ''}
@@ -1492,8 +1506,8 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
 
               return (
                 <div className="space-y-3">
-                  <h4 className="text-xs font-bold font-title text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
-                    <ImageIcon className="h-4 w-4 text-sky-500" />
+                  <h4 className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)] flex items-center gap-1.5">
+                    <ImageIcon className="h-4 w-4 text-[color:var(--rotary-blue)]" />
                     <span>Anexa Foto: Bonuri Fiscale și Chitanțe Justificative ({projectReceipts.length})</span>
                   </h4>
 
@@ -1501,20 +1515,20 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
                     {projectReceipts.map(tx => (
                       <div
                         key={tx.id}
-                        className="p-3 bg-white dark:bg-[#161B22] rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-2"
+                        className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] space-y-2"
                       >
-                        <div className="flex items-center justify-between text-xs font-data border-b border-slate-100 dark:border-slate-800 pb-1.5">
-                          <span className="font-bold text-slate-900 dark:text-white">{tx.code}</span>
-                          <span className="text-slate-500">{tx.date}</span>
-                          <span className="font-bold text-rose-800 dark:text-rose-300">−{formatRON(tx.amount)} RON</span>
+                        <div className="flex items-center justify-between text-xs font-[family-name:var(--font-ui)] tabular-nums border-b border-[color:var(--line)] pb-1.5">
+                          <span className="font-bold text-[color:var(--ink)]">{tx.code}</span>
+                          <span className="text-[color:var(--ink-soft)]">{tx.date}</span>
+                          <span className="font-bold text-[color:var(--bad)]">−{formatRON(tx.amount)} RON</span>
                         </div>
                         <img
                           src={tx.receiptImage}
                           alt={`Bon ${tx.code}`}
-                          className="h-48 w-full object-contain rounded-[2px] bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800 cursor-zoom-in"
+                          className="h-48 w-full object-contain rounded-[4px] bg-[color:var(--paper)] border border-[color:var(--line)] cursor-zoom-in"
                           onClick={() => setLightboxTx(tx)}
                         />
-                        <div className="text-[11px] text-slate-500 truncate">{tx.source || tx.notes}</div>
+                        <div className="text-[11px] text-[color:var(--ink-soft)] truncate">{tx.source || tx.notes}</div>
                       </div>
                     ))}
                   </div>
@@ -1538,7 +1552,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             <>
               <button
                 type="button"
-                className="adm-btn-ghost text-xs font-bold uppercase tracking-wider"
+                className="adm-btn-ghost text-xs font-bold"
                 onClick={() => setPendingDelete(null)}
                 disabled={deleting}
               >
@@ -1546,7 +1560,7 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
               </button>
               <button
                 type="button"
-                className="adm-btn-danger text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="adm-btn-danger text-xs font-bold flex items-center gap-1.5"
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
               >
@@ -1556,11 +1570,11 @@ export const ProjectsTab: React.FC<ProjectsTabProps> = ({
             </>
           }
         >
-          <div className="space-y-3 font-anthropic">
+          <div className="space-y-3 font-[family-name:var(--font-ui)]">
             <p className="text-sm font-medium leading-relaxed" style={{ color: 'var(--adm-ink-dim)' }}>
               Ești sigur că vrei să elimini proiectul <strong style={{ color: 'var(--adm-ink)' }}>{pendingDelete.name}</strong> din evidența financiară?
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[color:var(--ink-soft)]">
               Tranzacțiile deja asociate vor rămâne în registru, dar nu vor mai fi grupate sub acest proiect.
             </p>
           </div>

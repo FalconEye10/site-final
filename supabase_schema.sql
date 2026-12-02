@@ -73,7 +73,10 @@ CREATE TABLE IF NOT EXISTS public.payments (
   "treasurerSignature" TEXT,
   "recordedBy" TEXT,
   "treasurerId" TEXT,
-  "treasurerUsername" TEXT
+  "treasurerUsername" TEXT,
+  "status" TEXT DEFAULT 'Valid',
+  "cancelReason" TEXT,
+  "cancelledAt" TIMESTAMPTZ
 );
 
 -- 1.4. Evenimente & Calendar
@@ -89,7 +92,11 @@ CREATE TABLE IF NOT EXISTS public.events (
   description TEXT,
   rsvps JSONB DEFAULT '{}'::jsonb,
   "attendanceClosed" BOOLEAN DEFAULT FALSE,
-  committees JSONB DEFAULT '{}'::jsonb
+  committees JSONB DEFAULT '{}'::jsonb,
+  "isShiftBased" BOOLEAN DEFAULT FALSE,
+  shifts JSONB DEFAULT '[]'::jsonb,
+  "durationHours" NUMERIC,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 1.5. Cereri de Învoire
@@ -101,7 +108,9 @@ CREATE TABLE IF NOT EXISTS public.absence_requests (
   status TEXT DEFAULT 'pending',
   timestamp TIMESTAMPTZ DEFAULT NOW(),
   "reviewedBy" TEXT,
-  "reviewedAt" TIMESTAMPTZ
+  "reviewedAt" TIMESTAMPTZ,
+  "rejectReason" TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 1.6. Propuneri de Proiecte
@@ -172,15 +181,18 @@ CREATE TABLE IF NOT EXISTS public.budget_transactions (
   amount NUMERIC DEFAULT 0,
   category TEXT,
   project TEXT,
+  "projectId" TEXT,
+  "lineId" TEXT,
+  mandate TEXT,
   date TEXT,
   "receiptUrl" TEXT,
   "receiptName" TEXT,
   code TEXT,
-  status TEXT DEFAULT 'confirmed',
+  status TEXT DEFAULT 'platit',
   source TEXT,
   "documentUrl" TEXT,
   "receiptImage" TEXT,
-  "receiptType" TEXT,
+  "receiptType" TEXT DEFAULT 'url',
   "paymentMethod" TEXT,
   "approvedBy" TEXT,
   notes TEXT,
@@ -191,21 +203,36 @@ CREATE TABLE IF NOT EXISTS public.budget_transactions (
 CREATE TABLE IF NOT EXISTS public.budget_projects (
   id TEXT PRIMARY KEY,
   name TEXT,
+  "eventId" TEXT,
+  date TEXT,
+  "estimatedIncome" NUMERIC DEFAULT 0,
+  "estimatedExpense" NUMERIC DEFAULT 0,
   budget NUMERIC DEFAULT 0,
   spent NUMERIC DEFAULT 0,
-  status TEXT DEFAULT 'active'
+  status TEXT DEFAULT 'planuit',
+  mandate TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.budget_lines (
   id TEXT PRIMARY KEY,
   category TEXT,
+  type TEXT,
+  planned NUMERIC DEFAULT 0,
   allocated NUMERIC DEFAULT 0,
-  spent NUMERIC DEFAULT 0
+  spent NUMERIC DEFAULT 0,
+  mandate TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.budget_dues (
   id TEXT PRIMARY KEY,
   "memberId" TEXT REFERENCES public.members(id) ON DELETE CASCADE,
+  member_id TEXT REFERENCES public.members(id) ON DELETE CASCADE,
+  "memberName" TEXT,
+  "boardRole" TEXT,
+  months JSONB DEFAULT '[0,0,0,0,0,0,0,0,0,0,0,0]'::jsonb,
+  mandate TEXT,
   month TEXT,
   amount NUMERIC DEFAULT 0,
   paid BOOLEAN DEFAULT FALSE
@@ -214,19 +241,23 @@ CREATE TABLE IF NOT EXISTS public.budget_dues (
 CREATE TABLE IF NOT EXISTS public.budget_audit (
   id TEXT PRIMARY KEY,
   action TEXT,
-  details JSONB DEFAULT '{}'::jsonb,
-  timestamp TIMESTAMPTZ DEFAULT NOW(),
+  details TEXT,
+  timestamp TEXT,
   "user" TEXT,
   "txCode" TEXT,
   "oldValue" TEXT,
   "newValue" TEXT,
-  actor TEXT
+  actor TEXT,
+  mandate TEXT,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS public.budget_archives (
   id TEXT PRIMARY KEY,
+  mandate TEXT,
   year TEXT,
   data JSONB DEFAULT '{}'::jsonb,
+  "createdAt" TIMESTAMPTZ DEFAULT NOW(),
   "archivedAt" TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -627,12 +658,22 @@ BEGIN
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.events; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.members; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.polls; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.archived_polls; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.absence_requests; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.suggestions; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.kudos; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.project_pitches; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.project_proposals; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.forum_posts; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.news; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.payments; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.push_subscriptions; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_transactions; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_projects; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_lines; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_dues; EXCEPTION WHEN others THEN NULL; END;
   BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_audit; EXCEPTION WHEN others THEN NULL; END;
+  BEGIN ALTER PUBLICATION supabase_realtime ADD TABLE public.budget_archives; EXCEPTION WHEN others THEN NULL; END;
 END $$;
 
 NOTIFY pgrst, 'reload schema';

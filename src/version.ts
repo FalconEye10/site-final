@@ -7,7 +7,7 @@
  * - Z (Patch): Corecții rapide, bug-fixuri mici / rușinoase, alinieri sau mici ajustări
  */
 
-export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '9.10.0';
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '11.4.0';
 
 export interface VersionLog {
   version: string;
@@ -17,6 +17,96 @@ export interface VersionLog {
 }
 
 export const VERSION_HISTORY: VersionLog[] = [
+  {
+    version: '11.4.0',
+    type: 'minor',
+    description: 'Pagina principală: texte care apar diferit pe capitole — mașină de scris, scris pe caiet cu peniță, marker de mână, pixeli la cifre, ștampilă și linii de registru. Text complet pentru cititoare de ecran și fără mișcare la reducerea animațiilor.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.3.0',
+    type: 'minor',
+    description: 'Sigla temei Rotary (Create Lasting Impact) din imagine de calitate mai mare, animată: cele trei rânduri intră pe rând la scroll, iar un marker auriu se trage sub IMPACT. Respectă reducerea mișcării.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.2.2',
+    type: 'patch',
+    description: 'Sigla temei Rotary (Create Lasting Impact) fără fundal și mai mare, direct pe banda albastră a cifrelor.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.2.1',
+    type: 'patch',
+    description: 'Adăugate sigla temei Rotary a anului (Create Lasting Impact) în banda cifrelor și sigla Rotary Club Piatra Neamț Camena, clubul sponsor, în subsol.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.2.0',
+    type: 'minor',
+    description: 'Pagina principală: hârtie milimetrică sub colajul de afișe, linii de caiet pe banda cifrelor, taburi de fișă pentru filtre, semne de tăiere pe fotografia de grup, margine perforată la apelul final și ștampila clubului în subsol. Portretele Consiliului revin la culorile naturale la hover sau focus, în toate browserele.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.1.1',
+    type: 'patch',
+    description: 'Consiliul director: la hover sau focus, fotografia revine la culorile ei naturale.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.1.0',
+    type: 'minor',
+    description: 'Pagina principală: benzi de culoare albastră și aurie, portrete mari ale Consiliului director pe plăci colorate, fotografie de grup, bandă cu cifrele clubului, șirul de afișe, apel final și subsol cu trei coloane.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.0.2',
+    type: 'patch',
+    description: 'Contrast: panourile plutitoare (notificări, meniuri, ferestre, fișa membrului) au acum margine și umbră clare față de pagină, iar formularul „Propune o idee” se desprinde de fundal.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.0.1',
+    type: 'patch',
+    description: 'Dashboard: titlul din antet nu mai este tăiat pe ecrane medii, căutarea și meniul de cont se compactează sub 1280 px, avatarele fără poză sunt generate local (numele membrilor nu mai sunt trimise către un serviciu extern), rolurile apar în română în lista de voluntari.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '11.0.0',
+    type: 'major',
+    description: 'Redesign vizual „Carnetul de voluntar”: hârtie și cerneală cu un singur accent albastru Rotary, tipografie Newsreader și Hanken Grotesk, afișe prinse cu capse și bandă, ștampile pentru stări reale, fără gradiente și strălucire, text mai scurt și mai concret, contrast verificat în modul luminos și întunecat.',
+    timestamp: '2026-12-02'
+  },
+  {
+    version: '10.1.0',
+    type: 'minor',
+    description: 'Accesibilitate și stabilitate: etichete și atribute pentru formulare, dialoguri cu Escape și focus, notificări anunțate cititoarelor de ecran, respectarea reducerii mișcării, reparat dublarea orelor de voluntariat la redeschiderea prezenței, trafic redus către baza de date (semnături încărcate la cerere) și protecții suplimentare (XSS, push, limitarea autentificării).',
+    timestamp: '2026-12-01'
+  },
+  {
+    version: '10.0.0',
+    type: 'major',
+    description: 'Securitate: autentificare bazată pe JWT emis de baza de date, RLS aplicat pe toate tabelele, notificări push autorizate prin sesiunea membrului, protecție XSS în dosarul de proiect, blocare după încercări eșuate de login și parole de minim 8 caractere.',
+    timestamp: '2026-12-01'
+  },
+  {
+    version: '9.12.0',
+    type: 'minor',
+    description: 'Redefinire editorială pentru showcase-ul de Proiecte, showcase-ul Consiliului Director și pagina de Login: eliminarea barelor decorative și a fonturilor robotice în favoarea tipografiei unitare a site-ului (Newsreader, Playfair Display, Satoshi și Plus Jakarta Sans), adăugarea efectului 3D cursor tilt cu luciu specular, Stage interactiv de poveste & dosar Board cu navigare fluidă Înapoi/Înainte și tranziție unificată pentru Login (Double-Bezel în tonurile oficiale Interact Camena).',
+    timestamp: '2026-12-01'
+  },
+  {
+    version: '9.11.0',
+    type: 'minor',
+    description: 'Reparare completă cap-coadă a platformei: remedierea subscripțiilor Realtime pe payments/buget pentru eliminarea erorilor 500 statement timeout, tratare vizibilă a erorilor și fallback sigur de schemă în modulul de Buget și Pitch-uri PDF, protejarea orelor de voluntariat și a meta-datelor de ture (__shiftsMeta) în Evenimente/Prezențe/Repartizare, corectarea calculelor din Dashboard (ore combinate, total proiecte, rată prezență și filtrare pasivi/Board), integrarea Calendarului în Easy Mode Admin, securizarea endpoint-urilor Push și strategie Network-First pentru index.html în Service Worker, eliminarea resurselor externe blocate (403 Spline) de pe Landing Page și conformitate 100% WCAG 2.1 AA pe Dark și Light Mode.',
+    timestamp: '2026-12-01'
+  },
+  {
+    version: '9.10.1',
+    type: 'patch',
+    description: 'Optimizare completă și corectare a finalizării/închiderii prezențelor: eliminarea blocajului de rețele și a erorilor 400 cauzate de coloana lipsă created_at în Supabase Realtime, introducerea unui debounce de 150ms la subscripții, procesare paralelă în loturi (chunks de 10) exclusiv pentru membrii cu date modificate, prevenirea dublării orelor de voluntariat la redeschiderea/refinalizarea evenimentelor și recalcularea dinamică a ratei de prezență și a calificativului.',
+    timestamp: '2026-11-20'
+  },
   {
     version: '9.10.0',
     type: 'minor',

@@ -1,7 +1,6 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { WelcomeLogin } from './components/auth/WelcomeLogin';
 import { Toaster } from './components/ui/Toast';
-import { seedDatabase } from './data/seedDatabase';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { MAINTENANCE_MODE } from './config/maintenance';
 import { MaintenanceScreen } from './components/maintenance/MaintenanceScreen';
@@ -21,13 +20,6 @@ function DashboardFallback() {
 
 function MainApp() {
   const { session, memberProfile, user, loading, logout } = useAuth();
-
-  useEffect(() => {
-    // Seed initial database structure if empty
-    seedDatabase().catch((e) => {
-      console.error('Eroare la verificarea inițială a bazei de date:', e);
-    });
-  }, []);
 
   if (loading) {
     return <DashboardFallback />;

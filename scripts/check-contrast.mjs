@@ -199,7 +199,7 @@ async function auditTheme(browser, themeMode) {
   await page.addInitScript(({ user, theme }) => {
     localStorage.setItem('active_member_session', JSON.stringify(user));
     localStorage.setItem(`tutorial_seen_v3_${user.username.toLowerCase()}`, 'true');
-    localStorage.setItem(`camena_update_seen_v_9.5.0_${user.username.toLowerCase()}`, 'true');
+    localStorage.setItem(`camena_update_seen_v_9.12.0_${user.username.toLowerCase()}`, 'true');
     localStorage.setItem('interact_push_prompt_dismissed', Date.now().toString());
     localStorage.setItem('ui_experience_mode', 'advanced');
     localStorage.setItem('adminThemeMode', theme);
@@ -262,7 +262,7 @@ async function auditTheme(browser, themeMode) {
     await page.waitForTimeout(800);
     results.views['Buget - Dashboard'] = await page.evaluate(contrastEvaluator);
 
-    const subtabs = ['Buget General', 'Buget pe Proiecte', 'Registru Tranzacții', 'Urmărire Cotizații', 'Audit Log'];
+    const subtabs = ['Buget & Proiecte', 'Registru Plăți & Bonuri', 'Audit Log'];
     for (const sub of subtabs) {
       const btn = page.locator(`button[role="tab"]:has-text("${sub}")`);
       if (await btn.isVisible()) {

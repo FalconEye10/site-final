@@ -43,7 +43,12 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
       }
     };
 
-    reqRef.current = requestAnimationFrame(animate);
+    // Respect reduced motion: show the final figure without counting up.
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      reqRef.current = requestAnimationFrame(() => setDisplayValue(value));
+    } else {
+      reqRef.current = requestAnimationFrame(animate);
+    }
 
     return () => {
       if (reqRef.current) cancelAnimationFrame(reqRef.current);
@@ -55,7 +60,7 @@ export const AnimatedCounter: React.FC<AnimatedCounterProps> = ({
     : Math.round(displayValue).toLocaleString('ro-RO');
 
   return (
-    <span className={`inline-block font-data ${className}`}>
+    <span className={`inline-block font-data tabular-nums ${className}`}>
       {prefix}{formatted}{suffix}
     </span>
   );

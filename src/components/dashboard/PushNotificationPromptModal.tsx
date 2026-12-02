@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Bell, CheckCircle2, ShieldCheck, X, Sparkles, Loader2 } from 'lucide-react';
+import { Bell, CheckCircle2, ShieldCheck, X, Loader2 } from 'lucide-react';
 import { checkPushSubscriptionStatus, subscribeUserToPush } from '../../utils/pushNotifications';
 
 interface PushNotificationPromptModalProps {
@@ -60,87 +60,73 @@ export const PushNotificationPromptModal: React.FC<PushNotificationPromptModalPr
 
   return (
     <div 
-      className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center p-4 sm:p-6 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-300 font-anthropic"
+      className="fixed inset-0 z-[99999] flex items-end sm:items-center justify-center p-4 sm:p-6 bg-[#101D34]/60 animate-in fade-in duration-150 font-[family-name:var(--font-ui)]"
       onClick={handleDismiss}
     >
       <div 
-        className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-[2px] p-6 sm:p-7 shadow-2xl text-white overflow-hidden animate-in zoom-in-95 duration-300 font-anthropic"
+        className="relative w-full max-w-lg bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-6 sm:p-7 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] text-[color:var(--ink)] overflow-hidden animate-in zoom-in-95 duration-150 font-[family-name:var(--font-ui)]"
         onClick={(e) => e.stopPropagation()}
       >
         
         {/* Close button */}
         <button
           onClick={handleDismiss}
-          className="absolute top-4 right-4 p-1.5 text-slate-400 hover:text-white rounded-[2px] hover:bg-white/5 transition-colors cursor-pointer"
+          className="absolute top-3 right-3 p-2.5 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] rounded-[4px] hover:bg-[color:var(--paper)] transition-colors cursor-pointer"
           title="Închide"
         >
           <X size={16} />
         </button>
 
         {success ? (
-          <div className="py-6 text-center space-y-2.5 animate-in zoom-in-95 duration-300 font-anthropic">
-            <div className="w-12 h-12 rounded-[2px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto shadow-xs">
-              <CheckCircle2 size={28} />
-            </div>
-            <h3 className="text-lg font-bold text-white font-anthropicSerif">Notificări Activate cu Succes!</h3>
-            <p className="text-xs text-slate-300 font-anthropic">
-              Vei primi alerte instant pe dispozitiv pentru evenimente, voturi și motivări.
+          <div className="py-6 text-center space-y-2.5 animate-in zoom-in-95 duration-150 font-[family-name:var(--font-ui)]">
+            <CheckCircle2 size={32} className="mx-auto text-[color:var(--ok)]" />
+            <h3 className="text-xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)]">Notificările sunt active</h3>
+            <p className="text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+              Primești alerte pe dispozitiv pentru evenimente, voturi și motivări.
             </p>
           </div>
         ) : (
-          <div className="space-y-4 font-anthropic">
-            {/* Header Icon & Title */}
-            <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-[2px] bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-xs">
-                <Bell size={20} />
-              </div>
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[9px] font-bold uppercase tracking-wider font-title">
-                  <Sparkles size={10} /> Recomandat pentru Membri
-                </div>
-                <h3 className="text-lg font-bold text-white leading-tight font-anthropicSerif">
-                  Fii la curent cu activitatea Clubului
-                </h3>
-              </div>
-            </div>
+          <div className="space-y-4 font-[family-name:var(--font-ui)]">
+            <h3 className="pr-8 text-xl font-semibold text-[color:var(--ink)] leading-tight font-[family-name:var(--font-display)]">
+              Fii la curent cu activitatea clubului
+            </h3>
 
-            {/* Description & Benefits */}
-            <p className="text-xs text-slate-300 leading-relaxed font-anthropic">
-              Pentru a nu rata nicio întâlnire sau decizie importantă, activează alertele directe pe telefon sau PC:
+            <p className="text-sm text-[color:var(--ink-soft)] leading-relaxed font-[family-name:var(--font-ui)]">
+              Activează alertele pe telefon sau PC ca să nu pierzi o întâlnire sau o decizie:
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 font-anthropic">
-              <div className="flex items-center gap-2 bg-white/5 border border-white/10 p-2 rounded-[2px]">
-                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
-                <span>Ședințe & Proiecte noi</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white/5 border border-white/10 p-2 rounded-[2px]">
-                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
+            <ul className="space-y-2 text-sm text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
+              <li className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-[color:var(--rotary-blue)] shrink-0" />
+                <span>Ședințe și proiecte noi</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-[color:var(--rotary-blue)] shrink-0" />
                 <span>Răspunsuri la motivări</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white/5 border border-white/10 p-2 rounded-[2px]">
-                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
-                <span>Voturi & Sondaje oficiale</span>
-              </div>
-              <div className="flex items-center gap-2 bg-white/5 border border-white/10 p-2 rounded-[2px]">
-                <CheckCircle2 size={14} className="text-sky-400 shrink-0" />
-                <span>Aprecieri & Kudos primite</span>
-              </div>
-            </div>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-[color:var(--rotary-blue)] shrink-0" />
+                <span>Voturi și sondaje oficiale</span>
+              </li>
+              <li className="flex items-center gap-2">
+                <CheckCircle2 size={14} className="text-[color:var(--rotary-blue)] shrink-0" />
+                <span>Aprecieri primite</span>
+              </li>
+            </ul>
 
             {/* Action Buttons */}
-            <div className="pt-1.5 flex flex-col sm:flex-row gap-2.5 font-title">
+            <div className="pt-1.5 flex flex-col sm:flex-row gap-2.5 font-[family-name:var(--font-ui)]">
               <button
                 onClick={handleEnable}
                 disabled={loading}
-                className="flex-1 inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs py-2.5 px-4 rounded-[2px] shadow-xs transition-all cursor-pointer"
+                className="flex-1 inline-flex items-center justify-center gap-2 bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] font-bold text-sm py-2.5 px-4 min-h-[40px] rounded-[4px] shadow-xs transition-colors cursor-pointer"
               >
                 {loading ? (
                   <Loader2 size={16} className="animate-spin" />
                 ) : (
                   <>
                     <Bell size={16} />
-                    Activează Notificările
+                    Activează notificările
                   </>
                 )}
               </button>
@@ -148,15 +134,15 @@ export const PushNotificationPromptModal: React.FC<PushNotificationPromptModalPr
               <button
                 onClick={handleDismiss}
                 disabled={loading}
-                className="inline-flex items-center justify-center text-xs font-bold text-slate-400 hover:text-white py-2 px-3 rounded-[2px] hover:bg-white/5 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center text-sm font-semibold text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] py-2 px-3 min-h-[40px] rounded-[4px] hover:bg-[color:var(--paper)] transition-colors cursor-pointer"
               >
-                Amintește-mi mai târziu
+                Mai târziu
               </button>
             </div>
 
-            <div className="flex items-center justify-center gap-1 text-[10px] text-slate-500 font-anthropic">
+            <div className="flex items-center justify-center gap-1 text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
               <ShieldCheck size={12} />
-              <span>Poți modifica sau dezactiva oricând permisiunea din browser.</span>
+              <span>Poți opri permisiunea oricând din setările browserului.</span>
             </div>
           </div>
         )}

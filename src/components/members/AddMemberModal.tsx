@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useId, useRef, type RefObject } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Key, Copy, Check, ShieldCheck, RefreshCw } from 'lucide-react';
 import { toast } from '../ui/Toast';
@@ -17,6 +17,79 @@ interface AddMemberModalProps {
 
 const easeOut: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Accessibility helper for modal dialogs: moves focus into the dialog on open,
+ * restores it on close, closes on Escape (unless blocked) and traps Tab.
+ */
+function useDialogA11y(
+  active: boolean,
+  containerRef: RefObject<HTMLElement | null>,
+  onEscape: () => void,
+  escapeBlocked: boolean,
+) {
+  const onEscapeRef = useRef(onEscape);
+  const blockedRef = useRef(escapeBlocked);
+
+  useEffect(() => {
+    onEscapeRef.current = onEscape;
+    blockedRef.current = escapeBlocked;
+  });
+
+  useEffect(() => {
+    if (!active) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    containerRef.current?.focus({ preventScroll: true });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const container = containerRef.current;
+      if (!container) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const inside = !!activeEl && container.contains(activeEl);
+
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented || blockedRef.current) return;
+        if (!inside && activeEl !== document.body) return;
+        e.preventDefault();
+        onEscapeRef.current();
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+      const focusables = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+        (el) => el.getClientRects().length > 0,
+      );
+      if (focusables.length === 0) {
+        e.preventDefault();
+        container.focus();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!inside) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && (activeEl === first || activeEl === container)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && activeEl === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      if (previouslyFocused && document.contains(previouslyFocused)) {
+        previouslyFocused.focus({ preventScroll: true });
+      }
+    };
+  }, [active, containerRef]);
+}
+
 export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentUserObj }: AddMemberModalProps) {
   const [name, setName] = useState('');
   const [nickname, setNickname] = useState('');
@@ -34,12 +107,23 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
   useBodyScrollLock(isOpen);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const uid = useId();
+  const titleId = `${uid}-title`;
+  const fid = (field: string) => `${uid}-${field}`;
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(isOpen, dialogRef, onClose, isSubmitting);
+
+  // După crearea contului formularul dispare: mută focusul pe dialog ca să nu se piardă.
+  useEffect(() => {
+    if (createdCredentials) dialogRef.current?.focus({ preventScroll: true });
+  }, [createdCredentials]);
+
   const generateAutoPassword = (selectedRole: string) => {
-    const randomCode = Math.floor(1000 + Math.random() * 9000);
-    if (selectedRole === 'admin') {
-      return `Camena-Admin-${randomCode}!`;
-    }
-    return `Camena-Vol-${randomCode}!`;
+    // 12 caractere aleatoare criptografic (fără tipar previzibil)
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    const body = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('');
+    return `${selectedRole === 'admin' ? 'A' : 'V'}${body}!`;
   };
 
   useEffect(() => {
@@ -94,6 +178,11 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
     const calculatedDebtVal = calculateDebt(joinDate, 0);
     const firstWord = name.trim().split(' ')[0] || name.trim();
     const finalPassword = tempPassword.trim() || generateAutoPassword(role);
+    if (finalPassword.length < 8) {
+      toast.error('Parola temporară trebuie să aibă cel puțin 8 caractere.');
+      setIsSubmitting(false);
+      return;
+    }
 
     const newMember = {
       id: newId,
@@ -103,7 +192,7 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
       email: `${(username.trim() || `voluntar.${nextNum}`).toLowerCase()}@club.ro`,
       phone: phone.trim(),
       role: role,
-      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim())}&background=101D34&color=FAF9F5`,
+      avatar: '',
       joinDate: new Date(joinDate).toISOString(),
       presences: 0,
       excusedAbsences: 0,
@@ -191,7 +280,7 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
         pass: finalPassword,
       });
 
-      toast.success(`Membrul ${newMember.name} a fost creat cu succes!`);
+      toast.success(`Membrul ${newMember.name} a fost creat.`);
     } catch (err: any) {
       console.error(err);
       toast.error('Eroare la înregistrarea membrului.');
@@ -200,111 +289,128 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
     }
   };
 
-  const handleCopyCredentials = () => {
+  const handleCopyCredentials = async () => {
     if (!createdCredentials) return;
     const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
-    const textToCopy = `Salut ${createdCredentials.name}!\nDatele tale de conectare pe platforma Interact Camena sunt:\n👤 Utilizator: ${createdCredentials.username}\n🔑 Parolă temporară: ${createdCredentials.pass}${currentOrigin ? `\n🌐 Link: ${currentOrigin}` : ''}\n(La prima conectare îți poți schimba parola din profil).`;
-    navigator.clipboard.writeText(textToCopy);
-    setCopied(true);
-    toast.success('Datele de conectare au fost copiate în clipboard!');
-    setTimeout(() => setCopied(false), 3000);
+    const textToCopy = `Salut ${createdCredentials.name}!\nDatele tale de conectare pe platforma Interact Camena sunt:\nUtilizator: ${createdCredentials.username}\nParolă temporară: ${createdCredentials.pass}${currentOrigin ? `\n🌐 Link: ${currentOrigin}` : ''}\n(La prima conectare îți poți schimba parola din profil).`;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setCopied(true);
+      toast.success('Datele de conectare au fost copiate în clipboard!');
+      setTimeout(() => setCopied(false), 3000);
+    } catch (err) {
+      console.error('Eroare la copierea în clipboard:', err);
+      toast.error('Nu s-au putut copia datele în clipboard. Copiază-le manual.');
+    }
   };
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-2 sm:p-4 font-anthropic">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-2 sm:p-4 font-[family-name:var(--font-ui)] overscroll-contain">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-md"
+            className="fixed inset-0 bg-[#101D34]/60"
+            aria-hidden="true"
             onClick={onClose}
           />
           <motion.div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ duration: 0.2, ease: easeOut }}
-            className="relative w-full max-w-3xl bg-white dark:bg-[#161B22] rounded-[2px] shadow-2xl p-4 sm:p-8 h-[90vh] max-h-[740px] flex flex-col font-anthropic border border-slate-300 dark:border-slate-700 z-10 overflow-hidden"
+            className="relative w-full max-w-3xl bg-[color:var(--paper-card)] rounded-[6px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] p-4 sm:p-8 h-[90dvh] max-h-[740px] flex flex-col font-[family-name:var(--font-ui)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] z-10 overflow-hidden focus:outline-none"
           >
-            <div className="flex justify-between items-center mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="flex justify-between items-center mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-[color:var(--line)] shrink-0">
               <div>
-                <h2 className="text-lg sm:text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-slate-100">Adaugă Membru Nou</h2>
-                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-anthropic">
+                <h2 id={titleId} className="text-lg sm:text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Adaugă Membru Nou</h2>
+                <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-0.5 font-[family-name:var(--font-ui)]">
                   Creează profilul și generează automat parola temporară distinctă.
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Închide"
                 onClick={onClose}
-                className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-[2px] transition-colors cursor-pointer"
+                className="p-2 hover:bg-[color:var(--paper)] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] rounded-[4px] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
               >
-                <X size={20} />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
 
             {createdCredentials ? (
-              <div className="space-y-5 py-3 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 touch-pan-y animate-in fade-in zoom-in-95 duration-200 font-anthropic" style={{ WebkitOverflowScrolling: 'touch' }}>
-                <div className="p-6 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-[2px] text-center space-y-3">
-                  <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-[2px] flex items-center justify-center mx-auto shadow-xs">
-                    <ShieldCheck size={26} />
-                  </div>
-                  <h3 className="text-lg font-bold font-title text-emerald-900 dark:text-emerald-200">
-                    Cont Creat și Activat cu Succes!
+              <div className="space-y-5 py-3 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 touch-pan-y animate-in fade-in zoom-in-95 duration-200 motion-reduce:animate-none font-[family-name:var(--font-ui)]" style={{ WebkitOverflowScrolling: 'touch' }}>
+                <div className="p-6 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-center space-y-3">
+                  <ShieldCheck size={26} aria-hidden="true" className="mx-auto text-[color:var(--ok)]" />
+                  <h3 className="text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
+                    Contul a fost creat
                   </h3>
-                  <p className="text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 max-w-md mx-auto font-anthropic">
-                    Trimite mesajul de mai jos voluntarului pe WhatsApp.
+                  <p className="text-sm text-[color:var(--ink-soft)] max-w-md mx-auto font-[family-name:var(--font-ui)]">
+                    Trimite datele de mai jos voluntarului pe WhatsApp.
                   </p>
 
-                  <div className="bg-white dark:bg-slate-900 p-4 rounded-[2px] border border-emerald-200 dark:border-emerald-800 text-left font-data text-xs sm:text-sm text-slate-800 dark:text-slate-200 space-y-1.5 mt-4 select-all shadow-xs">
-                    <p>👤 <strong>Utilizator:</strong> {createdCredentials.username}</p>
-                    <p>🔑 <strong>Parolă:</strong> {createdCredentials.pass}</p>
+                  <div className="bg-[color:var(--paper-card)] p-4 rounded-[6px] border border-[color:var(--line)] text-left font-[family-name:var(--font-ui)] tabular-nums text-xs sm:text-sm text-[color:var(--ink)] space-y-1.5 mt-4 select-all shadow-xs">
+                    <p><strong>Utilizator:</strong> {createdCredentials.username}</p>
+                    <p><strong>Parolă:</strong> {createdCredentials.pass}</p>
                   </div>
                 </div>
 
-                <div className="flex gap-3 font-title">
+                <div className="flex gap-3 font-[family-name:var(--font-ui)]">
                   <button
                     type="button"
                     onClick={handleCopyCredentials}
-                    className="flex-1 py-3 btn-civic-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer uppercase tracking-wider"
+                    className="flex-1 py-3 btn-civic-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-xs transition-[background-color,border-color,color,box-shadow] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)]"
                   >
-                    {copied ? <Check size={17} /> : <Copy size={17} />}
-                    {copied ? 'Copiat în Clipboard!' : 'Copiază Mesaj WhatsApp'}
+                    {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+                    {copied ? 'Copiat' : 'Copiază mesajul pentru WhatsApp'}
                   </button>
                   <button
                     type="button"
                     onClick={onClose}
-                    className="px-6 py-3 btn-civic-secondary text-xs sm:text-sm uppercase tracking-wider font-bold transition-all cursor-pointer"
+                    className="px-6 py-3 btn-civic-secondary text-xs sm:text-sm font-bold transition-[background-color,border-color,color,box-shadow] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)]"
                   >
                     Închide
                   </button>
                 </div>
               </div>
             ) : (
-              <form className="space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 scrollbar-thin touch-pan-y font-anthropic" style={{ WebkitOverflowScrolling: 'touch' }} onSubmit={handleSubmit}>
+              <form className="space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 scrollbar-thin touch-pan-y font-[family-name:var(--font-ui)]" style={{ WebkitOverflowScrolling: 'touch' }} onSubmit={handleSubmit}>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('name')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Nume Complet (Obligatoriu)
                     </label>
                     <input
+                      id={fid('name')}
+                      name="name"
+                      autoComplete="off"
                       type="text"
                       value={name}
                       onChange={(e) => handleNameChange(e.target.value)}
                       required
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic"
+                      className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                       placeholder="Ion Popescu"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('nickname')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Poreclă / Nickname
                     </label>
                     <input
+                      id={fid('nickname')}
+                      name="nickname"
+                      autoComplete="off"
                       type="text"
                       value={nickname}
                       onChange={(e) => setNickname(e.target.value)}
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic"
+                      className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                       placeholder="Ionuț"
                     />
                   </div>
@@ -312,134 +418,162 @@ export function AddMemberModal({ isOpen, onClose, members, onAddMember, currentU
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('username')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Username (Autentificare)
                     </label>
                     <input
+                      id={fid('username')}
+                      name="username"
+                      autoComplete="off"
+                      spellCheck={false}
                       type="text"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       required
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic"
+                      className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                     />
                   </div>
                   <div>
                     <div className="flex justify-between items-center mb-1.5">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-title">
+                      <label htmlFor={fid('temp-password')} className="block text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
                         Parolă Inițială Temporară
                       </label>
                       <button
                         type="button"
                         onClick={() => setTempPassword(generateAutoPassword(role))}
-                        className="text-xs text-blue-600 dark:text-blue-400 font-bold hover:underline flex items-center gap-1 font-title cursor-pointer"
+                        className="text-xs text-[color:var(--rotary-blue)] font-bold hover:underline flex items-center gap-1 font-[family-name:var(--font-ui)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
                       >
-                        <RefreshCw size={11} /> Generează alta
+                        <RefreshCw size={11} aria-hidden="true" /> Generează alta
                       </button>
                     </div>
                     <div className="relative">
                       <input
+                        id={fid('temp-password')}
+                        name="temp-password"
+                        autoComplete="new-password"
+                        spellCheck={false}
                         type="text"
                         value={tempPassword}
                         onChange={(e) => setTempPassword(e.target.value)}
                         required
-                        className="w-full px-4 py-2.5 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-[2px] text-xs sm:text-sm font-mono font-bold text-amber-900 dark:text-amber-200 focus:outline-none focus:border-amber-400 transition-colors"
+                        className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-xs sm:text-sm font-mono font-bold text-[color:var(--warn)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--warn)] transition-colors"
                       />
-                      <Key size={15} className="absolute right-3.5 top-3 text-amber-600 dark:text-amber-400 pointer-events-none" />
+                      <Key size={15} aria-hidden="true" className="absolute right-3.5 top-3 text-[color:var(--warn)] pointer-events-none" />
                     </div>
                   </div>
                 </div>
 
-                <div className="p-3 bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 rounded-[2px]">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300 mb-1.5 font-title">
-                    🔒 Confirmare: Parola Ta de Administrator (pentru autorizare)
+                <div className="p-3 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px]">
+                  <label htmlFor={fid('admin-password')} className="block text-xs font-bold text-[color:var(--warn)] mb-1.5 font-[family-name:var(--font-ui)]">
+                    Confirmare: parola ta de administrator
                   </label>
                   <input
+                    id={fid('admin-password')}
+                    name="admin-password"
+                    autoComplete="new-password"
+                    spellCheck={false}
                     type="password"
                     value={adminAuthPassword}
                     onChange={(e) => setAdminAuthPassword(e.target.value)}
                     required
                     placeholder="Introdu parola ta de administrator"
-                    className="w-full px-4 py-2 bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700 rounded-[2px] text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-amber-500 font-anthropic"
+                    className="w-full px-4 py-2 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] text-xs sm:text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--warn)] font-[family-name:var(--font-ui)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                  <label htmlFor={fid('phone')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Telefon
                   </label>
                   <input
-                    type="text"
+                    id={fid('phone')}
+                    name="phone"
+                    autoComplete="off"
+                    type="tel"
+                    inputMode="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic"
+                    className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                     placeholder="07XX..."
                   />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('role')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Rol
                     </label>
                     <select
+                      id={fid('role')}
+                      name="role"
+                      autoComplete="off"
                       value={role}
                       onChange={(e) => handleRoleChange(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic cursor-pointer"
+                      className="w-full px-3.5 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                     >
                       <option value="member">Voluntar</option>
                       <option value="admin">Board</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('status')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Status Membru
                     </label>
                     <select
+                      id={fid('status')}
+                      name="status"
+                      autoComplete="off"
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic cursor-pointer"
+                      className="w-full px-3.5 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                     >
                       <option value="active">Activ</option>
                       <option value="passive">Pasiv</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('join-date')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Data Intrării (Datorii)
                     </label>
                     <input
+                      id={fid('join-date')}
+                      name="join-date"
+                      autoComplete="off"
                       type="date"
                       value={joinDate}
                       onChange={(e) => setJoinDate(e.target.value)}
                       required
-                      className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic cursor-pointer"
+                      className="w-full px-3.5 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                     />
                   </div>
                 </div>
 
                 {role === 'admin' && (
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label htmlFor={fid('board-position')} className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Funcție Board (ex: Secretar, Trezorier)
                     </label>
                     <input
+                      id={fid('board-position')}
+                      name="board-position"
+                      autoComplete="off"
                       type="text"
                       value={boardPosition}
                       onChange={(e) => setBoardPosition(e.target.value)}
                       required
                       placeholder="Trezorier"
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-colors font-anthropic"
+                      className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                     />
                   </div>
                 )}
 
-                <div className="pt-3 pb-1 sticky bottom-0 bg-white dark:bg-[#161B22] border-t border-slate-100 dark:border-slate-800 z-10 font-title shrink-0">
+                <div className="pt-3 pb-1 sticky bottom-0 bg-[color:var(--paper-card)] border-t border-[color:var(--line)] z-10 font-[family-name:var(--font-ui)] shrink-0">
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3.5 btn-civic-primary rounded-[2px] font-bold uppercase tracking-wider text-xs sm:text-sm font-title disabled:opacity-50 shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 btn-civic-primary rounded-[4px] font-bold text-xs sm:text-sm font-[family-name:var(--font-ui)] disabled:opacity-50 shadow-xs cursor-pointer flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)]"
                   >
-                    {isSubmitting ? 'Se creează contul...' : 'Validare și Creare Profil + Parolă'}
+                    {isSubmitting ? 'Se creează contul…' : 'Validare și Creare Profil + Parolă'}
                   </button>
                 </div>
               </form>

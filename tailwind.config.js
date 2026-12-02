@@ -1,31 +1,61 @@
 
 /** @type {import('tailwindcss').Config} */
+// Design direction: docs/design/DESIGN_DIRECTION.md ("Carnetul de voluntar").
+// Paper + ink, one accent (Rotary blue), gold only as material, three families
+// (Newsreader / Hanken Grotesk / Caveat), tight uncolored shadows.
+// Runtime tokens live in public/ornaments.css (--ink, --paper, --rotary-blue, ...);
+// the static hex values below mirror the light-mode tokens for classes that need
+// Tailwind opacity modifiers.
+const FONT_UI = ['"Hanken Grotesk"', 'system-ui', '-apple-system', '"Segoe UI"', 'sans-serif'];
+const FONT_DISPLAY = ['"Newsreader"', 'Georgia', '"Times New Roman"', 'serif'];
+const FONT_HAND = ['"Caveat"', '"Segoe Print"', 'cursive'];
+
 module.exports = {
   darkMode: 'class',
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        brand_signature: {
-          baby_blue: '#A0D8EF',
-          cream: '#F9EBD1',
-          taupe: '#475569',
-          brown: '#101D34',
+        // Direction tokens (theme-aware through CSS variables, with light fallbacks)
+        ink: {
+          DEFAULT: 'var(--ink, #101D34)',
+          soft: 'var(--ink-soft, #44506A)',
         },
-        'brand-primary': '#89cff0',
-        'brand-accent': '#0F172A',
-        'brand-muted': '#475569',
-        'brand-cream': '#ffeacd',
+        paper: {
+          DEFAULT: 'var(--paper, #FAF5E9)',
+          card: 'var(--paper-card, #FFFDF7)',
+        },
+        rotary: {
+          blue: 'var(--rotary-blue, #17458F)',
+          gold: '#F7A81B',
+        },
+        line: 'var(--line, rgba(16, 29, 52, 0.14))',
+        status: {
+          ok: 'var(--ok, #1F6B4A)',
+          bad: 'var(--bad, #A3202E)',
+          warn: 'var(--warn, #8A5A00)',
+        },
+
+        // Legacy names kept (used by index.html and views), remapped to the palette
+        brand_signature: {
+          baby_blue: '#8DB4F0', // light Rotary blue (readable on ink)
+          cream: '#FAF5E9',     // paper
+          taupe: '#44506A',     // ink-soft
+          brown: '#101D34',     // ink
+        },
+        'brand-primary': '#17458F',
+        'brand-accent': '#101D34',
+        'brand-muted': '#44506A',
+        'brand-cream': '#FAF5E9',
         surface: {
-          background: '#FFFFFF',
-          dark: '#121212',
-          darkBase: '#0D0D0D',
+          background: '#FFFDF7',
+          dark: '#141E33',
+          darkBase: '#0D1526',
         },
         text: {
           executive_dark: '#101D34',
-          light: '#E0E0E0',
+          light: '#EDE7D8',
         },
-        cyanAccent: '#28FAFC',
         emerald: {
           50: '#ecfdf5',
           100: '#d1fae5',
@@ -41,64 +71,56 @@ module.exports = {
           DEFAULT: '#10B981',
         },
         orangeWarm: '#F97316',
-        darkBase: '#0A0A0A',
+        darkBase: '#0D1526',
         // Extended slate palette for dark UI
         slate: {
           750: '#293548',
           850: '#172033',
         },
-        // Extended cyan palette for subtle tinting
+        // The former neon-cyan ramp (#28FAFC) is folded into a Rotary-blue ramp so
+        // remaining cyan-* classes in views read as the single blue accent.
         cyan: {
-          50: '#f0fdfe',
-          100: '#ccfbfd',
-          200: '#99f6fb',
-          300: '#5ceef7',
-          400: '#28FAFC',
-          500: '#06d6dd',
-          600: '#08abb8',
-          700: '#0e8895',
-          800: '#156c79',
-          900: '#165966',
-        },
-        // Sidebar & panel tints
-        panel: {
-          soft: 'rgba(40, 250, 252, 0.03)',
-          hover: 'rgba(40, 250, 252, 0.06)',
-          active: 'rgba(40, 250, 252, 0.10)',
-          border: 'rgba(40, 250, 252, 0.12)',
+          50: '#EEF3FB',
+          100: '#DCE6F6',
+          200: '#BCD0EE',
+          300: '#8DB4F0',
+          400: '#5B8AD6',
+          500: '#2F63B5',
+          600: '#17458F',
+          700: '#133A78',
+          800: '#0F2F61',
+          900: '#0B244A',
+          950: '#081A36',
         },
       },
       fontFamily: {
-        display: ['"Playfair Display"', 'serif'],
-        headings: ['"Inter"', 'sans-serif'],
-        data: ['"Inter"', 'monospace'],
-        anthropic: ['"Satoshi"', 'sans-serif'],
-        anthropicSerif: ['"Newsreader"', 'serif'],
+        sans: FONT_UI,
+        display: FONT_DISPLAY,
+        headings: FONT_UI,
+        data: FONT_UI,
+        anthropic: FONT_UI,
+        anthropicSerif: FONT_DISPLAY,
+        hand: FONT_HAND,
+      },
+      borderRadius: {
+        control: '4px',
+        paper: '6px',
       },
       boxShadow: {
-        'xs': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        'card': '0 1px 3px rgba(0,31,38,0.04), 0 8px 24px rgba(0,31,38,0.06)',
-        'card-lg': '0 4px 12px rgba(0,31,38,0.04), 0 20px 48px rgba(0,31,38,0.08)',
-        'card-hover': '0 8px 32px rgba(40,250,252,0.10), 0 24px 64px -12px rgba(0,31,38,0.10)',
-        'sidebar': '4px 0 32px rgba(0,31,38,0.04), 1px 0 0 rgba(40,250,252,0.06)',
-        'header': '0 1px 0 rgba(0,31,38,0.04), 0 4px 16px rgba(0,31,38,0.03)',
-        'glow-sm': '0 0 12px rgba(40,250,252,0.15)',
-        'glow': '0 0 24px rgba(40,250,252,0.20)',
-        'glow-lg': '0 4px 40px rgba(40,250,252,0.25)',
-        'inner-glow': 'inset 0 1px 0 rgba(255,255,255,0.6)',
+        // Tight, uncolored, never larger than the element.
+        'xs': '0 1px 2px 0 rgba(16, 29, 52, 0.06)',
+        'paper': '0 1px 0 rgba(16, 29, 52, 0.14), 0 6px 14px -8px rgba(16, 29, 52, 0.28)',
+        // Kept because it is referenced in src/App.tsx; now a flat hairline instead of a cyan glow.
+        'glow': '0 0 0 1px rgba(16, 29, 52, 0.14)',
       },
       backdropBlur: {
-        xs: '2px',
-      },
-      backgroundImage: {
-        'gradient-sidebar': 'linear-gradient(195deg, rgba(40,250,252,0.04) 0%, rgba(250,249,245,0.98) 50%, rgba(137,207,240,0.03) 100%)',
-        'gradient-header': 'linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(250,249,245,0.75) 100%)',
-        'gradient-card': 'linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(250,249,245,0.7) 100%)',
+        // Referenced by one modal backdrop; glass blur is disabled by the direction.
+        xs: '0px',
       },
       animation: {
         'shimmer': 'shimmer 2.5s infinite linear',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'fade-in': 'fadeIn 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards',
+        'fade-in': 'fadeIn 200ms ease-out forwards',
       },
       keyframes: {
         shimmer: {
@@ -106,7 +128,7 @@ module.exports = {
           '100%': { backgroundPosition: '200% 0' },
         },
         fadeIn: {
-          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '0%': { opacity: '0', transform: 'translateY(4px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },

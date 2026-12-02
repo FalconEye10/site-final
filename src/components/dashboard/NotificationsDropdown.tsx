@@ -207,7 +207,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         fetchData();
         if (payload?.new && (payload.new.toId === currentUserId || payload.new.toName?.toLowerCase() === currentUsername?.toLowerCase())) {
           sendSystemNotification({
-            title: `💖 Kudos primit de la ${payload.new.fromName || 'un coleg'}!`,
+            title: `Kudos primit de la ${payload.new.fromName || 'un coleg'}`,
             body: `"${payload.new.message || payload.new.badgeType || 'Apreciere deosebită'}"`,
             url: '/#kudos',
           });
@@ -217,7 +217,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         fetchData();
         if (payload?.new && isAdmin) {
           sendSystemNotification({
-            title: '📋 Cerere nouă de învoire',
+            title: 'Cerere nouă de învoire',
             body: `${payload.new.memberName || 'Un voluntar'} a solicitat învoire: "${payload.new.reason || ''}"`,
             url: '/#prezenta',
           });
@@ -228,13 +228,13 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         if (payload?.new && (payload.new.memberId === currentUserId || payload.new.memberName?.toLowerCase() === currentUsername?.toLowerCase())) {
           if (payload.new.status === 'approved') {
             sendSystemNotification({
-              title: '📅 Cerere de Motivare Aprobată! ✅',
+              title: 'Cerere de motivare aprobată',
               body: 'Absența ta a fost motivată oficial de către Board.',
               url: '/#prezenta',
             });
           } else if (payload.new.status === 'rejected') {
             sendSystemNotification({
-              title: '📅 Cerere de Motivare Respinsă ❌',
+              title: 'Cerere de motivare respinsă',
               body: `Motiv: ${payload.new.reason || 'Verifică detaliile în secțiunea Prezență.'}`,
               url: '/#prezenta',
             });
@@ -245,7 +245,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         fetchData();
         if (payload?.new) {
           sendSystemNotification({
-            title: `📢 Știre nouă: ${payload.new.title}`,
+            title: `Știre nouă: ${payload.new.title}`,
             body: payload.new.content ? (payload.new.content.slice(0, 80) + '...') : 'Află noutățile clubului.',
             url: '/#stiri',
           });
@@ -255,7 +255,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         fetchData();
         if (payload?.new) {
           sendSystemNotification({
-            title: `📊 Sondaj nou: ${payload.new.question}`,
+            title: `Sondaj nou: ${payload.new.question}`,
             body: 'Exprimă-ți opinia pe platforma clubului.',
             url: '/#idei',
           });
@@ -265,7 +265,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
         fetchData();
         if (payload?.new) {
           sendSystemNotification({
-            title: `💡 Propunere Nouă de Proiect!`,
+            title: `Propunere nouă de proiect`,
             body: `"${payload.new.title}" de la ${payload.new.submitterName || 'un coleg'}.`,
             url: '/#comunitate',
           });
@@ -303,7 +303,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
           list.push({
             id: `abs_app_${req.id}`,
             type: 'excuse_approved',
-            title: 'Cerere de motivare Aprobată! ✅',
+            title: 'Cerere de motivare aprobată',
             description: `Board-ul a aprobat motivarea ta pentru ședință.`,
             timestamp: req.timestamp || req.createdAt,
             targetSection: 'prezenta',
@@ -312,7 +312,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
           list.push({
             id: `abs_rej_${req.id}`,
             type: 'excuse_rejected',
-            title: 'Cerere de motivare Respinsă ❌',
+            title: 'Cerere de motivare respinsă',
             description: `Motivul: ${req.reason || 'Verifică detaliile în secțiunea Prezență.'}`,
             timestamp: req.timestamp || req.createdAt,
             targetSection: 'prezenta',
@@ -445,17 +445,17 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
   const getIcon = (type: NotificationItem['type']) => {
     switch (type) {
       case 'kudos':
-        return <Heart size={16} className="text-rose-500 fill-rose-500/20" />;
+        return <Heart size={16} className="text-[color:var(--bad)] fill-[color:var(--bad)]" />;
       case 'excuse_approved':
-        return <CheckCircle2 size={16} className="text-emerald-500" />;
+        return <CheckCircle2 size={16} className="text-[color:var(--ok)]" />;
       case 'excuse_rejected':
-        return <XCircle size={16} className="text-rose-500" />;
+        return <XCircle size={16} className="text-[color:var(--bad)]" />;
       case 'news':
-        return <Megaphone size={16} className="text-blue-500" />;
+        return <Megaphone size={16} className="text-[color:var(--rotary-blue)]" />;
       case 'poll':
-        return <PieChart size={16} className="text-purple-500" />;
+        return <PieChart size={16} className="text-[color:var(--rotary-blue)]" />;
       case 'event':
-        return <Calendar size={16} className="text-teal-500" />;
+        return <Calendar size={16} className="text-[color:var(--rotary-blue)]" />;
     }
   };
 
@@ -464,13 +464,13 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
       {/* Bell Button */}
       <button
         onClick={() => setIsOpen(v => !v)}
-        className="relative p-2.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-all shrink-0 cursor-pointer shadow-xs"
+        className="relative p-2.5 rounded-[4px] border border-[color:var(--line)] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--ink)] hover:text-[color:var(--ink)] transition-colors shrink-0 cursor-pointer shadow-xs"
         title="Notificări"
         aria-label="Deschide panoul de notificări"
       >
         <Bell size={16} />
         {unreadCount > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-[2px] bg-rose-700 text-white text-[9px] font-black flex items-center justify-center font-data shadow-xs">
+          <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-[4px] bg-[color:var(--bad)] text-[color:var(--paper-card)] text-[9px] font-bold flex items-center justify-center font-[family-name:var(--font-ui)] tabular-nums shadow-xs">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
@@ -483,7 +483,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
             {/* Backdrop that intercepts clicks/taps on mobile and desktop,
                 dismissing the dropdown FIRST without activating whatever was clicked underneath */}
             <div
-              className="fixed inset-0 z-[140] bg-black/25 sm:bg-transparent"
+              className="fixed inset-0 z-[140] bg-[#101D34]/25 sm:bg-transparent"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -501,15 +501,15 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -8, scale: 0.97 }}
               transition={{ duration: 0.15 }}
-              className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-[calc(100%+0.5rem)] max-w-sm sm:w-96 rounded-[2px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden z-[150] flex flex-col font-anthropic text-slate-800 dark:text-white"
+              className="fixed sm:absolute inset-x-3 sm:inset-x-auto sm:right-0 top-16 sm:top-[calc(100%+0.5rem)] max-w-sm sm:w-96 rounded-[4px] bg-[color:var(--paper-card)] border border-[color:var(--line)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] overflow-hidden z-[150] flex flex-col font-[family-name:var(--font-ui)] text-[color:var(--ink)]"
             >
             {/* Header */}
-            <div className="p-3 sm:p-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-100/90 dark:bg-slate-900">
+            <div className="p-3 sm:p-3.5 border-b border-[color:var(--line)] flex items-center justify-between bg-[color:var(--paper)]">
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-[2px] bg-blue-500 shadow-xs" />
-                <h3 className="text-xs sm:text-sm font-black tracking-tight text-slate-900 dark:text-white font-title">Centru Notificări</h3>
+                <div className="w-2 h-2 rounded-[4px] bg-[color:var(--rotary-blue)] shadow-xs" />
+                <h3 className="text-xs sm:text-sm font-bold tracking-tight text-[color:var(--ink)] font-[family-name:var(--font-ui)]">Centru Notificări</h3>
                 {unreadCount > 0 && (
-                  <span className="text-[10px] sm:text-xs font-black px-1.5 sm:px-2 py-0.5 rounded-[2px] bg-blue-600 text-white shadow-xs font-data">
+                  <span className="text-[10px] sm:text-xs font-bold px-1.5 sm:px-2 py-0.5 rounded-[4px] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs font-[family-name:var(--font-ui)] tabular-nums">
                     {unreadCount} noi
                   </span>
                 )}
@@ -519,7 +519,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                 {unreadCount > 0 && (
                   <button
                     onClick={markAllAsRead}
-                    className="text-[11px] font-bold text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 flex items-center gap-1 transition-colors font-title cursor-pointer uppercase tracking-wider"
+                    className="text-[11px] font-bold text-[color:var(--ink-soft)] hover:text-[color:var(--rotary-blue)] flex items-center gap-1 transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                     title="Marchează toate ca citite"
                   >
                     <CheckCheck size={13} />
@@ -529,7 +529,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                 {visibleNotifications.length > 0 && (
                   <button
                     onClick={handleDeleteAll}
-                    className="text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1 transition-colors font-title cursor-pointer uppercase tracking-wider"
+                    className="text-[11px] font-bold text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] flex items-center gap-1 transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                     title="Golește toate notificările"
                   >
                     <Trash2 size={13} />
@@ -540,7 +540,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
             </div>
 
             {/* Push Notifications Opt-in Toggle Banner */}
-            <div className="p-2.5 bg-slate-100/70 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800">
+            <div className="p-2.5 bg-[color:var(--paper)] border-b border-[color:var(--line)]">
               <PushNotificationToggle memberId={currentUserId || currentUsername || 'member'} />
               {isAdmin && (
                 <div className="pt-2 flex justify-end">
@@ -548,7 +548,7 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                     onClick={handleSendTestPush}
                     disabled={isSendingTest}
                     title="Afișează o notificare de test strict pe acest dispozitiv (nu trimite celorlalți membri)"
-                    className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1.5 cursor-pointer bg-blue-50 dark:bg-blue-950/40 px-2.5 py-1 rounded-[2px] border border-blue-200 dark:border-blue-800 transition-colors"
+                    className="text-[11px] font-bold text-[color:var(--rotary-blue)] hover:text-[color:var(--rotary-blue)] flex items-center gap-1.5 cursor-pointer bg-[color:var(--paper)] px-2.5 py-1 rounded-[4px] border border-[color:var(--line)] transition-colors"
                   >
                     <Bell size={12} />
                     {isSendingTest ? 'Se afișează...' : 'Testează Notificarea pe Acest Dispozitiv'}
@@ -558,9 +558,9 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
             </div>
 
             {/* Notification Items List */}
-            <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/60 font-anthropic">
+            <div className="max-h-80 overflow-y-auto divide-y divide-[color:var(--line)] font-[family-name:var(--font-ui)]">
               {visibleNotifications.length === 0 ? (
-                <div className="p-8 text-center text-slate-400 text-xs sm:text-sm font-semibold flex flex-col items-center justify-center gap-2">
+                <div className="p-8 text-center text-[color:var(--ink-soft)] text-xs sm:text-sm font-semibold flex flex-col items-center justify-center gap-2">
                   <Bell size={24} className="opacity-30" />
                   <span>Nu ai notificări momentan.</span>
                 </div>
@@ -571,24 +571,24 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                     <div
                       key={item.id}
                       onClick={() => handleNotificationClick(item)}
-                      className={`group relative p-3 sm:p-3.5 transition-colors cursor-pointer flex items-start gap-3 hover:bg-slate-50 dark:hover:bg-white/5 ${
-                        isUnread ? 'bg-blue-50/40 dark:bg-blue-950/20' : ''
+                      className={`group relative p-3 sm:p-3.5 transition-colors cursor-pointer flex items-start gap-3 hover:bg-[color:var(--paper)] ${
+                        isUnread ? 'bg-[color:var(--paper)]' : ''
                       }`}
                     >
-                      <div className="w-8 h-8 rounded-[2px] bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-6 h-6 flex items-center justify-center shrink-0 mt-0.5">
                         {getIcon(item.type)}
                       </div>
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <h4 className={`text-xs sm:text-sm font-bold truncate font-title ${isUnread ? 'text-blue-900 dark:text-blue-200' : 'text-slate-900 dark:text-white'}`}>
+                          <h4 className={`text-xs sm:text-sm font-bold truncate font-[family-name:var(--font-ui)] ${isUnread ? 'text-[color:var(--rotary-blue)]' : 'text-[color:var(--ink)]'}`}>
                             {item.title}
                           </h4>
                           <div className="flex items-center gap-1 shrink-0">
                             {isUnread && (
                               <button
                                 onClick={(e) => handleMarkSingleAsRead(e, item.id)}
-                                className="p-1 rounded-[2px] text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors cursor-pointer"
+                                className="p-1 rounded-[4px] text-[color:var(--rotary-blue)] hover:bg-[color:var(--paper)] transition-colors cursor-pointer"
                                 title="Marchează ca citită"
                                 aria-label="Marchează ca citită"
                               >
@@ -597,27 +597,27 @@ export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({
                             )}
                             <button
                               onClick={(e) => handleDeleteNotification(e, item.id)}
-                              className="p-1 rounded-[2px] text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
+                              className="p-1 rounded-[4px] text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] hover:bg-[color:var(--paper)] transition-colors cursor-pointer"
                               title="Șterge notificarea"
                               aria-label="Șterge notificarea"
                             >
                               <Trash2 size={13} />
                             </button>
                             {isUnread && (
-                              <span className="w-2 h-2 rounded-[2px] bg-blue-600 shrink-0 ml-0.5" />
+                              <span className="w-2 h-2 rounded-[4px] bg-[color:var(--rotary-blue)] shrink-0 ml-0.5" />
                             )}
                           </div>
                         </div>
 
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-anthropic line-clamp-2 mt-0.5">
+                        <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] line-clamp-2 mt-0.5">
                           {item.description}
                         </p>
 
-                        <div className="flex items-center justify-between mt-1.5 pt-1 text-xs text-slate-400">
-                          <span className="font-data">
+                        <div className="flex items-center justify-between mt-1.5 pt-1 text-xs text-[color:var(--ink-soft)]">
+                          <span className="font-[family-name:var(--font-ui)] tabular-nums">
                             {item.timestamp ? formatRomaniaDateTime(item.timestamp, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Recent'}
                           </span>
-                          <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-0.5 font-title">
+                          <span className="font-bold text-[color:var(--rotary-blue)] flex items-center gap-0.5 font-[family-name:var(--font-ui)]">
                             Vezi <ChevronRight size={12} />
                           </span>
                         </div>

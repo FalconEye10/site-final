@@ -1,5 +1,6 @@
 import { supabase } from '../supabase';
 import { calculateDebt } from './finance';
+import { cleanAvatar } from './avatar';
 
 /**
  * Verifică dacă un membru este un cont tehnic de sistem (admin tehnic sau registrul de audit)
@@ -112,7 +113,7 @@ function getOfficialClubRoster(): any[] {
       name: fullName,
       username,
       role: isBoardAdmin ? 'admin' : role,
-      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=101D34&color=FAF9F5`,
+      avatar: '',
       nickname: fullName.split(' ')[0] || fullName,
       email: `${username}@club.ro`,
       joinDate: '2026-05-01T00:00:00Z',
@@ -138,15 +139,15 @@ export async function fetchMembers(): Promise<any[]> {
   try {
     const [membersRes, paymentsRes] = await Promise.allSettled([
       supabase.from('members').select('*'),
-      supabase.from('payments').select('*').order('date', { ascending: false })
+      supabase.from('payments').select('id, "memberId", "memberName", amount, month, date, status, "createdAt"').order('date', { ascending: false })
     ]);
 
-    const membersData = membersRes.status === 'fulfilled' && !membersRes.value.error && membersRes.value.data
+    const membersData = (membersRes.status === 'fulfilled' && !membersRes.value.error && membersRes.value.data
       ? membersRes.value.data
-      : [];
+      : []).map((m: any) => ({ ...m, avatar: cleanAvatar(m.avatar) }));
 
     const paymentsData: any[] = paymentsRes.status === 'fulfilled' && !paymentsRes.value.error && paymentsRes.value.data
-      ? paymentsRes.value.data
+      ? paymentsRes.value.data.filter((p: any) => p.status !== 'Anulat')
       : [];
 
     if (membersData.length > 0) {
@@ -161,17 +162,17 @@ export async function fetchMembers(): Promise<any[]> {
           const memPayments = paymentsData.filter((p: any) => {
             const pMemId = (p.memberId || '').toUpperCase().trim();
             const pMemName = (p.memberName || '').toLowerCase().trim();
-            return (
-              pMemId === mIdClean ||
-              pMemId === mUserClean ||
-              (pMemName && (pMemName === mNameClean || mNameClean.includes(pMemName) || pMemName.includes(mNameClean)))
-            );
+            if (pMemId) {
+              return pMemId === mIdClean || (mUserClean !== '' && pMemId.toLowerCase() === mUserClean);
+            }
+            return Boolean(pMemName && pMemName === mNameClean);
           });
 
           const pSum = memPayments.reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
           const safeTotalPaid = Math.max(Number(m.totalPaid || 0), pSum);
           const dynamicDebt = calculateDebt(m.joinDate, safeTotalPaid);
-          const isPassive = m.status === 'pasiv' || m.status === 'passive';
+          const rawStatus = (m.status || '').toLowerCase().trim();
+          const isPassive = rawStatus === 'pasiv' || rawStatus === 'passive';
 
           return {
             ...m,
@@ -541,17 +542,22 @@ export async function fetchSystemAuditLogs(): Promise<AuditLog[]> {
       suggestionData.forEach((s: any) => {
         const sugId = `sug_${s.id}`;
         if (!compiledMap.has(sugId)) {
-          const time = s.created_at || s.createdAt || new Date().toISOString();
-          const resolved = s.is_anonymous ? { name: 'Anonim' } : resolveAdmin(s.member_name, s.member_id, undefined);
+          const time = s.createdAt || s.created_at || new Date().toISOString();
+          const isAnon = Boolean(s.isAnonymous ?? s.is_anonymous);
+          const authorName = s.authorName || s.member_name || s.author;
+          const authorId = s.authorId || s.member_id;
+          const msgBody = s.message || s.content || '';
+          const cat = s.topic || s.category || 'general';
+          const resolved = isAnon ? { name: 'Anonim', username: undefined } : resolveAdmin(authorName, authorId, undefined);
           compiledMap.set(sugId, {
             id: sugId,
             adminName: resolved.name,
             adminUsername: resolved.username,
-            targetMemberId: s.member_id,
-            targetMemberName: s.is_anonymous ? 'Anonim' : s.member_name,
+            targetMemberId: authorId,
+            targetMemberName: isAnon ? 'Anonim' : authorName,
             action: 'SUGGESTION',
             points: 0,
-            reason: `Casetă Sugestii (${s.category || 'general'}): "${s.content?.substring(0, 80)}${s.content?.length > 80 ? '...' : ''}"`,
+            reason: `Casetă Sugestii (${cat}): "${msgBody.substring(0, 80)}${msgBody.length > 80 ? '...' : ''}"`,
             createdAt: time
           });
         }
@@ -563,17 +569,18 @@ export async function fetchSystemAuditLogs(): Promise<AuditLog[]> {
       kudosData.forEach((k: any) => {
         const kId = `kudos_${k.id}`;
         if (!compiledMap.has(kId)) {
-          const time = k.created_at || k.createdAt || new Date().toISOString();
-          const resolved = resolveAdmin(k.from_name, undefined, undefined);
+          const time = k.createdAt || k.created_at || new Date().toISOString();
+          const fromName = k.fromName || k.from_name || 'Coleg';
+          const resolved = resolveAdmin(fromName, k.fromId, undefined);
           compiledMap.set(kId, {
             id: kId,
             adminName: resolved.name,
             adminUsername: resolved.username,
-            targetMemberId: k.recipient_id || k.to_id,
-            targetMemberName: k.recipient_name || k.to_name,
+            targetMemberId: k.toId || k.recipient_id || k.to_id,
+            targetMemberName: k.toName || k.recipient_name || k.to_name,
             action: 'KUDOS',
             points: 0,
-            reason: `Kudos (${k.badge_type || 'Apreciere'}): "${k.message?.substring(0, 80)}" de la ${k.from_name}`,
+            reason: `Kudos (${k.category || k.badge_type || 'Apreciere'}): "${(k.message || '').substring(0, 80)}" de la ${fromName}`,
             createdAt: time
           });
         }
@@ -601,8 +608,8 @@ export interface TreasuryPayment {
   month: string;
   date: string;
   createdAt?: any;
-  memberSignature: string; // Base64 JPEG Compressed
-  treasurerSignature: string; // Base64 JPEG Compressed
+  memberSignature?: string; // Base64 JPEG Compressed
+  treasurerSignature?: string; // Base64 JPEG Compressed
   recordedBy?: string;
   treasurerId?: string;
   treasurerUsername?: string;
@@ -630,9 +637,9 @@ export async function processTreasuryPayment(
     
     // Recalculăm datoria rămasă pentru a actualiza statusul membrului
     const remainingDebt = calculateDebt(memberSnap.joinDate, newTotalPaid);
-    const currentStatus = memberSnap.status || 'active';
-    let updatedStatus = currentStatus;
-    if (currentStatus !== 'pasiv' && currentStatus !== 'admin') {
+    const currentStatus = (memberSnap.status || 'active').toLowerCase().trim();
+    let updatedStatus = memberSnap.status || 'active';
+    if (currentStatus !== 'pasiv' && currentStatus !== 'passive' && currentStatus !== 'admin') {
       updatedStatus = remainingDebt === 0 ? 'active' : 'debtor';
     }
 
@@ -696,7 +703,7 @@ export async function fetchAllTreasuryPayments(): Promise<TreasuryPayment[]> {
       .order('date', { ascending: false });
 
     if (error) throw error;
-    return (data || []) as TreasuryPayment[];
+    return ((data || []) as TreasuryPayment[]).filter((p: any) => p.status !== 'Anulat');
   } catch (error) {
     console.error("Error fetching all treasury payments:", error);
     return [];
@@ -745,9 +752,9 @@ export async function revertLatestTreasuryPayment(
     
     // Recalculăm datoria rămasă după anulare
     const remainingDebt = calculateDebt(memberSnap.joinDate, newTotalPaid);
-    const currentStatus = memberSnap.status || 'active';
-    let updatedStatus = currentStatus;
-    if (currentStatus !== 'pasiv' && currentStatus !== 'admin') {
+    const currentStatus = (memberSnap.status || 'active').toLowerCase().trim();
+    let updatedStatus = memberSnap.status || 'active';
+    if (currentStatus !== 'pasiv' && currentStatus !== 'passive' && currentStatus !== 'admin') {
       updatedStatus = remainingDebt === 0 ? 'active' : 'debtor';
     }
 
@@ -760,7 +767,7 @@ export async function revertLatestTreasuryPayment(
 
     const { error: memberErr } = await supabase
       .from('members')
-      .update({ totalPaid: newTotalPaid, status: updatedStatus })
+      .update({ totalPaid: newTotalPaid, totalDebt: remainingDebt, status: updatedStatus })
       .eq('id', memberId.toString());
 
     if (memberErr) throw memberErr;
@@ -859,7 +866,7 @@ export async function saveEvent(event: EventData): Promise<void> {
       const fallbackCommittees = {
         ...(event.committees || {}),
         ...(event.isShiftBased || (event.shifts && event.shifts.length > 0)
-          ? { __shiftsMeta: { isShiftBased: event.isShiftBased, shifts: event.shifts } }
+          ? { __shiftsMeta: { ...((event.committees as any)?.__shiftsMeta || {}), isShiftBased: event.isShiftBased, shifts: event.shifts } }
           : {})
       };
 
@@ -1098,13 +1105,15 @@ export async function uploadFile(
 export function subscribeToTable<T>(
   tableName: string,
   callback: (data: T[]) => void,
-  orderByColumn: string = 'created_at'
+  orderByColumn?: string,
+  selectColumns: string = '*'
 ): () => void {
   let isMounted = true;
+  let debounceTimer: any = null;
 
   const fetchAndNotify = async () => {
     try {
-      let query = supabase.from(tableName).select('*');
+      let query = supabase.from(tableName).select(selectColumns);
       if (orderByColumn) {
         query = query.order(orderByColumn, { ascending: false });
       }
@@ -1113,7 +1122,7 @@ export function subscribeToTable<T>(
         callback(data as T[]);
       } else if (error && isMounted) {
         // Fallback fără clauza order dacă orderByColumn nu există în schema acelui tabel
-        const { data: fallbackData, error: fbError } = await supabase.from(tableName).select('*');
+        const { data: fallbackData, error: fbError } = await supabase.from(tableName).select(selectColumns);
         if (!fbError && fallbackData && isMounted) {
           callback(fallbackData as T[]);
         } else {
@@ -1123,6 +1132,13 @@ export function subscribeToTable<T>(
     } catch (err) {
       console.warn(`[subscribeToTable] Excepție la reîmprospătarea tabelei ${tableName}:`, err);
     }
+  };
+
+  const debouncedFetchAndNotify = () => {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      if (isMounted) fetchAndNotify();
+    }, 400);
   };
 
   // Fetch inițial
@@ -1136,7 +1152,7 @@ export function subscribeToTable<T>(
       'postgres_changes',
       { event: '*', schema: 'public', table: tableName },
       () => {
-        fetchAndNotify();
+        debouncedFetchAndNotify();
       }
     )
     .subscribe();
@@ -1144,6 +1160,7 @@ export function subscribeToTable<T>(
   // Cleanup
   return () => {
     isMounted = false;
+    if (debounceTimer) clearTimeout(debounceTimer);
     supabase.removeChannel(channel);
   };
 }
@@ -1400,7 +1417,7 @@ export async function getForumPosts(): Promise<{ data: any[] | null; error: any 
     const { data, error } = await supabase
       .from('forum_posts')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('createdAt', { ascending: false });
     if (error) {
       const { data: fallback, error: fbError } = await supabase.from('forum_posts').select('*');
       return { data: fallback || [], error: fbError };
@@ -1413,15 +1430,21 @@ export async function getForumPosts(): Promise<{ data: any[] | null; error: any 
 
 export async function createForumPost(data: any): Promise<{ data: any | null; error: any }> {
   try {
+    const nowIso = data.createdAt || data.created_at || new Date().toISOString();
+    const authorId = data.authorId || data.author_id || null;
+    const authorName = data.author || data.authorName || data.author_name || 'Membru';
     const payload = {
       id: data.id || `post_${Date.now()}`,
       title: data.title || '',
       content: data.content || '',
-      author_id: data.author_id || data.authorId || null,
-      author_name: data.author_name || data.authorName || data.author || 'Membru',
+      author: authorName,
+      authorId,
+      author_id: authorId,
+      author_name: authorName,
       category: data.category || 'General',
       likes: data.likes || 0,
-      created_at: data.created_at || data.createdAt || new Date().toISOString()
+      createdAt: nowIso,
+      created_at: nowIso
     };
     const { data: res, error } = await supabase.from('forum_posts').insert(payload).select().single();
     return { data: res, error };
@@ -1435,7 +1458,7 @@ export async function getPitches(): Promise<{ data: any[] | null; error: any }> 
     const { data, error } = await supabase
       .from('project_pitches')
       .select('*')
-      .order('created_at', { ascending: false });
+      .order('createdAt', { ascending: false });
     if (error) {
       const { data: fallback, error: fbError } = await supabase.from('project_pitches').select('*');
       return { data: fallback || [], error: fbError };
@@ -1448,17 +1471,24 @@ export async function getPitches(): Promise<{ data: any[] | null; error: any }> 
 
 export async function createPitch(data: any): Promise<{ data: any | null; error: any }> {
   try {
+    const nowIso = data.createdAt || data.created_at || new Date().toISOString();
+    const pdf = data.pdfUrl || data.pdfurl || data.pdf_storage_path || data.pdfStoragePath || null;
+    const subName = data.submitterName || data.submitter_name || '';
+    const subEmail = data.submitterEmail || data.submitter_email || '';
     const payload = {
       id: data.id || `pitch_${Date.now()}`,
       title: data.title || '',
       description: data.description || '',
       budget_estimate: data.budget_estimate || data.budgetEstimate || null,
-      submitter_name: data.submitter_name || data.submitterName || '',
-      submitter_email: data.submitter_email || data.submitterEmail || '',
-      pdf_storage_path: data.pdf_storage_path || data.pdfStoragePath || data.pdfUrl || null,
-      pdfUrl: data.pdfUrl || data.pdf_storage_path || null,
+      submitterName: subName,
+      submitterEmail: subEmail,
+      submitter_name: subName,
+      submitter_email: subEmail,
+      pdf_storage_path: pdf,
+      pdfurl: pdf,
       status: data.status || 'pending',
-      created_at: data.created_at || data.createdAt || new Date().toISOString()
+      createdAt: nowIso,
+      created_at: nowIso
     };
     const { data: res, error } = await supabase.from('project_pitches').insert(payload).select().single();
     return { data: res, error };

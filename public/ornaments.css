@@ -1,0 +1,271 @@
+/* ==========================================================================
+   Elemente de decor „Carnetul de voluntar" — doar CSS, fără imagini.
+   Vezi docs/design/DESIGN_DIRECTION.md pentru reguli de folosire.
+   ========================================================================== */
+:root {
+  --ink: #101D34;
+  --ink-soft: #44506A;
+  --paper: #FAF5E9;
+  --paper-card: #FFFDF7;
+  --rotary-blue: #17458F;
+  --rotary-gold: #F7A81B;
+  --line: rgba(16, 29, 52, 0.14);
+  --ok: #1F6B4A;
+  --bad: #A3202E;
+  --warn: #8A5A00;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-ui: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
+}
+.dark {
+  --ink: #EDE7D8;
+  --ink-soft: #B6BDCB;
+  --paper: #0D1526;
+  --paper-card: #141E33;
+  --rotary-blue: #8DB4F0;
+  --line: rgba(237, 231, 216, 0.16);
+  --ok: #6FCB9F;
+  --bad: #F08A94;
+  --warn: #E5B25D;
+}
+
+/* Foaie de hârtie */
+.o-paper {
+  position: relative;
+  background: var(--paper-card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 1px 0 var(--line), 0 6px 14px -8px rgba(16, 29, 52, 0.28);
+}
+
+/* Margine ruptă (jos) — pentru foi lungi; nu pe tabele */
+.o-torn {
+  --tooth: 8px;
+  padding-bottom: calc(var(--tooth) + 12px);
+  clip-path: polygon(
+    0 0, 100% 0, 100% calc(100% - var(--tooth)),
+    96% 100%, 92% calc(100% - var(--tooth)), 88% 100%, 84% calc(100% - var(--tooth)),
+    80% 100%, 76% calc(100% - var(--tooth)), 72% 100%, 68% calc(100% - var(--tooth)),
+    64% 100%, 60% calc(100% - var(--tooth)), 56% 100%, 52% calc(100% - var(--tooth)),
+    48% 100%, 44% calc(100% - var(--tooth)), 40% 100%, 36% calc(100% - var(--tooth)),
+    32% 100%, 28% calc(100% - var(--tooth)), 24% 100%, 20% calc(100% - var(--tooth)),
+    16% 100%, 12% calc(100% - var(--tooth)), 8% 100%, 4% calc(100% - var(--tooth)), 0 100%
+  );
+}
+
+/* Rânduri de caiet */
+.o-ledger {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px);
+  line-height: 32px;
+}
+
+/* Bandă adezivă (aur, translucidă). Se pune ca prim copil într-un element position:relative */
+.o-tape {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 92px;
+  height: 24px;
+  transform: translateX(-50%) rotate(-3deg);
+  background: rgba(247, 168, 27, 0.62);
+  border-left: 1px dashed rgba(16, 29, 52, 0.18);
+  border-right: 1px dashed rgba(16, 29, 52, 0.18);
+  box-shadow: 0 1px 2px rgba(16, 29, 52, 0.18);
+  pointer-events: none;
+}
+.o-tape.o-tape--left { left: 18%; transform: rotate(-6deg); }
+.o-tape.o-tape--right { left: auto; right: 14%; transform: rotate(4deg); }
+
+/* Capsă: două capete și o bară de oțel */
+.o-staple {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 34px;
+  height: 7px;
+  transform: translateX(-50%) rotate(-2deg);
+  border: 2px solid #8C95A6;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6)) drop-shadow(0 2px 1px rgba(16, 29, 52, 0.35));
+  pointer-events: none;
+}
+.o-staple::after {
+  content: '';
+  position: absolute;
+  left: -2px; right: -2px; top: 1px;
+  height: 2px;
+  background: #AEB6C4;
+  opacity: 0.0;
+}
+
+/* Piuneză */
+.o-pin {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: var(--rotary-blue);
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.28), 0 3px 3px -1px rgba(16, 29, 52, 0.45);
+  pointer-events: none;
+}
+
+/* Ștampilă de cauciuc: spune o stare reală, nu decorează */
+.o-stamp {
+  display: inline-block;
+  padding: 0.3em 0.7em 0.25em;
+  font-family: var(--font-ui);
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--rotary-blue);
+  border: 2px solid currentColor;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--paper-card), inset 0 0 0 3px currentColor;
+  transform: rotate(-4deg);
+  opacity: 0.92;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(circle at 20% 30%, #000 60%, rgba(0, 0, 0, 0.82) 100%);
+  mask-image: radial-gradient(circle at 20% 30%, #000 60%, rgba(0, 0, 0, 0.82) 100%);
+}
+.dark .o-stamp { mix-blend-mode: normal; }
+.o-stamp--gold { color: var(--warn); }
+.o-stamp--ok { color: var(--ok); }
+.o-stamp--bad { color: var(--bad); }
+
+/* Fotografie/afiș lipită cu bandă */
+.o-polaroid {
+  position: relative;
+  padding: 10px 10px 40px;
+  background: var(--paper-card);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  box-shadow: 0 1px 0 var(--line), 0 10px 18px -10px rgba(16, 29, 52, 0.4);
+  transform: rotate(var(--tilt, -1.5deg));
+}
+.o-polaroid > img,
+.o-polaroid > picture > img { display: block; width: 100%; height: auto; border-radius: 1px; }
+.o-polaroid > figcaption {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 8px;
+  font-family: var(--font-hand);
+  font-size: 1.25rem;
+  line-height: 1.1;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Adnotare de mână (una pe ecran) */
+.o-hand {
+  font-family: var(--font-hand);
+  font-size: 1.35rem;
+  line-height: 1.15;
+  color: var(--rotary-blue);
+  transform: rotate(-2deg);
+  display: inline-block;
+}
+
+/* Înclinare 3D pentru afișe: doar pe dispozitive cu hover; JS-ul existent poate seta --rx/--ry */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .o-tilt { transition: transform 180ms ease-out; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); will-change: transform; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .o-polaroid, .o-stamp, .o-hand, .o-tape { transform: none; }
+}
+
+/* ==========================================================================
+   ADAUS (decembrie 2026): rame, tipare și ștampila clubului.
+   Fiecare spune ce obiect imită: caiet de matematică, registru, semne de
+   tăiere la tipografie, talon perforat, ștampila rotundă a clubului.
+   Toate sunt doar CSS / SVG inline, aria-hidden și pointer-events: none.
+   Linii: 1px fire subțiri, 2px rame. Colțuri: 4px.
+   ========================================================================== */
+
+/* Foaie de caiet cu pătrățele (5 mm ≈ 18px), lipită sub un colaj */
+.o-grid-paper {
+  background-color: var(--paper-card);
+  background-image:
+    linear-gradient(to right, rgba(23, 69, 143, 0.10) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 69, 143, 0.10) 1px, transparent 1px);
+  background-size: 18px 18px;
+  background-position: -1px -1px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 1px 0 var(--line), 0 10px 18px -14px rgba(16, 29, 52, 0.4);
+  pointer-events: none;
+}
+
+/* Rânduri de registru pe o bandă închisă (albastru / cerneală).
+   Liniile au 6% hârtie: textul de deasupra rămâne peste 4,5:1. */
+.o-ledger-dark {
+  --o-ledger-dark: repeating-linear-gradient(to bottom, transparent 0 39px, rgba(250, 245, 233, 0.06) 39px 40px);
+  background-image: var(--o-ledger-dark);
+}
+
+/* Semne de tăiere în cele patru colțuri (ca la o fotografie tipărită).
+   Se pune pe un element position:relative; desenează în ::after. */
+.o-crop-marks::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  pointer-events: none;
+  --cm: rgba(16, 29, 52, 0.45);
+  background:
+    linear-gradient(var(--cm), var(--cm)) 0 0 / 14px 1px,
+    linear-gradient(var(--cm), var(--cm)) 0 0 / 1px 14px,
+    linear-gradient(var(--cm), var(--cm)) 100% 0 / 14px 1px,
+    linear-gradient(var(--cm), var(--cm)) 100% 0 / 1px 14px,
+    linear-gradient(var(--cm), var(--cm)) 0 100% / 14px 1px,
+    linear-gradient(var(--cm), var(--cm)) 0 100% / 1px 14px,
+    linear-gradient(var(--cm), var(--cm)) 100% 100% / 14px 1px,
+    linear-gradient(var(--cm), var(--cm)) 100% 100% / 1px 14px;
+  background-repeat: no-repeat;
+}
+
+/* Talon perforat: margine de sus cu găuri (culoarea benzii de deasupra în
+   --perf-hole) și o linie punctată „de tăiat". Desenează în ::before/::after. */
+.o-perforated { position: relative; --perf-hole: var(--paper); --perf-line: rgba(250, 245, 233, 0.38); }
+.o-perforated::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  background: radial-gradient(circle at 50% 0, var(--perf-hole) 5px, transparent 5.5px) 0 0 / 18px 7px repeat-x;
+  pointer-events: none;
+}
+.o-perforated::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  border-top: 1px dashed var(--perf-line);
+  pointer-events: none;
+}
+
+/* Ștampila rotundă a clubului (SVG inline cu text pe cerc) */
+.o-seal {
+  display: block;
+  width: 104px;
+  height: 104px;
+  color: var(--rotary-gold);
+  transform: rotate(-12deg);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.o-seal text { font-family: var(--font-ui); font-weight: 800; fill: currentColor; }
+.o-seal circle { fill: none; stroke: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .o-seal { transform: none; }
+}

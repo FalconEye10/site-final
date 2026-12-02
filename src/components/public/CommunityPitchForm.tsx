@@ -1,7 +1,27 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useId } from 'react';
 import { supabase } from '../../supabase';
 import { uploadFile } from '../../utils/supabaseService';
-import { FileText, Upload, Send, AlertCircle, CheckCircle2, User, Mail, Tag, AlignLeft } from 'lucide-react';
+import { Upload, AlertCircle, Loader2 } from 'lucide-react';
+
+// Chenarul câmpurilor: 55% cerneală peste hârtie. Rămâne ≥ 3:1 față de foaie în modul luminos și în cel întunecat.
+const FIELD_VARS = {
+  '--field-border': 'color-mix(in srgb, var(--ink) 68%, var(--paper-card))',
+} as React.CSSProperties;
+
+// `!outline-none`: landing.css pune un contur pe `#main button:focus-visible`; inelul de mai jos e singurul indicator.
+const FOCUS_RING =
+  'focus-visible:!outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]';
+
+const FIELD_LABEL = 'mb-1.5 block text-sm font-semibold text-[color:var(--ink)]';
+
+const FIELD_INPUT = `block w-full min-h-[48px] rounded-[4px] border border-[color:var(--field-border)] bg-[color:var(--paper)] px-3.5 py-3 text-base text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] transition-colors motion-reduce:transition-none focus:border-[color:var(--rotary-blue)] ${FOCUS_RING}`;
+
+// Fontul de titlu merge inline: regula `.pitch-form-container *` din styles.css are aceeași specificitate
+// ca o clasă utilitară și ar suprascrie-o.
+const DISPLAY_FONT = { fontFamily: 'var(--font-display)' } as React.CSSProperties;
+
+const SHEET =
+  'pitch-form-container o-paper !border-[color:color-mix(in_srgb,var(--ink)_32%,transparent)] !shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_12%,transparent),0_18px_36px_-14px_rgba(16,29,52,0.5)] mx-auto w-full max-w-3xl px-6 pb-8 pt-12 font-[family-name:var(--font-ui)] text-[color:var(--ink)] sm:px-10 sm:pb-10';
 
 export const CommunityPitchForm: React.FC = () => {
   const [title, setTitle] = useState('');
@@ -13,6 +33,13 @@ export const CommunityPitchForm: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uid = useId();
+  const nameId = `${uid}-name`;
+  const contactId = `${uid}-contact`;
+  const titleId = `${uid}-title`;
+  const descriptionId = `${uid}-description`;
+  const fileId = `${uid}-file`;
+  const fileHintId = `${uid}-file-hint`;
 
   const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
   const COOLDOWN_MS = 5 * 60 * 1000; // 5 minute între trimiteri (anti-spam)
@@ -31,7 +58,7 @@ export const CommunityPitchForm: React.FC = () => {
     if (!file) return;
 
     if (file.size > MAX_FILE_SIZE) {
-      setError('Fișierul depășește limita de 5MB.');
+      setError('Fișierul depășește limita de 5 MB.');
       setPdfFile(null);
       return;
     }
@@ -62,7 +89,13 @@ export const CommunityPitchForm: React.FC = () => {
     }
 
     // Anti-spam: verifică cooldown
-    const lastSubmit = Number(localStorage.getItem(COOLDOWN_KEY) || '0');
+    // Dacă storage-ul nu este disponibil, tratăm cazul ca fiind fără cooldown.
+    let lastSubmit = 0;
+    try {
+      lastSubmit = Number(localStorage.getItem(COOLDOWN_KEY) || '0');
+    } catch {
+      lastSubmit = 0;
+    }
     const elapsed = Date.now() - lastSubmit;
     if (elapsed < COOLDOWN_MS) {
       const remainMin = Math.ceil((COOLDOWN_MS - elapsed) / 60000);
@@ -81,27 +114,42 @@ export const CommunityPitchForm: React.FC = () => {
         const safeName = pdfFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const filePath = `pitches/${pitchId}_${safeName}`;
         const uploadRes = await uploadFile('documents', filePath, pdfFile);
-        if (uploadRes.error) {
-          console.warn('Eroare la încărcarea PDF-ului în storage:', uploadRes.error);
+        if (uploadRes.error || !uploadRes.publicUrl) {
+          throw new Error(uploadRes.error || 'Nu am putut încărca fișierul PDF în stocare.');
         }
-        pdfUrl = uploadRes.publicUrl || '';
+        pdfUrl = uploadRes.publicUrl;
       }
 
-      const { error: insertErr } = await supabase.from('project_pitches').upsert({
+      const createdIso = new Date().toISOString();
+      const basePayload = {
         id: pitchId,
         title: title.trim(),
         submitterName: name.trim(),
         description: description.trim(),
         submitterEmail: contact.trim(),
-        pdfUrl,
+        pdfurl: pdfUrl,
         pdf_storage_path: pdfUrl,
-        createdAt: new Date().toISOString()
+        createdAt: createdIso
+      };
+
+      let { error: insertErr } = await supabase.from('project_pitches').insert({
+        ...basePayload,
+        pdfUrl,
       });
+
+      if (insertErr && (insertErr.code === 'PGRST204' || String(insertErr.message || '').includes('pdfUrl'))) {
+        const retryRes = await supabase.from('project_pitches').insert(basePayload);
+        insertErr = retryRes.error;
+      }
 
       if (insertErr) throw insertErr;
 
       // Setăm timestamp cooldown anti-spam
-      localStorage.setItem(COOLDOWN_KEY, Date.now().toString());
+      try {
+        localStorage.setItem(COOLDOWN_KEY, Date.now().toString());
+      } catch {
+        // storage indisponibil, ignorăm
+      }
       setSubmitted(true);
     } catch (err) {
       console.error('Error submitting community pitch:', err);
@@ -113,15 +161,19 @@ export const CommunityPitchForm: React.FC = () => {
 
   if (submitted) {
     return (
-      <div className="pitch-form-container w-full max-w-3xl mx-auto bg-white border border-slate-200 rounded-[2px] p-6 sm:p-10 text-center shadow-sm font-anthropic">
-        <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-[2px] flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-          <CheckCircle2 className="w-8 h-8" />
-        </div>
-        <h2 className="font-anthropicSerif text-2xl font-bold text-slate-900 mb-2">Propunere Trimisă cu Succes!</h2>
-        <p className="font-anthropic text-sm text-slate-600 max-w-xl mx-auto mb-6">
-          Îți mulțumim pentru inițiativă! Echipa de administrare Interact Camena va analiza propunerea ta de proiect și te va contacta în cel mai scurt timp posibil.
+      <div role="status" className={`${SHEET} text-center`} style={FIELD_VARS}>
+        <span className="o-staple" aria-hidden="true" />
+        <span className="o-stamp o-stamp--ok" style={{ fontSize: '1.25rem' }}>
+          Primit
+        </span>
+        <h2 style={DISPLAY_FONT} className="mt-6 text-[1.75rem] font-semibold leading-[1.15] text-[color:var(--ink)]">
+          Propunerea a fost trimisă
+        </h2>
+        <p className="mx-auto mt-3 max-w-md text-base leading-relaxed text-[color:var(--ink-soft)]">
+          Echipa Interact Camena citește propunerea ta și te contactează.
         </p>
         <button
+          type="button"
           onClick={() => {
             setSubmitted(false);
             setTitle('');
@@ -130,7 +182,7 @@ export const CommunityPitchForm: React.FC = () => {
             setContact('');
             setPdfFile(null);
           }}
-          className="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-[2px] shadow-xs inline-flex items-center justify-center font-title text-xs font-bold tracking-wider uppercase cursor-pointer"
+          className={`mt-8 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-[4px] border border-[color:var(--field-border)] bg-transparent px-5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper)] motion-reduce:transition-none ${FOCUS_RING}`}
         >
           Trimite altă idee
         </button>
@@ -139,144 +191,156 @@ export const CommunityPitchForm: React.FC = () => {
   }
 
   return (
-    <div className="pitch-form-container w-full max-w-3xl mx-auto bg-white rounded-[2px] overflow-hidden border border-slate-200 shadow-sm transition-all font-anthropic">
-      <div className="p-6 sm:p-8 border-b border-slate-100 bg-slate-50/50 font-anthropic">
-        <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 bg-indigo-50 text-indigo-900 rounded-[2px] flex items-center justify-center border border-indigo-200 shadow-xs">
-            <FileText className="w-5 h-5" />
-          </div>
+    <div className={SHEET} style={FIELD_VARS}>
+      <span className="o-staple" aria-hidden="true" />
+
+      <header>
+        <h2 style={DISPLAY_FONT} className="text-[1.75rem] font-semibold leading-[1.1] text-[color:var(--ink)] sm:text-[2.5rem]">
+          Propune o idee comunității
+        </h2>
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-[color:var(--ink-soft)]">
+          Suntem deschiși la parteneriate și la proiecte noi pentru oraș. Descrie ideea și atașează propunerea în PDF.
+        </p>
+        <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Toate câmpurile sunt obligatorii.</p>
+      </header>
+
+      <form onSubmit={handleSubmit} className="mt-8">
+        {/* Ideea: partea principală a formularului */}
+        <div className="space-y-4">
+          {/* Titlu idee */}
           <div>
-            <h2 className="font-anthropicSerif text-xl font-bold text-slate-900">Propune o Idee Comunității</h2>
-            <p className="font-anthropic text-xs text-slate-500 mt-0.5">Suntem deschiși la parteneriate și proiecte noi care pot ajuta orașul nostru.</p>
-          </div>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-4 font-anthropic">
-        {error && (
-          <div className="flex items-center gap-2 p-3 bg-rose-50 border border-rose-200 rounded-[2px] text-xs text-rose-700">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span className="font-anthropic font-medium">{error}</span>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Nume / Organizatie */}
-          <div className="space-y-1">
-            <label className="block font-title text-[10px] font-bold text-slate-700 tracking-wider uppercase">Nume Complet / Organizație *</label>
-            <div className="relative group">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" />
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={e => setName(e.target.value)}
-                placeholder="Ex: Popescu Ionel sau Colegiul Național..."
-                className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-[2px] text-xs font-anthropic outline-none focus:border-slate-800 transition-all text-slate-900"
-              />
-            </div>
-          </div>
-
-          {/* Contact (Email/Tel) */}
-          <div className="space-y-1">
-            <label className="block font-title text-[10px] font-bold text-slate-700 tracking-wider uppercase">Informații Contact (Email / Tel) *</label>
-            <div className="relative group">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" />
-              <input
-                type="text"
-                required
-                value={contact}
-                onChange={e => setContact(e.target.value)}
-                placeholder="Ex: contact@email.com / 07xx..."
-                className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-[2px] text-xs font-anthropic outline-none focus:border-slate-800 transition-all text-slate-900"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Titlu idee */}
-        <div className="space-y-1">
-          <label className="block font-title text-[10px] font-bold text-slate-700 tracking-wider uppercase">Titlul Ideii / Proiectului *</label>
-          <div className="relative group">
-            <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-3.5 h-3.5" />
+            <label htmlFor={titleId} className={FIELD_LABEL}>Titlul ideii</label>
             <input
+              id={titleId}
+              name="title"
+              autoComplete="off"
+              maxLength={200}
               type="text"
               required
               value={title}
               onChange={e => setTitle(e.target.value)}
-              placeholder="Ex: Campania de împădurire ecologică"
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-[2px] text-xs font-anthropic outline-none focus:border-slate-800 transition-all text-slate-900"
+              placeholder="Ex: Campanie de împădurire"
+              className={FIELD_INPUT}
             />
           </div>
-        </div>
 
-        {/* Descriere */}
-        <div className="space-y-1">
-          <label className="block font-title text-[10px] font-bold text-slate-700 tracking-wider uppercase">Descrierea Ideii *</label>
-          <div className="relative group">
-            <AlignLeft className="absolute left-3 top-2.5 text-slate-400 w-3.5 h-3.5" />
+          {/* Descriere */}
+          <div>
+            <label htmlFor={descriptionId} className={FIELD_LABEL}>Descrierea ideii</label>
             <textarea
+              id={descriptionId}
+              name="description"
+              autoComplete="off"
+              maxLength={5000}
               required
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="Descrie pe scurt ideea, scopul propus și modul în care Interact Camena poate sprijini inițiativa..."
+              placeholder="Ce vrei să faci, de ce și cu ce te putem ajuta?"
               rows={4}
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-[2px] text-xs font-anthropic outline-none focus:border-slate-800 transition-all resize-none text-slate-900"
+              className={`${FIELD_INPUT} resize-y`}
             />
           </div>
-        </div>
 
-        {/* PDF Upload */}
-        <div className="space-y-1">
-          <label className="block font-title text-[10px] font-bold text-slate-700 tracking-wider uppercase">Atașament Propunere PDF * (Max 5MB)</label>
-          <div className="relative">
-            <label className="flex flex-col items-center justify-center gap-2 cursor-pointer w-full p-5 border-2 border-dashed border-slate-300 hover:border-slate-400 rounded-[2px] transition-all bg-slate-50 hover:bg-slate-100/50 group">
-              <Upload className="w-6 h-6 text-slate-400 group-hover:text-slate-600 transition-colors" />
-              <span className="text-xs font-anthropic text-slate-600 group-hover:text-slate-900 font-medium transition-colors">
-                {pdfFile ? pdfFile.name : 'Apasă pentru a încărca fișierul propunerii (PDF)'}
+          {/* PDF Upload */}
+          <div>
+            <label htmlFor={fileId} className={FIELD_LABEL}>Propunerea în PDF</label>
+            <label className="flex min-h-[96px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-[4px] border border-dashed border-[color:var(--field-border)] bg-[color:var(--paper)] px-4 py-5 text-center transition-colors hover:border-[color:var(--rotary-blue)] motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[color:var(--rotary-blue)] has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[color:var(--paper-card)]">
+              <Upload className="h-5 w-5 text-[color:var(--ink-soft)]" aria-hidden="true" />
+              <span className="max-w-full break-words text-base font-medium text-[color:var(--ink)]">
+                {pdfFile ? pdfFile.name : 'Alege fișierul PDF'}
               </span>
-              <span className="text-[10px] text-slate-400">Sunt acceptate doar fișiere .pdf</span>
               <input
+                id={fileId}
+                name="pdf"
+                aria-describedby={fileHintId}
                 ref={fileInputRef}
                 type="file"
                 accept="application/pdf"
                 onChange={handleFileChange}
-                className="hidden"
+                className="sr-only"
                 required
               />
             </label>
-            {pdfFile && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPdfFile(null);
-                  if (fileInputRef.current) fileInputRef.current.value = '';
-                }}
-                className="absolute top-2.5 right-2.5 text-[10px] font-title font-bold bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white px-2 py-0.5 rounded-[2px] transition-colors cursor-pointer"
-              >
-                Șterge
-              </button>
-            )}
-            <p className="text-[10px] text-slate-400 mt-1">Dimensiune maximă: 5MB.</p>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <p id={fileHintId} className="text-sm text-[color:var(--ink-soft)]">Doar PDF, maximum 5&nbsp;MB.</p>
+              {pdfFile && (
+                <button
+                  type="button"
+                  aria-label="Șterge fișierul PDF"
+                  onClick={() => {
+                    setPdfFile(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className={`min-h-[40px] shrink-0 cursor-pointer rounded-[4px] border border-[color:var(--field-border)] px-3.5 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper)] motion-reduce:transition-none ${FOCUS_RING}`}
+                >
+                  Șterge
+                </button>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Datele de contact: separate de idee prin spațiu și o linie fină */}
+        <div className="mt-8 grid grid-cols-1 gap-4 border-t border-[color:var(--line)] pt-6 md:grid-cols-2">
+          {/* Nume / Organizatie */}
+          <div>
+            <label htmlFor={nameId} className={FIELD_LABEL}>Nume sau organizație</label>
+            <input
+              id={nameId}
+              name="name"
+              autoComplete="name"
+              maxLength={120}
+              type="text"
+              required
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="Ex: Ion Popescu sau numele școlii"
+              className={FIELD_INPUT}
+            />
+          </div>
+
+          {/* Contact (Email/Tel) */}
+          <div>
+            <label htmlFor={contactId} className={FIELD_LABEL}>Email sau telefon</label>
+            <input
+              id={contactId}
+              name="contact"
+              maxLength={200}
+              spellCheck={false}
+              type="text"
+              required
+              value={contact}
+              onChange={e => setContact(e.target.value)}
+              placeholder="Ex: nume@email.ro sau 07xx…"
+              className={FIELD_INPUT}
+            />
+          </div>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mt-6 flex items-start gap-2 text-sm font-semibold text-[color:var(--bad)]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{error}</span>
+          </div>
+        )}
 
         {/* Submit Button */}
         <button
           type="submit"
           disabled={isSubmitting || !title.trim() || !name.trim() || !description.trim() || !contact.trim() || !pdfFile}
-          className="bg-slate-900 hover:bg-slate-800 text-white w-full py-3 rounded-[2px] shadow-xs font-title text-xs font-bold tracking-wider uppercase flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          className={`mt-6 flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-[4px] bg-[color:var(--rotary-blue)] px-5 text-base font-semibold text-[color:var(--paper)] transition-colors hover:bg-[color:color-mix(in_srgb,var(--rotary-blue)_85%,var(--ink))] motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`}
         >
           {isSubmitting ? (
             <>
-              <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-[2px] animate-spin" />
-              Se trimite...
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              Se trimite…
             </>
           ) : (
-            <>
-              <Send className="w-3.5 h-3.5" />
-              Trimite Propunerea
-            </>
+            'Trimite propunerea'
           )}
         </button>
       </form>

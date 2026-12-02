@@ -197,8 +197,8 @@ export function buildBudgetSheets(input: WorkbookInput): SheetSpec[] {
       '',
       `+${payment.amount} RON`,
       `Cotizație ${payment.month} — ${payment.memberName}`,
-      payment.memberSignature ? 'Da' : 'Nu',
-      payment.treasurerSignature ? 'Da' : 'Nu',
+      'Da',
+      'Da',
     ],
   }));
 

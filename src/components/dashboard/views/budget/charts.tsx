@@ -152,8 +152,8 @@ export const GroupedBarChart: React.FC<{
       <div className="mb-4 flex flex-wrap items-center gap-4">
         {series.map(item => (
           <span key={item.label} className="flex items-center gap-2 text-xs font-semibold">
-            <span className="h-3 w-3 rounded-[2px]" style={{ background: item.color }} />
-            <span className="text-slate-700 dark:text-slate-200">{item.label}</span>
+            <span className="h-3 w-3 rounded-[4px]" style={{ background: item.color }} />
+            <span className="text-[color:var(--ink)]">{item.label}</span>
           </span>
         ))}
       </div>
@@ -161,7 +161,7 @@ export const GroupedBarChart: React.FC<{
       <div className="flex gap-3">
         {/* Y axis */}
         <div
-          className="flex shrink-0 flex-col justify-between py-0 text-right pr-1 select-none font-data"
+          className="flex shrink-0 flex-col justify-between py-0 text-right pr-1 select-none font-[family-name:var(--font-ui)] tabular-nums"
           style={{ height, color: 'var(--adm-ink-faint)' }}
         >
           {gridlines.map(fraction => (
@@ -174,7 +174,7 @@ export const GroupedBarChart: React.FC<{
         <div className="relative min-w-0 flex-1">
           <div className="absolute inset-0 flex flex-col justify-between" style={{ height }}>
             {gridlines.map(fraction => (
-              <span key={fraction} className="border-t border-slate-200/80 dark:border-slate-800/80" />
+              <span key={fraction} className="border-t border-[color:var(--line)]" />
             ))}
           </div>
 
@@ -186,7 +186,7 @@ export const GroupedBarChart: React.FC<{
                   return (
                     <div
                       key={series[index]?.label ?? index}
-                      className="group relative w-full max-w-[48px] min-w-[24px] transition-all duration-300 hover:brightness-110 flex flex-col justify-start items-center overflow-hidden"
+                      className="group relative w-full max-w-[48px] min-w-[24px] transition-all duration-150 hover:brightness-110 flex flex-col justify-start items-center overflow-hidden"
                       style={{
                         height: `${barHeight}%`,
                         background: series[index]?.color,
@@ -195,12 +195,12 @@ export const GroupedBarChart: React.FC<{
                       }}
                     >
                       {barHeight >= 18 && (
-                        <span className="text-[10px] font-bold text-white/95 font-data mt-1 select-none">
+                        <span className="text-[10px] font-bold text-white/95 font-[family-name:var(--font-ui)] tabular-nums mt-1 select-none">
                           {formatRON(value)}
                         </span>
                       )}
                       <span
-                        className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-1 text-[11px] font-bold tabular-nums opacity-0 transition-opacity group-hover:opacity-100 z-20 shadow-md bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-700 rounded-[3px] text-slate-900 dark:text-white"
+                        className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-1 text-[11px] font-bold tabular-nums opacity-0 transition-opacity group-hover:opacity-100 z-20 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[3px] text-[color:var(--ink)]"
                       >
                         {formatRON(value)} RON
                       </span>
@@ -211,14 +211,14 @@ export const GroupedBarChart: React.FC<{
             ))}
           </div>
 
-          <div className="mt-2.5 flex justify-around gap-2 border-t border-slate-300 dark:border-slate-700">
+          <div className="mt-2.5 flex justify-around gap-2 border-t border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
             {groups.map(group => (
               <div key={group.label} className="flex min-w-0 flex-1 flex-col items-center pt-2">
-                <span className="text-xs font-bold font-title text-slate-800 dark:text-slate-200">
+                <span className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
                   {group.label}
                 </span>
                 {group.span && (
-                  <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 font-data">
+                  <span className="text-[10px] font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                     {group.span}
                   </span>
                 )}
@@ -269,20 +269,20 @@ export const MonthlyBarChart: React.FC<{
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2.5">
-            <span className="h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20" />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-title">
+            <span className="h-3 w-3 rounded-full bg-[color:var(--ok)] ring-2 ring-[color:var(--line)]" />
+            <span className="text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
               Venituri Încasate
             </span>
           </div>
           <div className="flex items-center gap-2.5">
-            <span className="h-3 w-3 rounded-full bg-rose-500 ring-2 ring-rose-500/20" />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-200 font-title">
+            <span className="h-3 w-3 rounded-full bg-[color:var(--bad)] ring-2 ring-[color:var(--line)]" />
+            <span className="text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
               Cheltuieli Decontate
             </span>
           </div>
         </div>
-        <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-          Plafon scală: <strong className="text-slate-800 dark:text-slate-200 font-data">{formatRON(scaleMax)} RON</strong>
+        <div className="text-[11px] font-medium text-[color:var(--ink-soft)]">
+          Plafon scală: <strong className="text-[color:var(--ink)] font-[family-name:var(--font-ui)] tabular-nums">{formatRON(scaleMax)} RON</strong>
         </div>
       </div>
 
@@ -290,12 +290,12 @@ export const MonthlyBarChart: React.FC<{
       <div className="flex gap-2 sm:gap-4 overflow-x-auto pb-2 no-scrollbar">
         {/* Y-Axis Column */}
         <div
-          className="flex shrink-0 flex-col justify-between text-right font-data pr-1 select-none"
+          className="flex shrink-0 flex-col justify-between text-right font-[family-name:var(--font-ui)] tabular-nums pr-1 select-none"
           style={{ height }}
         >
           {gridFractions.map(f => (
             <div key={f} className="flex items-center justify-end h-4 -my-2">
-              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 tabular-nums">
+              <span className="text-[11px] font-bold text-[color:var(--ink-soft)] tabular-nums">
                 {formatRON(Math.round(scaleMax * f))}
               </span>
             </div>
@@ -309,7 +309,7 @@ export const MonthlyBarChart: React.FC<{
             {gridFractions.map(f => (
               <div
                 key={f}
-                className="w-full border-t border-slate-200/70 dark:border-slate-800/60"
+                className="w-full border-t border-[color:var(--line)]"
               />
             ))}
           </div>
@@ -333,25 +333,25 @@ export const MonthlyBarChart: React.FC<{
                 >
                   {/* Premium Floating Tooltip on Hover */}
                   <div
-                    className="pointer-events-none absolute bottom-full mb-3 z-30 hidden group-hover:flex flex-col items-center whitespace-nowrap p-3 shadow-2xl bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-700 rounded-lg animate-in fade-in duration-150"
+                    className="pointer-events-none absolute bottom-full mb-3 z-30 hidden group-hover:flex flex-col items-center whitespace-nowrap p-3 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] animate-in fade-in duration-150"
                     style={{ minWidth: 150 }}
                   >
-                    <span className="text-xs font-bold font-title text-slate-900 dark:text-white">
+                    <span className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
                       {m.label}
                     </span>
-                    <div className="w-full mt-2 space-y-1 text-xs font-data">
-                      <div className="flex items-center justify-between gap-3 text-emerald-800 dark:text-emerald-300">
+                    <div className="w-full mt-2 space-y-1 text-xs font-[family-name:var(--font-ui)] tabular-nums">
+                      <div className="flex items-center justify-between gap-3 text-[color:var(--ok)]">
                         <span>Venituri:</span>
                         <strong className="font-bold">+{formatRON(m.income)} RON</strong>
                       </div>
-                      <div className="flex items-center justify-between gap-3 text-rose-800 dark:text-rose-300">
+                      <div className="flex items-center justify-between gap-3 text-[color:var(--bad)]">
                         <span>Cheltuieli:</span>
                         <strong className="font-bold">−{formatRON(m.expense)} RON</strong>
                       </div>
                     </div>
                     <div
-                      className={`text-xs font-black font-data mt-2 pt-1.5 border-t border-slate-200 dark:border-slate-700 w-full flex items-center justify-between gap-2 ${
-                        isPositive ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                      className={`text-xs font-bold font-[family-name:var(--font-ui)] tabular-nums mt-2 pt-1.5 border-t border-[color:var(--line)] w-full flex items-center justify-between gap-2 ${
+                        isPositive ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                       }`}
                     >
                       <span>Balanță lună:</span>
@@ -363,10 +363,10 @@ export const MonthlyBarChart: React.FC<{
                   <div className="h-6 mb-1.5 flex items-center justify-center">
                     {hasActivity && (
                       <span
-                        className={`text-[10px] font-bold font-data px-1.5 py-0.5 rounded transition-all group-hover:scale-105 ${
+                        className={`text-[10px] font-bold font-[family-name:var(--font-ui)] tabular-nums px-1.5 py-0.5 rounded transition-all ${
                           isPositive
-                            ? 'text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/40'
-                            : 'text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200/80 dark:border-rose-800/40'
+                            ? 'text-[color:var(--ok)] bg-[color:var(--paper)] border border-[color:var(--line)]'
+                            : 'text-[color:var(--bad)] bg-[color:var(--paper)] border border-[color:var(--line)]'
                         }`}
                       >
                         {isPositive ? '+' : ''}{formatRON(m.net)}
@@ -374,23 +374,23 @@ export const MonthlyBarChart: React.FC<{
                     )}
                   </div>
 
-                  {/* The Two Bars (Sleek, rounded-top pillars with subtle gradients, without redundant text inside) */}
+                  {/* Cele două bare: venituri și cheltuieli */}
                   <div className="flex items-end justify-center gap-1.5 w-full max-w-[48px]">
                     {/* Income Bar (Emerald) */}
                     <div
-                      className="w-1/2 rounded-t-md transition-all duration-300 relative group-hover:brightness-105 shadow-xs"
+                      className="w-1/2 rounded-t-[4px] transition-colors duration-150 relative group-hover:opacity-90"
                       style={{
                         height: incomeHeightPx > 0 ? Math.max(incomeHeightPx, 6) : 0,
-                        background: 'linear-gradient(180deg, #10b981 0%, #059669 100%)',
+                        background: 'var(--ok)',
                       }}
                     />
 
                     {/* Expense Bar (Rose) */}
                     <div
-                      className="w-1/2 rounded-t-md transition-all duration-300 relative group-hover:brightness-105 shadow-xs"
+                      className="w-1/2 rounded-t-[4px] transition-colors duration-150 relative group-hover:opacity-90"
                       style={{
                         height: expenseHeightPx > 0 ? Math.max(expenseHeightPx, 6) : 0,
-                        background: 'linear-gradient(180deg, #f43f5e 0%, #e11d48 100%)',
+                        background: 'var(--bad)',
                       }}
                     />
                   </div>
@@ -400,13 +400,13 @@ export const MonthlyBarChart: React.FC<{
           </div>
 
           {/* X-Axis Month Baseline */}
-          <div className="mt-3 flex justify-between px-2 border-t border-slate-200 dark:border-slate-800 pt-2.5">
+          <div className="mt-3 flex justify-between px-2 border-t border-[color:var(--line)] pt-2.5">
             {months.map(m => (
               <div key={m.key} className="flex min-w-0 flex-1 flex-col items-center">
-                <span className="text-xs font-bold font-title text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
                   {m.shortLabel}
                 </span>
-                <span className="text-[10px] font-medium font-data text-slate-400 dark:text-slate-500">
+                <span className="text-[10px] font-medium font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)]">
                   '{m.key.slice(2, 4)}
                 </span>
               </div>

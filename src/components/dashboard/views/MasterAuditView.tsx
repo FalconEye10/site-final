@@ -191,47 +191,43 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
   // If not authorized as Trezorier / Stefan Stan
   if (!isMasterAuthorized) {
     return (
-      <div className="p-8 text-center bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] shadow-xs space-y-3 font-anthropic">
-        <div className="w-12 h-12 rounded-[2px] bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 mx-auto flex items-center justify-center">
-          <Lock size={24} />
-        </div>
-        <h2 className="text-xl font-bold font-title text-slate-900 dark:text-white">Acces Restricționat la Registrul de Audit</h2>
-        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 max-w-md mx-auto">
-          Jurnalul Master de Audit este un registru legal și securizat disponibil exclusiv membrilor autorizați din conducerea clubului.
+      <div className="p-8 text-center bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] shadow-xs space-y-3 font-[family-name:var(--font-ui)]">
+        <Lock size={24} className="text-[color:var(--bad)] mx-auto" />
+        <h2 className="text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Acces restricționat</h2>
+        <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] max-w-md mx-auto">
+          Jurnalul de audit este vizibil doar membrilor autorizați din conducerea clubului.
         </p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 font-anthropic">
+    <div className="space-y-6 font-[family-name:var(--font-ui)]">
       {/* 1. Header Banner */}
-      <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-4">
-          <div className="p-3 bg-amber-500/15 border border-amber-500/30 rounded-[2px] text-amber-800 dark:text-amber-300 shrink-0">
-            <ShieldAlert size={26} />
-          </div>
+          <ShieldAlert size={26} className="text-[color:var(--warn)] shrink-0" />
           <div>
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-black font-title text-slate-900 dark:text-white">
-                Jurnal Master de Audit & Guvernanță
+              <h1 className="text-xl sm:text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
+                Jurnal de audit
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 text-xs font-bold font-data uppercase tracking-wider">
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)] text-xs font-bold font-[family-name:var(--font-ui)] tabular-nums">
                 <ShieldCheck size={12} /> Criptat & Ne-ștergibil
               </span>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-1">
               Registru de audit append-only pentru toate evenimentele administrative (cotizații, membri, învoiri, proiecte).
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-2.5 self-start md:self-center shrink-0 font-title">
+        <div className="flex items-center gap-2.5 self-start md:self-center shrink-0 font-[family-name:var(--font-ui)]">
           <button
             onClick={loadLogs}
             disabled={loading}
-            className="px-3.5 py-2 rounded-[2px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors border border-slate-300 dark:border-slate-700 disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--ink)] text-xs font-bold flex items-center gap-1.5 transition-colors border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] disabled:opacity-50 cursor-pointer"
             title="Reîmprospătează datele de audit"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -240,7 +236,7 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
           <button
             onClick={handleExportXLSX}
             disabled={filteredLogs.length === 0}
-            className="px-3.5 py-2 rounded-[2px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-[4px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <FileSpreadsheet size={14} />
             <span>Export Excel</span>
@@ -249,61 +245,61 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
       </div>
 
       {/* 2. Top Summary Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 font-anthropic">
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 shadow-xs">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Total Evenimente</div>
-          <div className="text-2xl font-black font-data text-slate-900 dark:text-white mt-1">{stats.total}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Înregistrate în sistem</div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 font-[family-name:var(--font-ui)]">
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 shadow-xs">
+          <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Total Evenimente</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--ink)] mt-1">{stats.total}</div>
+          <div className="text-xs text-[color:var(--ink-soft)] mt-0.5">Înregistrate în sistem</div>
         </div>
 
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 shadow-xs">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Cotizații Încasate</div>
-          <div className="text-2xl font-black font-data text-emerald-700 dark:text-emerald-400 mt-1">{stats.paymentCount}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Chitanțe electronice</div>
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 shadow-xs">
+          <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Cotizații Încasate</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--ok)] mt-1">{stats.paymentCount}</div>
+          <div className="text-xs text-[color:var(--ink-soft)] mt-0.5">Chitanțe electronice</div>
         </div>
 
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 shadow-xs">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Gestiune Membri</div>
-          <div className="text-2xl font-black font-data text-indigo-700 dark:text-indigo-400 mt-1">{stats.memberCount}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Adăugări / Ștergeri / Parole</div>
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 shadow-xs">
+          <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Gestiune Membri</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--rotary-blue)] mt-1">{stats.memberCount}</div>
+          <div className="text-xs text-[color:var(--ink-soft)] mt-0.5">Adăugări / Ștergeri / Parole</div>
         </div>
 
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 shadow-xs">
-          <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Învoiri & Prezențe</div>
-          <div className="text-2xl font-black font-data text-blue-700 dark:text-blue-400 mt-1">{stats.absenceCount}</div>
-          <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cereri procesate</div>
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 shadow-xs">
+          <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Învoiri & Prezențe</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--rotary-blue)] mt-1">{stats.absenceCount}</div>
+          <div className="text-xs text-[color:var(--ink-soft)] mt-0.5">Cereri procesate</div>
         </div>
       </div>
 
       {/* 3. Filters & Search Bar */}
-      <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 sm:p-5 shadow-xs space-y-3.5 font-anthropic">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-3.5 font-anthropic">
+      <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 sm:p-5 shadow-xs space-y-3.5 font-[family-name:var(--font-ui)]">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-3.5 font-[family-name:var(--font-ui)]">
           <div className="relative w-full md:w-96">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" />
             <input
               type="text"
               placeholder="Caută după admin, membru, motiv sau ID..."
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-amber-500 focus:bg-white dark:focus:bg-slate-950 transition-colors"
+              className="w-full pl-9 pr-3.5 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus:bg-[color:var(--paper-card)] transition-colors"
             />
             {search && (
               <button
                 onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] hover:text-[color:var(--ink-soft)] cursor-pointer"
               >
                 <X size={15} />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap font-title">
+          <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap font-[family-name:var(--font-ui)]">
             <select
               value={selectedAdmin}
               onChange={e => setSelectedAdmin(e.target.value)}
-              className="px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+              className="px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
             >
-              <option value="ALL">👤 Toți Administratorii ({uniqueAdmins.length})</option>
+              <option value="ALL">Toți administratorii ({uniqueAdmins.length})</option>
               {uniqueAdmins.map(admin => (
                 <option key={admin} value={admin}>
                   {admin}
@@ -314,27 +310,27 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
             <select
               value={selectedTimeRange}
               onChange={e => setSelectedTimeRange(e.target.value as any)}
-              className="px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-amber-500 cursor-pointer"
+              className="px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
             >
-              <option value="ALL">📅 Toate perioadele</option>
+              <option value="ALL">Toate perioadele</option>
               <option value="TODAY">Astăzi (ultimele 24h)</option>
               <option value="WEEK">Ultimele 7 zile</option>
               <option value="MONTH">Ultima lună</option>
             </select>
 
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-[2px] border border-slate-300 dark:border-slate-700">
+            <div className="flex items-center bg-[color:var(--paper)] p-0.5 rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
               <button
                 onClick={() => setViewMode('table')}
-                className={`px-3.5 py-1.5 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                  viewMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`px-3.5 py-1.5 rounded-[4px] text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                  viewMode === 'table' ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs' : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
               >
                 Tabel
               </button>
               <button
                 onClick={() => setViewMode('timeline')}
-                className={`px-3.5 py-1.5 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                  viewMode === 'timeline' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                className={`px-3.5 py-1.5 rounded-[4px] text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                  viewMode === 'timeline' ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs' : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
               >
                 Cronologie
@@ -344,7 +340,7 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
         </div>
 
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 border-t border-slate-200 dark:border-slate-800 font-title">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1.5 border-t border-[color:var(--line)] font-[family-name:var(--font-ui)]">
           {[
             { id: 'ALL', label: 'Toate Acțiunile', count: stats.total },
             { id: 'PAYMENT', label: 'Cotizații & Plăți', count: stats.paymentCount },
@@ -357,15 +353,15 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
             <button
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id as any)}
-              className={`px-3 py-1.5 rounded-[2px] text-xs sm:text-sm font-bold uppercase tracking-wider whitespace-nowrap transition-all border flex items-center gap-2 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[4px] text-xs sm:text-sm font-bold whitespace-nowrap transition-colors border flex items-center gap-2 cursor-pointer ${
                 selectedCategory === cat.id
-                  ? 'bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border-slate-900 dark:border-amber-500 shadow-xs'
-                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] border-[color:var(--ink)] shadow-xs'
+                  : 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] hover:bg-[color:var(--paper)]'
               }`}
             >
               <span>{cat.label}</span>
-              <span className={`text-xs px-1.5 py-0.5 rounded-[2px] font-data ${
-                selectedCategory === cat.id ? 'bg-slate-700 dark:bg-amber-600 text-white dark:text-slate-950' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+              <span className={`text-xs px-1.5 py-0.5 rounded-[4px] font-[family-name:var(--font-ui)] tabular-nums ${
+                selectedCategory === cat.id ? 'bg-[color:var(--ink-soft)] text-[color:var(--paper-card)]' : 'bg-[color:var(--line)] text-[color:var(--ink)]'
               }`}>
                 {cat.count}
               </span>
@@ -376,19 +372,19 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
 
       {/* 4. Table or Timeline Display */}
       {loading ? (
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-12 text-center text-slate-700 dark:text-slate-300 font-medium flex flex-col items-center gap-2 shadow-xs text-xs sm:text-sm font-anthropic">
-          <RefreshCw size={24} className="animate-spin text-amber-600 dark:text-amber-400" />
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] p-12 text-center text-[color:var(--ink)] font-medium flex flex-col items-center gap-2 shadow-xs text-xs sm:text-sm font-[family-name:var(--font-ui)]">
+          <RefreshCw size={24} className="animate-spin text-[color:var(--warn)]" />
           <span>Se sincronizează datele de audit master...</span>
         </div>
       ) : filteredLogs.length === 0 ? (
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-12 text-center text-slate-500 dark:text-slate-400 font-medium shadow-xs text-xs sm:text-sm font-anthropic">
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] p-12 text-center text-[color:var(--ink-soft)] font-medium shadow-xs text-xs sm:text-sm font-[family-name:var(--font-ui)]">
           Nicio înregistrare găsită.
         </div>
       ) : viewMode === 'table' ? (
-        <div className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] shadow-xs overflow-hidden font-anthropic">
+        <div className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] shadow-xs overflow-hidden font-[family-name:var(--font-ui)]">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-anthropic">
-              <thead className="bg-slate-100 dark:bg-slate-900/90 text-slate-800 dark:text-slate-200 font-bold uppercase tracking-wider border-b border-slate-300 dark:border-slate-800 font-title text-xs">
+            <table className="w-full text-left text-xs sm:text-sm text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
+              <thead className="bg-[color:var(--paper)] text-[color:var(--ink)] font-bold border-b border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] font-[family-name:var(--font-ui)] text-xs">
                 <tr>
                   <th className="py-3 px-3.5">Dată & Oră</th>
                   <th className="py-3 px-3.5">Admin / Autor</th>
@@ -398,72 +394,72 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
                   <th className="py-3 px-3.5 text-right">Detalii</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800 bg-white dark:bg-[#161B22] font-anthropic">
+              <tbody className="divide-y divide-[color:var(--line)] bg-[color:var(--paper-card)] font-[family-name:var(--font-ui)]">
                 {filteredLogs.map(log => {
                   const act = (log.action || '').toUpperCase();
                   return (
-                    <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
-                      <td className="py-3 px-3.5 font-data text-xs text-slate-600 dark:text-slate-400">{new Date(log.createdAt).toLocaleString('ro-RO')}</td>
-                      <td className="py-3 px-3.5 font-bold text-slate-900 dark:text-white font-title">
+                    <tr key={log.id} className="hover:bg-[color:var(--paper)] transition-colors">
+                      <td className="py-3 px-3.5 font-[family-name:var(--font-ui)] tabular-nums text-xs text-[color:var(--ink-soft)]">{new Date(log.createdAt).toLocaleString('ro-RO')}</td>
+                      <td className="py-3 px-3.5 font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
                         <div className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-[2px] bg-amber-500 shrink-0" />
-                          <span className="text-slate-900 dark:text-white font-bold">{log.adminName || 'Admin'}</span>
+                          <span className="w-2 h-2 rounded-[4px] bg-[color:var(--warn)] shrink-0" />
+                          <span className="text-[color:var(--ink)] font-bold">{log.adminName || 'Admin'}</span>
                           {log.adminUsername && (
-                            <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-data">(@{log.adminUsername})</span>
+                            <span className="text-xs font-normal text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">(@{log.adminUsername})</span>
                           )}
                         </div>
                       </td>
-                      <td className="py-3 px-3.5 font-bold text-slate-900 dark:text-white">{log.targetMemberName || '—'}</td>
-                      <td className="py-3 px-3.5 whitespace-nowrap font-title">
+                      <td className="py-3 px-3.5 font-bold text-[color:var(--ink)]">{log.targetMemberName || '—'}</td>
+                      <td className="py-3 px-3.5 whitespace-nowrap font-[family-name:var(--font-ui)]">
                         {act === 'MEMBER_DELETE' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-rose-100 dark:bg-rose-950/50 text-rose-900 dark:text-rose-300 border border-rose-300 dark:border-rose-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--bad)] border border-[color:var(--line)] shadow-xs">
                             <UserX size={13} /> ȘTERGERE MEMBRU
                           </span>
                         ) : act === 'MEMBER_CREATE' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-sky-100 dark:bg-sky-950/50 text-sky-900 dark:text-sky-300 border border-sky-300 dark:border-sky-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <UserPlus size={13} /> MEMBRU NOU
                           </span>
                         ) : act === 'PASSWORD_CHANGE' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-purple-100 dark:bg-purple-950/50 text-purple-900 dark:text-purple-300 border border-purple-300 dark:border-purple-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <Key size={13} /> PAROLĂ SCHIMBATĂ
                           </span>
                         ) : act.includes('PROFILE') || act.includes('ROLE') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-indigo-100 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <UserCheck size={13} /> EDITARE PROFIL
                           </span>
                         ) : act === 'REVERTED' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-xs font-data">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)] shadow-xs font-[family-name:var(--font-ui)] tabular-nums">
                             <RotateCcw size={13} /> REVERT
                           </span>
                         ) : act.includes('PAYMENT') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 shadow-xs font-data">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)] shadow-xs font-[family-name:var(--font-ui)] tabular-nums">
                             <Activity size={13} /> COTIZAȚIE ({log.points} RON)
                           </span>
                         ) : act.startsWith('ABSENCE') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-blue-100 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border border-blue-300 dark:border-blue-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <Calendar size={13} /> ÎNVOIRE
                           </span>
                         ) : act.startsWith('PROJECT') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)] shadow-xs">
                             <Lightbulb size={13} /> PROIECT NOU
                           </span>
                         ) : act.startsWith('SUGGESTION') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-violet-100 dark:bg-violet-950/50 text-violet-900 dark:text-violet-300 border border-violet-300 dark:border-violet-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <MessageSquare size={13} /> SUGESTIE
                           </span>
                         ) : act.startsWith('KUDOS') ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-pink-100 dark:bg-pink-950/50 text-pink-900 dark:text-pink-300 border border-pink-300 dark:border-pink-800 shadow-xs">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] shadow-xs">
                             <Heart size={13} /> KUDOS
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] font-bold text-xs uppercase tracking-wider bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 shadow-xs font-data">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] font-bold text-xs bg-[color:var(--paper)] text-[color:var(--ink)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] shadow-xs font-[family-name:var(--font-ui)] tabular-nums">
                             <Activity size={13} /> {act}
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-900 dark:text-slate-100">{log.reason || '—'}</td>
+                      <td className="py-3.5 px-4 text-[color:var(--ink)]">{log.reason || '—'}</td>
                       <td className="py-3 px-3.5 text-right">
-                        <button onClick={() => setInspectedLog(log)} className="p-2 bg-slate-100 dark:bg-slate-800 rounded-[2px] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"><Eye size={15} /></button>
+                        <button onClick={() => setInspectedLog(log)} className="p-2 bg-[color:var(--paper)] rounded-[4px] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] cursor-pointer"><Eye size={15} /></button>
                       </td>
                     </tr>
                   );
@@ -473,21 +469,21 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
           </div>
         </div>
       ) : (
-        <div className="space-y-3 font-anthropic">
+        <div className="space-y-3 font-[family-name:var(--font-ui)]">
           {filteredLogs.map(log => {
             const act = (log.action || '').toUpperCase();
             return (
-              <div key={log.id} className="bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] p-4 shadow-xs flex items-center justify-between">
+              <div key={log.id} className="bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] p-4 shadow-xs flex items-center justify-between">
                 <div className="flex items-center gap-3.5">
-                  <div className={`p-2.5 rounded-[2px] ${
-                    act === 'MEMBER_DELETE' ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800' :
-                    act === 'MEMBER_CREATE' ? 'bg-sky-100 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-300 dark:border-sky-800' :
-                    act === 'PASSWORD_CHANGE' ? 'bg-purple-100 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800' :
-                    act === 'REVERTED' ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800' :
-                    act.startsWith('PROJECT') ? 'bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800' :
-                    act.startsWith('SUGGESTION') ? 'bg-violet-100 dark:bg-violet-950/50 text-violet-800 dark:text-violet-300 border border-violet-300 dark:border-violet-800' :
-                    act.startsWith('KUDOS') ? 'bg-pink-100 dark:bg-pink-950/50 text-pink-800 dark:text-pink-300 border border-pink-300 dark:border-pink-800' :
-                    'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
+                  <div className={`p-2.5 rounded-[4px] ${
+                    act === 'MEMBER_DELETE' ? 'bg-[color:var(--paper)] text-[color:var(--bad)] border border-[color:var(--line)]' :
+                    act === 'MEMBER_CREATE' ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)]' :
+                    act === 'PASSWORD_CHANGE' ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)]' :
+                    act === 'REVERTED' ? 'bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)]' :
+                    act.startsWith('PROJECT') ? 'bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)]' :
+                    act.startsWith('SUGGESTION') ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)]' :
+                    act.startsWith('KUDOS') ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)]' :
+                    'bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)]'
                   }`}>
                     {act === 'MEMBER_DELETE' && <UserX size={18} />}
                     {act === 'MEMBER_CREATE' && <UserPlus size={18} />}
@@ -499,18 +495,18 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
                     {!['MEMBER_DELETE', 'MEMBER_CREATE', 'PASSWORD_CHANGE', 'REVERTED'].includes(act) && !act.startsWith('PROJECT') && !act.startsWith('SUGGESTION') && !act.startsWith('KUDOS') && <Activity size={18} />}
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-slate-900 dark:text-white font-title flex items-center gap-1.5 flex-wrap">
+                    <div className="text-sm font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)] flex items-center gap-1.5 flex-wrap">
                       <span>{log.adminName || 'Admin'}</span>
                       {log.adminUsername && (
-                        <span className="text-xs font-normal text-slate-500 dark:text-slate-400 font-data">(@{log.adminUsername})</span>
+                        <span className="text-xs font-normal text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">(@{log.adminUsername})</span>
                       )}
-                      <span className="text-slate-400 font-normal">•</span> 
-                      <span className="text-xs font-data text-slate-500 dark:text-slate-400">{new Date(log.createdAt).toLocaleString('ro-RO')}</span>
+                      <span className="text-[color:var(--ink-soft)] font-normal">•</span> 
+                      <span className="text-xs font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)]">{new Date(log.createdAt).toLocaleString('ro-RO')}</span>
                     </div>
-                    <div className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-0.5">{log.reason}</div>
+                    <div className="text-xs sm:text-sm text-[color:var(--ink)] mt-0.5">{log.reason}</div>
                   </div>
                 </div>
-                <button onClick={() => setInspectedLog(log)} className="px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-[2px] text-xs font-bold hover:bg-slate-200 cursor-pointer">Inspectează</button>
+                <button onClick={() => setInspectedLog(log)} className="px-3 py-1 bg-[color:var(--paper)] rounded-[4px] text-xs font-bold hover:bg-[color:var(--line)] cursor-pointer">Inspectează</button>
               </div>
             );
           })}
@@ -520,7 +516,7 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
       {/* 5. Inspection Modal */}
       <AnimatePresence>
         {inspectedLog && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-sm font-anthropic">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 bg-[#101D34]/70 font-[family-name:var(--font-ui)]">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -533,72 +529,72 @@ export function MasterAuditView({ currentUserObj }: MasterAuditViewProps) {
               initial={{ opacity: 0, scale: 0.96, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 16 }}
-              className="relative w-full max-w-lg h-[88vh] max-h-[640px] flex flex-col bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] shadow-2xl overflow-hidden z-[201] text-slate-900 dark:text-slate-100 font-anthropic"
+              className="relative w-full max-w-lg h-[88vh] max-h-[640px] flex flex-col bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] overflow-hidden z-[201] text-[color:var(--ink)] font-[family-name:var(--font-ui)]"
               onClick={e => e.stopPropagation()}
             >
-              <div className="p-4 sm:p-5 bg-slate-900 dark:bg-slate-950 text-white flex items-center justify-between border-b border-slate-800 font-title shrink-0">
+              <div className="p-4 sm:p-5 bg-[color:var(--paper)] text-[color:var(--ink)] flex items-center justify-between border-b border-[color:var(--line)] font-[family-name:var(--font-ui)] shrink-0">
                 <div className="flex items-center gap-2.5">
-                  <ShieldAlert size={20} className="text-amber-400" />
-                  <h3 className="font-bold text-base text-white">
-                    Detalii Înregistrare Audit Master
+                  <ShieldAlert size={20} className="text-[color:var(--warn)]" />
+                  <h3 className="font-semibold text-base text-[color:var(--ink)] font-[family-name:var(--font-display)]">
+                    Detalii înregistrare audit
                   </h3>
                 </div>
                 <button
                   onClick={() => setInspectedLog(null)}
-                  className="p-1.5 rounded-[2px] bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                  className="p-2.5 rounded-[4px] border border-[color:var(--line)] bg-[color:var(--paper-card)] hover:bg-[color:var(--line)] text-[color:var(--ink)] cursor-pointer"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               <div 
-                className="p-5 sm:p-6 space-y-4 text-xs sm:text-sm font-anthropic flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
+                className="p-5 sm:p-6 space-y-4 text-xs sm:text-sm font-[family-name:var(--font-ui)] flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
-                <div className="grid grid-cols-2 gap-3 bg-slate-50 dark:bg-slate-900 p-3.5 rounded-[2px] border border-slate-200 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-3 bg-[color:var(--paper)] p-3.5 rounded-[4px] border border-[color:var(--line)]">
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">ID Înregistrare</div>
-                    <div className="font-data font-bold text-slate-900 dark:text-white break-all text-xs sm:text-sm mt-0.5">{inspectedLog.id}</div>
+                    <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">ID Înregistrare</div>
+                    <div className="font-[family-name:var(--font-ui)] tabular-nums font-bold text-[color:var(--ink)] break-all text-xs sm:text-sm mt-0.5">{inspectedLog.id}</div>
                   </div>
                   <div>
-                    <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Dată & Oră Exactă</div>
-                    <div className="font-data font-bold text-slate-900 dark:text-white text-xs sm:text-sm mt-0.5">
+                    <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Dată & Oră Exactă</div>
+                    <div className="font-[family-name:var(--font-ui)] tabular-nums font-bold text-[color:var(--ink)] text-xs sm:text-sm mt-0.5">
                       {new Date(inspectedLog.createdAt).toLocaleString('ro-RO')}
                     </div>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Administrator Responsabil</div>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 flex items-center justify-between font-title">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{inspectedLog.adminName || 'Admin'}</span>
+                  <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Administrator Responsabil</div>
+                  <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] flex items-center justify-between font-[family-name:var(--font-ui)]">
+                    <span className="font-bold text-[color:var(--ink)] text-xs sm:text-sm">{inspectedLog.adminName || 'Admin'}</span>
                     {inspectedLog.adminUsername && (
-                      <span className="font-data text-slate-600 dark:text-slate-400 text-xs">@{inspectedLog.adminUsername}</span>
+                      <span className="font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)] text-xs">@{inspectedLog.adminUsername}</span>
                     )}
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Membru Vizat</div>
-                  <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 flex items-center justify-between font-title">
-                    <span className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm">{inspectedLog.targetMemberName || '—'}</span>
+                  <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Membru Vizat</div>
+                  <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] flex items-center justify-between font-[family-name:var(--font-ui)]">
+                    <span className="font-bold text-[color:var(--ink)] text-xs sm:text-sm">{inspectedLog.targetMemberName || '—'}</span>
                     {inspectedLog.targetMemberId && (
-                      <span className="font-data text-slate-600 dark:text-slate-400 text-xs">ID: {inspectedLog.targetMemberId}</span>
+                      <span className="font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)] text-xs">ID: {inspectedLog.targetMemberId}</span>
                     )}
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">Motiv & Justificare Completă</div>
-                  <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/30 rounded-[2px] border border-amber-200 dark:border-amber-800/60 text-slate-900 dark:text-slate-100 font-medium leading-relaxed font-anthropic text-xs sm:text-sm">
+                  <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Motiv & Justificare Completă</div>
+                  <div className="p-3.5 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] text-[color:var(--ink)] font-medium leading-relaxed font-[family-name:var(--font-ui)] text-xs sm:text-sm">
                     {inspectedLog.reason}
                   </div>
                 </div>
 
-                <div className="pt-2 font-title">
+                <div className="pt-2 font-[family-name:var(--font-ui)]">
                   <button
                     onClick={() => setInspectedLog(null)}
-                    className="w-full py-3 rounded-[2px] bg-slate-900 dark:bg-amber-500 hover:bg-slate-800 dark:hover:bg-amber-400 text-white dark:text-slate-950 font-bold text-xs sm:text-sm uppercase tracking-wider transition-colors cursor-pointer"
+                    className="w-full py-3 rounded-[4px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
                   >
                     Închide Fereastra
                   </button>

@@ -29,7 +29,7 @@ const MEMBER_USER = {
   totalPaid: 100,
 };
 
-const APP_VERSION = '9.7.0';
+const APP_VERSION = '9.12.0';
 
 /**
  * Helper to inject member authentication session into localStorage before initial page navigation.
@@ -54,12 +54,7 @@ function attachErrorWatcher(page: Page) {
   const errors: string[] = [];
 
   page.on('pageerror', (err) => {
-    const msg = err.message || '';
-    // Filter out external Spline 3D binary parser warning from landing page CDN script
-    if (msg.includes('Data read, but end of buffer not reached')) {
-      return;
-    }
-    errors.push(`[PageError] ${msg}`);
+    errors.push(`[PageError] ${err.message || String(err)}`);
   });
 
   page.on('console', (msg) => {
@@ -313,7 +308,7 @@ test.describe('Platform Full E2E Audit Suite', () => {
       expect(errors).toHaveLength(0);
     });
 
-    test('Trezorerie / Buget: Navigare prin toate cele 6 sub-tab-uri & validare fără NaN/undefined', async ({ page }) => {
+    test('Trezorerie / Buget: Navigare prin toate cele 3 sub-tab-uri & validare fără NaN/undefined', async ({ page }) => {
       const errors = attachErrorWatcher(page);
       await page.setViewportSize({ width: 1280, height: 720 });
       await injectSession(page, ADMIN_USER, 'advanced');
@@ -324,13 +319,10 @@ test.describe('Platform Full E2E Audit Suite', () => {
       // 1. Navigare la Buget
       await page.locator('#adm-sidebar-nav button.adm-nav-item:has-text("Buget")').click();
 
-      // 2. Cele 6 sub-tab-uri oficiale
+      // 2. Cele 3 tab-uri oficiale (v9.10+)
       const budgetTabs = [
-        'Dashboard & KPI',
-        'Buget General',
-        'Buget pe Proiecte',
-        'Registru Tranzacții',
-        'Urmărire Cotizații',
+        'Buget & Proiecte',
+        'Registru Plăți & Bonuri',
         'Audit Log',
       ];
 

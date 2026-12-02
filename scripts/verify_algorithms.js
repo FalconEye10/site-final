@@ -36,7 +36,7 @@ function isSystemAccount(m) {
 }
 
 async function runVerification() {
-  console.log('=== TEST VERIFICARE ALGORITMI & DATE INTERACT CAMENA (v9.0.0) ===\n');
+  console.log('=== TEST VERIFICARE ALGORITMI & DATE INTERACT CAMENA (v9.11.0) ===\n');
 
   const { data: members, error } = await supabase.from('members').select('*');
   if (error || !members) {
@@ -51,7 +51,7 @@ async function runVerification() {
   let totalVolunteerHours = 0;
   let totalProjects = 0;
   activeMembers.forEach(m => {
-    totalVolunteerHours += Number(m.stats?.hours || 0);
+    totalVolunteerHours += Number(m.hours || m.stats?.hours || 0);
     totalProjects += Number(m.stats?.projects || 0);
   });
   console.log(`   Total ore voluntariat înregistrate: ${totalVolunteerHours}h`);

@@ -1,7 +1,7 @@
 # 🏛️ INTERACT CAMENA — MASTER SYSTEM ARCHITECTURE & DEVELOPER MANUAL
-> **Versiune Sistem:** `v9.6.1` | **Data:** Septembrie 2026  
+> **Versiune Sistem:** `v10.0.0` | **Data:** Septembrie 2026  
 > **Destinație:** Documentație Tehnică de Nivel Enterprise pentru Dezvoltatori & Agenți AI (SSOT - Single Source of Truth)  
-> **Mediu Tehnologic:** React 19, TypeScript, Vite 6, Supabase (PostgreSQL 15), TailwindCSS, Framer Motion, jsPDF
+> **Mediu Tehnologic:** React 18, TypeScript, Vite 6, Supabase (PostgreSQL 15), TailwindCSS, Framer Motion, jsPDF
 
 ---
 
@@ -14,7 +14,7 @@
 6. [Matricea de Roluri, Permisiuni & Drepturi de Acces (RBAC)](#6-matricea-de-roluri-permisiuni--drepturi-de-acces-rbac)
 7. [Algoritmi Nucleu & Logici de Business (Finanțe, Gamificare, Prezențe)](#7-algoritmi-nucleu--logici-de-business-finanțe-gamificare-prezențe)
 8. [Arborescența Fișierelor, Componentelor & Serviciilor](#8-arborescența-fișierelor-componentelor--serviciilor)
-9. [Ghid Operațional: Mentenanță, Rulare Locală & Deploy Vercel](#9-ghid-operațional-mentenanță-rulare-locală--deploy-vercel)
+9. [Ghid Operațional: Mentenanță, Rulare Locală & Deploy Cloudflare](#9-ghid-operațional-mentenanță-rulare-locală--deploy-vercel)
 10. [Registrul Oficial de Credențiale (Cele 73 de Conturi Configurate)](#10-registrul-oficial-de-credențiale-cele-73-de-conturi-configurate)
 11. [Sistemul de Control al Versiunilor (Version Control & Jurnal de Actualizări)](#11-sistemul-de-control-al-versiunilor-version-control--jurnal-de-actualizări)
 
@@ -697,3 +697,31 @@ Versiunea curentă a aplicației este sincronizată în:
 * **Emblema 3D Roata de Aur:** Rotație mecanică centrată la ax.
 * **Tipografie Nativă 4 Niveluri:** Playfair Display, Google Sans, Inter, Satoshi.
 * **Audit Complet Sistem:** 47/47 conturi autentificate inițial și validare completă Supabase CRUD.
+
+---
+
+## 12. SECURITATE (v10.0.0) — MODEL DE IDENTITATE, RLS ȘI SECRETE
+
+### 12.1. Model de identitate
+* `public.authenticate_member` verifică parola (bcrypt), aplică limitarea încercărilor (5 eșecuri / 15 min / identificator) și returnează un **JWT HS256** (`role=authenticated`, claim `member_id`, valabil 12 h), semnat cu secretul din `private.app_secrets` (`jwt_secret`).
+* Clientul (`src/supabase.ts`) trimite JWT-ul la fiecare cerere (`accessToken`); fără token, cererile rulează ca `anon` și RLS le refuză.
+* Rolurile NU se citesc din JWT, ci din tabela `members` (`private.is_board()`, `is_finance()`, `is_superadmin()`), deci retrogradarea are efect imediat.
+
+### 12.2. Migrări (`project-source/migrations/`)
+| Fișier | Rol |
+| :--- | :--- |
+| `01_identity_jwt.sql` | Helperi + login v2 + JWT. Sigur de rulat înaintea clientului nou. |
+| `02_enforce_rls.sql` | Politici RLS + trigger-e pe coloane. Rulează DOAR după publicarea clientului nou. |
+| `03_rollback_open_policies.sql` | Rollback de urgență (redeschide accesul — temporar). |
+
+Ordine: setează `jwt_secret` → 01 → publică clientul → 02 → teste de fum (listate la finalul fișierului 02).
+Scrierile financiare (`payments`, `budget_*`) sunt permise tuturor membrilor Board, ca în UI; pentru a le restrânge la trezorier înlocuiești `is_board()` cu `is_finance()` în politicile respective și blochezi și UI-ul.
+
+### 12.3. Secrete (nu se pun în cod)
+Variabile de mediu Cloudflare Worker: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_JWT_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`.
+Endpoint-ul `/api/send-push` cere `Authorization: Bearer <JWT membru>`; notificările către toți membrii sunt permise doar Board-ului.
+
+### 12.4. Reguli pentru dezvoltatori
+* Orice HTML construit din date introduse de utilizatori trebuie escapat; URL-urile externe trec prin `src/utils/safeUrl.ts`.
+* Parolele au minim 8 caractere; parolele temporare se generează cu `crypto.getRandomValues`.
+* `.mcp.json` este configurat `read_only`; nu-l extinde cu `account`/`branching` pe proiectul de producție.

@@ -129,7 +129,7 @@ export const GeneralBudgetTab: React.FC<Props> = ({ lines, transactions, onSave,
               rows.map(row => (
                 <tr
                   key={row.id}
-                  className="adm-table-row cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                  className="adm-table-row cursor-pointer hover:bg-[color:var(--paper)] transition-colors"
                   onClick={() => openEdit(row)}
                 >
                   <Td className="font-semibold">{row.category}</Td>
@@ -163,7 +163,7 @@ export const GeneralBudgetTab: React.FC<Props> = ({ lines, transactions, onSave,
                   <Td align="right">
                     <button
                       type="button"
-                      className="adm-icon-btn hover:text-rose-500"
+                      className="adm-icon-btn hover:text-[color:var(--bad)]"
                       aria-label={`Șterge linia ${row.category}`}
                       onClick={event => {
                         event.stopPropagation();

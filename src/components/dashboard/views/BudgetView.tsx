@@ -81,7 +81,11 @@ function normalize(value: unknown): string {
 
 function isBoardMember(user: any, isAdmin?: boolean): boolean {
   if (isAdmin) return true;
-  return BOARD_ROLES.has(normalize(user?.role)) || BOARD_ROLES.has(normalize(user?.boardRole));
+  return (
+    BOARD_ROLES.has(normalize(user?.role)) ||
+    BOARD_ROLES.has(normalize(user?.boardPosition)) ||
+    BOARD_ROLES.has(normalize(user?.boardRole))
+  );
 }
 
 interface BudgetViewProps {
@@ -111,7 +115,11 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
   const kpis = useMemo(() => computeKpis(data.transactions, data.duesPayments), [data.transactions, data.duesPayments]);
 
   const activeMembers = useMemo(
-    () => members.filter(member => normalize(member?.status) !== 'inactiv' && member?.id != null),
+    () =>
+      members.filter(member => {
+        const s = normalize(member?.status);
+        return s !== 'inactiv' && s !== 'pasiv' && s !== 'passive' && member?.id != null;
+      }),
     [members]
   );
 
@@ -132,7 +140,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
         data.saveDues({
           id: String(member.id),
           memberName: member.name ?? 'Membru',
-          boardRole: BOARD_ROLES.has(normalize(member.role)) ? member.role : '',
+          boardRole: member.boardPosition || (BOARD_ROLES.has(normalize(member.role)) ? member.role : ''),
           months: Array(12).fill(0),
         } as DuesRecord)
       )
@@ -265,7 +273,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
       toast.success(
         `${normalized.type === 'venit' ? 'Venitul' : 'Plata'} (${formatRON(
           normalized.amount
-        )} RON) a fost înregistrată cu succes!`
+        )} RON) a fost înregistrată.`
       );
       setQuickDraft(null);
       setQuickTxType(null);
@@ -280,40 +288,40 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
   const isNetPositive = netMandateResult >= 0;
 
   return (
-    <div className="flex flex-col gap-5 p-0 sm:p-2 md:p-6 font-anthropic">
+    <div className="flex flex-col gap-5 p-0 sm:p-2 md:p-6 font-[family-name:var(--font-ui)]">
       {/* ========================================================================= */}
       {/* TOP ACTION HEADER: COMMAND CENTER FINANCIAR (PERMANENT VIZIBIL)           */}
       {/* ========================================================================= */}
-      <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Real-time Financial Status Pill */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6 divide-y sm:divide-y-0 sm:divide-x divide-[color:var(--line)]">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-title block">
+            <span className="text-[11px] font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] block">
               Sold Disponibil Total
             </span>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span
-                className={`text-2xl sm:text-3xl font-black font-data leading-none ${
-                  kpis.currentBalance >= 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                className={`text-2xl sm:text-3xl font-semibold font-[family-name:var(--font-display)] tabular-nums leading-none ${
+                  kpis.currentBalance >= 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                 }`}
               >
                 {formatRON(kpis.currentBalance)}
               </span>
-              <span className="text-xs font-bold text-slate-500">RON</span>
+              <span className="text-xs font-bold text-[color:var(--ink-soft)]">RON</span>
             </div>
-            <span className="text-[10px] text-slate-500 font-medium block mt-0.5">
+            <span className="text-[10px] text-[color:var(--ink-soft)] font-medium block mt-0.5">
               În mapă curent (cu tot cu cotizații): {formatRON(kpis.initialBalance)} RON
             </span>
           </div>
 
           <div className="pt-2 sm:pt-0 sm:pl-6">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-title block">
+            <span className="text-[11px] font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] block">
               Rezultat Net Mandat
             </span>
             <div className="flex items-baseline gap-1.5 mt-0.5">
               <span
-                className={`text-lg sm:text-xl font-bold font-data ${
-                  isNetPositive ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                className={`text-lg sm:text-xl font-bold font-[family-name:var(--font-ui)] tabular-nums ${
+                  isNetPositive ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                 }`}
               >
                 {isNetPositive ? '+' : ''}
@@ -322,24 +330,24 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
             </div>
           </div>
 
-          <div className="pt-2 sm:pt-0 sm:pl-6 text-xs text-slate-500 font-data flex flex-wrap gap-x-4 gap-y-0.5 xl:block xl:space-y-0.5">
+          <div className="pt-2 sm:pt-0 sm:pl-6 text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums flex flex-wrap gap-x-4 gap-y-0.5 xl:block xl:space-y-0.5">
             <div>
               Încasat:{' '}
-              <strong className="text-emerald-800 dark:text-emerald-300">+{formatRON(kpis.settledIncome)} RON</strong>
+              <strong className="text-[color:var(--ok)]">+{formatRON(kpis.settledIncome)} RON</strong>
             </div>
             <div>
               Plătit:{' '}
-              <strong className="text-rose-800 dark:text-rose-300">−{formatRON(kpis.settledExpense)} RON</strong>
+              <strong className="text-[color:var(--bad)]">−{formatRON(kpis.settledExpense)} RON</strong>
             </div>
           </div>
         </div>
 
         {/* 2 Global Quick Action Buttons + Utilities */}
-        <div className="flex flex-wrap items-center gap-2.5 font-title">
+        <div className="flex flex-wrap items-center gap-2.5 font-[family-name:var(--font-ui)]">
           <button
             type="button"
             onClick={() => openGlobalQuickTx('venit')}
-            className="px-3.5 py-2.5 rounded-[2px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+            className="px-3.5 py-2.5 rounded-[4px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
           >
             <Plus className="h-4 w-4" />
             <span>+ Înregistrează Venit</span>
@@ -348,27 +356,27 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
           <button
             type="button"
             onClick={() => openGlobalQuickTx('cheltuiala')}
-            className="px-3.5 py-2.5 rounded-[2px] bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+            className="px-3.5 py-2.5 rounded-[4px] bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
           >
             <Plus className="h-4 w-4" />
             <span>− Înregistrează Plată / Bon</span>
           </button>
 
-          <div className="h-6 w-px bg-slate-300 dark:bg-slate-700 hidden sm:block mx-1" />
+          <div className="h-6 w-px bg-[color:var(--line)] hidden sm:block mx-1" />
 
           <button
             type="button"
-            className="adm-btn-ghost text-xs font-bold uppercase tracking-wider py-2 px-3"
+            className="adm-btn-ghost text-xs font-bold py-2 px-3"
             onClick={handleExport}
             title="Descarcă întreg registrul în format Excel"
           >
-            <FileSpreadsheet className="h-4 w-4 text-emerald-800 dark:text-emerald-300" />
+            <FileSpreadsheet className="h-4 w-4 text-[color:var(--ok)]" />
             <span className="hidden sm:inline">Export Excel</span>
           </button>
 
           <button
             type="button"
-            className="adm-btn-ghost text-xs font-bold uppercase tracking-wider py-2 px-3 text-slate-500"
+            className="adm-btn-ghost text-xs font-bold py-2 px-3 text-[color:var(--ink-soft)]"
             onClick={() => setArchiveOpen(true)}
             title="Arhivează mandatul curent și pregătește registrele pentru noul an"
           >
@@ -395,7 +403,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
       {/* ========================================================================= */}
       {/* 3 TAB-URI CLARE: BUGET & PROIECTE · REGISTRU · AUDIT LOG                  */}
       {/* ========================================================================= */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 font-title overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1.5 p-1 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)] overflow-x-auto no-scrollbar">
         {TABS.map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -406,10 +414,10 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap ${
+              className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-4 py-2 rounded-[4px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                 isActive
-                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper)]'
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -484,7 +492,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
             <>
               <button
                 type="button"
-                className="adm-btn-ghost text-xs font-bold uppercase tracking-wider"
+                className="adm-btn-ghost text-xs font-bold"
                 onClick={() => {
                   setQuickDraft(null);
                   setQuickTxType(null);
@@ -494,7 +502,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
               </button>
               <button
                 type="button"
-                className="adm-btn-primary text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className="adm-btn-primary text-xs font-bold flex items-center gap-1.5"
                 onClick={submitGlobalQuickTx}
                 disabled={savingQuick || uploadingReceipt}
               >
@@ -504,7 +512,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
             </>
           }
         >
-          <div className="space-y-4 font-anthropic">
+          <div className="space-y-4 font-[family-name:var(--font-ui)]">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Field label="Data Tranzacției" required error={quickErrors.date}>
                 <TextInput
@@ -579,18 +587,18 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
             </div>
 
             {/* Bon Upload Box */}
-            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-bold text-[color:var(--ink)]">
                   Bon Fiscal / Factură / Chitanță
                 </span>
                 {quickDraft.type === 'cheltuiala' && (
-                  <span className="text-[11px] text-rose-500 font-semibold">* Recomandat pentru decont</span>
+                  <span className="text-[11px] text-[color:var(--bad)] font-semibold">* Recomandat pentru decont</span>
                 )}
               </div>
 
-              <label className="flex items-center justify-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                <Upload className="h-4 w-4 text-sky-500" />
+              <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[color:var(--paper-card)] border border-dashed border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-bold text-[color:var(--ink-soft)] cursor-pointer hover:bg-[color:var(--paper)] transition-colors">
+                <Upload className="h-4 w-4 text-[color:var(--rotary-blue)]" />
                 <span>
                   {uploadingReceipt
                     ? 'Se optimizează bonul…'
@@ -608,20 +616,20 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
               </label>
 
               {quickDraft.receiptImage && (
-                <div className="relative inline-flex items-center gap-3 p-2 bg-white dark:bg-slate-800 rounded-[2px] border border-slate-200 dark:border-slate-700">
+                <div className="relative inline-flex items-center gap-3 p-2 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
                   <img
                     src={quickDraft.receiptImage}
                     alt="Preview Bon"
-                    className="h-16 w-auto max-w-[120px] object-cover rounded-[2px] border border-slate-200 dark:border-slate-700"
+                    className="h-16 w-auto max-w-[120px] object-cover rounded-[4px] border border-[color:var(--line)]"
                   />
                   <div className="text-xs">
-                    <span className="font-bold text-emerald-800 dark:text-emerald-300 block">Bon atașat</span>
-                    <span className="text-[11px] text-slate-500">Optimizat canvas JPEG</span>
+                    <span className="font-bold text-[color:var(--ok)] block">Bon atașat</span>
+                    <span className="text-[11px] text-[color:var(--ink-soft)]">Optimizat canvas JPEG</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setQuickDraft({ ...quickDraft, receiptImage: '' })}
-                    className="p-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full ml-auto cursor-pointer"
+                    className="p-1 bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] rounded-full ml-auto cursor-pointer"
                     title="Elimină bonul"
                   >
                     <X className="h-3 w-3" />
@@ -656,7 +664,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
           <>
             <button
               type="button"
-              className="adm-btn-ghost text-xs font-bold uppercase tracking-wider"
+              className="adm-btn-ghost text-xs font-bold"
               onClick={() => {
                 setArchiveOpen(false);
                 setArchiveConfirm('');
@@ -666,7 +674,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
             </button>
             <button
               type="button"
-              className="adm-btn-danger text-xs font-bold uppercase tracking-wider"
+              className="adm-btn-danger text-xs font-bold"
               onClick={handleArchive}
               disabled={archiving || archiveConfirm.trim().toUpperCase() !== 'ARHIVEAZĂ'}
             >
@@ -675,7 +683,7 @@ export const BudgetView: React.FC<BudgetViewProps> = ({ isAdmin = false, current
           </>
         }
       >
-        <div className="flex flex-col gap-4 font-anthropic">
+        <div className="flex flex-col gap-4 font-[family-name:var(--font-ui)]">
           <p className="text-sm font-medium leading-relaxed" style={{ color: 'var(--adm-ink-dim)' }}>
             Toate datele mandatului curent ({data.transactions.length} tranzacții, {data.projects.length}{' '}
             proiecte, {data.dues.length} fișe de cotizații) vor fi salvate într-o arhivă permanentă, apoi

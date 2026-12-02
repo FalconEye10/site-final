@@ -1,17 +1,16 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useId, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Home, Users, Users2, CheckCircle, Calendar as CalendarIcon,
   Lightbulb, Globe, CreditCard, PieChart, FileText,
   User, LogOut, Search,
   AlertCircle, Download,
-  Wallet, RotateCcw, MessageSquare, Megaphone, Trophy,
-  Upload, Eye, EyeOff, Star, Clock, MapPin, Send,
+  Wallet, RotateCcw, MessageSquare, Megaphone,
+  Upload, Eye, EyeOff, Clock, MapPin, Send,
   Menu, X, ChevronsLeft, ChevronsRight, ChevronDown, Settings, Sun, Moon,
   Heart, MessageSquarePlus, Compass
 } from 'lucide-react';
 
-import { AuroraBackground } from '../ui/AuroraBackground';
 import { CommandPalette, type CommandNavItem } from './CommandPalette';
 import { calculateDebt, calculateQualification, generateMemberLedger } from '../../utils/finance';
 import { fetchMembers, updateMemberFields, revertLatestTreasuryPayment, fetchAllTreasuryPayments, isSystemAccount, subscribeToTable } from '../../utils/supabaseService';
@@ -30,6 +29,8 @@ import { AdminFinanceHub } from './hubs/AdminFinanceHub';
 import { AdminCommunityHub } from './hubs/AdminCommunityHub';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table';
 import { ShieldAlert, Zap, Sparkles } from 'lucide-react';
+import { LazySignature } from '../ui/LazySignature';
+import { fallbackAvatar } from '../../utils/avatar';
 
 // Lazy-loaded Views & Modals for optimum performance and minimal bundle footprint
 const MembersView = lazy(() => import('./views/MembersView').then(m => ({ default: m.MembersView })));
@@ -51,14 +52,14 @@ const UpdateLogModal = lazy(() => import('./UpdateLogModal').then(m => ({ defaul
 function ViewLoadingSkeleton() {
   return (
     <div className="space-y-4 animate-pulse p-2 sm:p-4">
-      <div className="h-9 bg-slate-200/70 dark:bg-slate-800/70 rounded-[2px] w-48 mb-6" />
+      <div className="h-9 bg-[var(--line)] rounded-[4px] w-48 mb-6" />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="h-24 bg-slate-200/60 dark:bg-slate-800/60 rounded-[2px]" />
-        <div className="h-24 bg-slate-200/60 dark:bg-slate-800/60 rounded-[2px]" />
-        <div className="h-24 bg-slate-200/60 dark:bg-slate-800/60 rounded-[2px]" />
-        <div className="h-24 bg-slate-200/60 dark:bg-slate-800/60 rounded-[2px]" />
+        <div className="h-24 bg-[var(--line)] rounded-[6px]" />
+        <div className="h-24 bg-[var(--line)] rounded-[6px]" />
+        <div className="h-24 bg-[var(--line)] rounded-[6px]" />
+        <div className="h-24 bg-[var(--line)] rounded-[6px]" />
       </div>
-      <div className="h-64 bg-slate-200/50 dark:bg-slate-800/50 rounded-[2px]" />
+      <div className="h-64 bg-[var(--line)] rounded-[6px]" />
     </div>
   );
 }
@@ -75,8 +76,8 @@ const easeOut: [number, number, number, number] = [0.23, 1, 0.32, 1];
 const Card = ({ children, className = '', onClick }: { children: React.ReactNode, className?: string, onClick?: () => void }) => (
   <div
     onClick={onClick}
-    className={`civic-card bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 p-5 rounded-[2px] transition-colors ${
-      onClick ? 'cursor-pointer hover:border-slate-300 dark:hover:border-slate-700 focus-ring' : ''
+    className={`civic-card bg-[var(--paper-card)] text-[color:var(--ink)] border border-[var(--line)] p-5 rounded-[6px] transition-colors duration-150 ${
+      onClick ? 'cursor-pointer hover:border-[color:var(--rotary-blue)] focus-ring' : ''
     } ${className}`}
     tabIndex={onClick ? 0 : undefined}
     onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } } : undefined}
@@ -122,33 +123,33 @@ function ClockWidget({ events }: { events: any[] }) {
 
   if (ongoingEvent) {
     return (
-      <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800/80 rounded-[2px] transition-colors shrink-0">
+      <div className="hidden sm:flex items-center gap-2.5 px-3 py-1.5 bg-[var(--paper-card)] text-[color:var(--ink)] border border-[var(--line)] rounded-[4px] transition-colors shrink-0">
         <div className="flex flex-col text-left">
-          <span className="text-[10px] font-title font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400 flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-[1px] bg-rose-600" />
-            Activ
+          <span className="text-xs font-semibold text-[color:var(--bad)] flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--bad)]" aria-hidden="true" />
+            În desfășurare
           </span>
-          <span className="text-xs font-semibold truncate max-w-[120px] md:max-w-[160px] font-anthropic" title={ongoingEvent.title}>
+          <span className="text-xs font-semibold truncate max-w-[120px] md:max-w-[160px] font-[family-name:var(--font-ui)]" title={ongoingEvent.title}>
             {ongoingEvent.title}
           </span>
         </div>
-        <div className="w-px h-6 bg-rose-200 dark:bg-rose-800" />
-        <div className="flex flex-col text-right shrink-0 font-data">
+        <div className="w-px h-6 bg-[var(--line)]" />
+        <div className="flex flex-col text-right shrink-0 tabular-nums">
           <span className="text-xs md:text-sm font-bold tracking-tight">{formatTime(time)}</span>
-          <span className="text-[10px] font-title uppercase text-rose-600 dark:text-rose-400">{formatDay(time)}</span>
+          <span className="text-xs text-[color:var(--ink-soft)]">{formatDay(time)}</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="hidden lg:flex items-center gap-3 px-3 py-1.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2px] transition-colors shrink-0">
+    <div className="hidden 2xl:flex items-center gap-3 px-3 py-1.5 bg-[var(--paper-card)] border border-[var(--line)] rounded-[4px] transition-colors shrink-0">
       <div className="flex flex-col text-left">
-        <span className="text-[10px] font-title font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{formatDay(time)}</span>
-        <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 font-anthropic">{formatDate(time)}</span>
+        <span className="text-xs text-[color:var(--ink-soft)]">{formatDay(time)}</span>
+        <span className="text-xs font-semibold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">{formatDate(time)}</span>
       </div>
-      <div className="w-px h-6 bg-slate-200 dark:bg-slate-800" />
-      <div className="text-xs md:text-sm font-bold font-data text-slate-900 dark:text-slate-100 shrink-0">
+      <div className="w-px h-6 bg-[var(--line)]" />
+      <div className="text-xs md:text-sm font-bold tabular-nums text-[color:var(--ink)] shrink-0">
         {formatTime(time)}
       </div>
     </div>
@@ -330,14 +331,17 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
     return currentUserObj ? calculateDebt(currentUserObj.joinDate, currentUserObj.totalPaid || 0) : 0;
   }, [currentUserObj]);
 
-  const personalHours = isBoardMember(currentUserObj) ? 0 : (currentUserObj?.stats?.hours || 0);
-  const personalProjects = currentUserObj?.stats?.projects || 0;
+  const personalHours = isBoardMember(currentUserObj)
+    ? 0
+    : Number(currentUserObj?.hours || currentUserObj?.stats?.hours || 0);
+  const personalProjects = Number(currentUserObj?.stats?.projects || 0);
 
   const topVolunteers = useMemo(() => {
+    const getMemberHours = (m: any) => Number(m.hours || m.stats?.hours || 0);
     return members
       .filter(m => !isBoardMember(m) && !isSystemAccount(m))
       .sort((a, b) => {
-        const diff = (b.stats?.hours || 0) - (a.stats?.hours || 0);
+        const diff = getMemberHours(b) - getMemberHours(a);
         if (diff !== 0) return diff;
         const projDiff = (b.stats?.projects || 0) - (a.stats?.projects || 0);
         if (projDiff !== 0) return projDiff;
@@ -354,10 +358,10 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
   const totalCombinedHours = useMemo(() => {
     return members
       .filter(m => !isBoardMember(m) && !isSystemAccount(m))
-      .reduce((sum, m) => sum + (m.stats?.hours || 0), 0);
+      .reduce((sum, m) => sum + Number(m.hours || m.stats?.hours || 0), 0);
   }, [members]);
 
-  const totalCombinedProjects = events.filter(e => e.type === 'social').length;
+  const totalCombinedProjects = events.filter(e => e.type === 'project').length;
   const targetMonthlyHours = 500;
   const targetPercentage = Math.min(100, Math.round((totalCombinedHours / targetMonthlyHours) * 100));
 
@@ -386,107 +390,102 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
   // Calculate dynamic stats for logged-in member
   const statsObj = currentUserObj?.stats || { presences: 0, excusedAbsences: 0, unexcusedAbsences: 0 };
   const personalQualObj = calculateQualification(
-    statsObj.presences || 0,
-    statsObj.excusedAbsences || 0,
-    statsObj.unexcusedAbsences || 0,
+    currentUserObj?.presences ?? statsObj.presences ?? 0,
+    currentUserObj?.excusedAbsences ?? statsObj.excusedAbsences ?? 0,
+    currentUserObj?.unexcusedAbsences ?? statsObj.unexcusedAbsences ?? 0,
     currentUserObj?.status,
     currentUserObj?.role
   );
 
   return (
-    <div className="space-y-6 animate-fade-in pb-12 font-anthropic">
-      {/* 0. Executive Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-2 border-b border-slate-200 dark:border-slate-800">
+    <div className="space-y-6 animate-fade-in pb-12 font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
+      {/* 0. Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-3 border-b border-[var(--line)]">
         <div>
-          <p className="text-xs font-title uppercase tracking-widest text-slate-600 dark:text-slate-300 mb-1">
-            {(() => { const h = new Date().getHours(); return h < 12 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara'; })()} • Portal Guvernanță
+          <p className="text-sm text-[color:var(--ink-soft)] mb-1">
+            {(() => { const h = new Date().getHours(); return h < 12 ? 'Bună dimineața' : h < 18 ? 'Bună ziua' : 'Bună seara'; })()}
           </p>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-anthropicSerif font-bold text-slate-900 dark:text-slate-100 leading-tight">
-            {isAdmin ? 'Panou Administrativ' : (currentUserObj?.name || currentUserObj?.nickname || 'Voluntar')}
-            <span className="text-blue-600 dark:text-blue-400 font-light mx-2">/</span>
-            <span className="text-slate-600 dark:text-slate-300 font-normal text-xl sm:text-2xl">Interact Camena</span>
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)] leading-tight">
+            {isAdmin ? 'Panou administrativ' : (currentUserObj?.name || currentUserObj?.nickname || 'Voluntar')}
+            <span className="text-[color:var(--ink-soft)] font-normal mx-2" aria-hidden="true">/</span>
+            <span className="text-[color:var(--ink-soft)] font-normal text-xl sm:text-2xl">Interact Camena</span>
           </h1>
         </div>
-        <div className="flex items-center gap-2 text-xs font-title font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-[2px] border border-slate-200 dark:border-slate-700 shrink-0">
-          <span className="w-2 h-2 rounded-[1px] bg-emerald-500" />
+        <div className="text-sm text-[color:var(--ink-soft)] shrink-0 first-letter:uppercase">
           {formatRomaniaDate(new Date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         </div>
       </div>
 
-      {/* 1. Primary Metrics Grid (High Legibility & Strict Contrast) */}
+      {/* 1. Primary metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
         {isAdmin ? (
           <>
             <Card
-              className="cursor-pointer hover:border-blue-500 dark:hover:border-blue-500 group"
+              className="group"
               onClick={() => onNavigateToSection('membri')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">
-                    Registru Membri
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Membri
                   </span>
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-bold font-data text-slate-900 dark:text-slate-100">
+                  <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
                     {membersCount}
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-[2px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-blue-800/60">
+                <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[color:var(--ink-soft)]" aria-hidden="true">
                   <Users size={20} />
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>Voluntari activi înregistrați</span>
-                <span className="text-blue-600 dark:text-blue-400 font-title font-bold group-hover:translate-x-0.5 transition-transform">Deschide →</span>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>În registrul clubului</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">Deschide →</span>
               </div>
             </Card>
 
             <Card
-              className="cursor-pointer hover:border-emerald-500 dark:hover:border-emerald-500 group"
+              className="group"
               onClick={() => onNavigateToSection('istoric')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">
-                    Fonduri Încasate
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Cotizații încasate
                   </span>
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-bold font-data text-emerald-700 dark:text-emerald-400">
-                    {totalCollected} <span className="text-base font-medium">Lei</span>
+                  <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {totalCollected} <span className="text-base font-[family-name:var(--font-ui)] font-medium text-[color:var(--ink-soft)]">lei</span>
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-200/60 dark:border-emerald-800/60">
+                <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[color:var(--ink-soft)]" aria-hidden="true">
                   <Wallet size={20} />
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>Cotizații procesate trezorerie</span>
-                <span className="text-emerald-700 dark:text-emerald-400 font-title font-bold group-hover:translate-x-0.5 transition-transform">Registru →</span>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>Total plătit de membri</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">Registru →</span>
               </div>
             </Card>
 
             <Card
-              className={`cursor-pointer group ${totalGlobalDebt === 0 ? 'hover:border-emerald-500 dark:hover:border-emerald-500' : 'hover:border-rose-500 dark:hover:border-rose-500'}`}
+              className="group"
               onClick={() => onNavigateToSection('istoric')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">
-                    Restanțe de Încasat
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Restanțe
                   </span>
-                  <div className={`text-2xl sm:text-3xl lg:text-4xl font-bold font-data ${totalGlobalDebt === 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
-                    {totalGlobalDebt === 0 ? '0' : totalGlobalDebt} <span className="text-base font-medium">Lei</span>
+                  <div className={`text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums ${totalGlobalDebt === 0 ? 'text-[color:var(--ink)]' : 'text-[color:var(--bad)]'}`}>
+                    {totalGlobalDebt === 0 ? '0' : totalGlobalDebt} <span className="text-base font-[family-name:var(--font-ui)] font-medium text-[color:var(--ink-soft)]">lei</span>
                   </div>
                 </div>
-                <div className={`w-10 h-10 rounded-[2px] flex items-center justify-center shrink-0 border ${
-                  totalGlobalDebt === 0 
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-800/60' 
-                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200/60 dark:border-rose-800/60'
-                }`}>
+                <div className={`w-10 h-10 flex items-center justify-center shrink-0 ${totalGlobalDebt === 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`} aria-hidden="true">
                   {totalGlobalDebt === 0 ? <CheckCircle size={20} /> : <AlertCircle size={20} />}
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>{totalGlobalDebt === 0 ? 'Toate cotizațiile sunt la zi' : 'Obligații restante club'}</span>
-                <span className={`font-title font-bold group-hover:translate-x-0.5 transition-transform ${totalGlobalDebt === 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>{totalGlobalDebt === 0 ? 'Toate cotizațiile sunt la zi' : 'Cotizații neachitate'}</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">
                   {totalGlobalDebt === 0 ? 'Verifică →' : 'Detalii →'}
                 </span>
               </div>
@@ -495,81 +494,77 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
         ) : (
           <>
             <Card
-              className={`cursor-pointer group ${personalDebt === 0 ? 'hover:border-emerald-500 dark:hover:border-emerald-500' : 'hover:border-rose-500 dark:hover:border-rose-500'}`}
+              className="group"
               onClick={() => onNavigateToSection('profil')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">
-                    Situație Cotizație
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Cotizație
                   </span>
-                  <div className="text-xl sm:text-2xl lg:text-3xl font-bold font-data">
+                  <div className="text-2xl sm:text-3xl font-[family-name:var(--font-display)] font-semibold tabular-nums">
                     {personalDebt === 0 ? (
-                      <span className="text-emerald-700 dark:text-emerald-400 font-bold flex items-center gap-1.5">
-                        0 Lei <span className="text-xs px-2 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-title uppercase">La zi</span>
+                      <span className="text-[color:var(--ink)] flex items-baseline gap-2">
+                        0 lei <span className="text-sm font-[family-name:var(--font-ui)] font-semibold text-[color:var(--ok)]">la zi</span>
                       </span>
                     ) : (
-                      <span className="text-rose-700 dark:text-rose-400 font-bold">{personalDebt} Lei <span className="text-xs font-normal">restanță</span></span>
+                      <span className="text-[color:var(--bad)]">{personalDebt} lei <span className="text-sm font-[family-name:var(--font-ui)] font-normal">restanță</span></span>
                     )}
                   </div>
                 </div>
-                <div className={`w-10 h-10 rounded-[2px] flex items-center justify-center shrink-0 border ${
-                  personalDebt === 0 
-                    ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-200/60 dark:border-emerald-800/60' 
-                    : 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-200/60 dark:border-rose-800/60'
-                }`}>
+                <div className={`w-10 h-10 flex items-center justify-center shrink-0 ${personalDebt === 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`} aria-hidden="true">
                   {personalDebt === 0 ? <CheckCircle size={20} /> : <CreditCard size={20} />}
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>{personalDebt === 0 ? 'Fără restanțe financiare' : 'Restanță cotizație'}</span>
-                <span className={`font-title font-bold group-hover:translate-x-0.5 transition-transform ${personalDebt === 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>Fișă →</span>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>{personalDebt === 0 ? 'Fără restanțe' : 'Restanță la cotizație'}</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">Fișă →</span>
               </div>
             </Card>
 
             <Card
-              className="cursor-pointer hover:border-amber-500 dark:hover:border-amber-500 group"
+              className="group"
               onClick={() => onNavigateToSection('prezenta')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 block mb-1.5">
-                    Ore Voluntariat
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Ore de voluntariat
                   </span>
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-bold font-data text-slate-900 dark:text-slate-100">
-                    {personalHours} <span className="text-base font-normal text-slate-600 dark:text-slate-400">ore</span>
+                  <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {personalHours} <span className="text-base font-[family-name:var(--font-ui)] font-normal text-[color:var(--ink-soft)]">ore</span>
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-[2px] bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-800/60">
+                <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[color:var(--ink-soft)]" aria-hidden="true">
                   <Clock size={20} />
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>Timp investit în acțiuni</span>
-                <span className="text-amber-700 dark:text-amber-400 font-title font-bold group-hover:translate-x-0.5 transition-transform">Prezențe →</span>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>Trecute în fișa ta</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">Prezențe →</span>
               </div>
             </Card>
 
             <Card
-              className="cursor-pointer hover:border-blue-500 dark:hover:border-blue-500 group"
+              className="group"
               onClick={() => onNavigateToSection('proiecte')}
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1.5">
-                    Proiecte & Comitete
+                  <span className="text-sm font-medium text-[color:var(--ink-soft)] block mb-1.5">
+                    Proiecte
                   </span>
-                  <div className="text-2xl sm:text-3xl lg:text-4xl font-bold font-data text-slate-900 dark:text-slate-100">
+                  <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
                     {personalProjects}
                   </div>
                 </div>
-                <div className="w-10 h-10 rounded-[2px] bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-blue-800/60">
+                <div className="w-10 h-10 flex items-center justify-center shrink-0 text-[color:var(--ink-soft)]" aria-hidden="true">
                   <Lightbulb size={20} />
                 </div>
               </div>
-              <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2">
-                <span>Propuneri active înregistrate</span>
-                <span className="text-blue-600 dark:text-blue-400 font-title font-bold group-hover:translate-x-0.5 transition-transform">Inițiative →</span>
+              <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 flex items-center justify-between border-t border-[var(--line)] pt-2">
+                <span>Trecute în fișa ta</span>
+                <span className="text-[color:var(--rotary-blue)] font-semibold group-hover:underline">Inițiative →</span>
               </div>
             </Card>
           </>
@@ -577,55 +572,54 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
       </div>
 
 
-      {/* 2. Official News Dispatch (Clean Civic Panel) */}
+      {/* 2. Latest news */}
       {latestNews && (
         <div
           onClick={() => onNavigateToSection('stiri')}
-          className="bg-slate-900 text-white p-5 md:p-6 rounded-[2px] border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 cursor-pointer hover:border-slate-700 transition-colors focus-ring"
+          className="bg-[var(--paper-card)] text-[color:var(--ink)] p-5 md:p-6 rounded-[6px] border border-[var(--line)] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 cursor-pointer hover:border-[color:var(--rotary-blue)] transition-colors duration-150 focus-ring"
           tabIndex={0}
           role="button"
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onNavigateToSection('stiri'); } }}
         >
           <div className="flex items-start gap-4">
-            <div className="w-11 h-11 rounded-[2px] bg-white/10 text-white flex items-center justify-center shrink-0 border border-white/15">
+            <div className="w-11 h-11 flex items-center justify-center shrink-0 text-[color:var(--ink-soft)]" aria-hidden="true">
               <Megaphone size={22} />
             </div>
             <div>
-              <div className="inline-block text-xs font-title font-bold uppercase tracking-wider px-2.5 py-1 rounded-[2px] bg-white/10 text-slate-200 border border-white/15 mb-1.5">
-                Comunicat Oficial
+              <div className="text-sm text-[color:var(--ink-soft)] mb-1">
+                Ultimul comunicat
               </div>
-              <h3 className="text-xl sm:text-2xl font-anthropicSerif font-bold text-white leading-snug">
+              <h3 className="text-xl sm:text-2xl font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)] leading-snug">
                 {latestNews.title}
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 line-clamp-1 font-anthropic mt-1 max-w-3xl">
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] line-clamp-1 mt-1 max-w-3xl">
                 {latestNews.content}
               </p>
             </div>
           </div>
-          <div className="text-xs sm:text-sm font-title font-bold uppercase tracking-wider text-blue-300 shrink-0 self-end md:self-center">
-            Citește Documentul &rarr;
+          <div className="text-sm font-semibold text-[color:var(--rotary-blue)] shrink-0 self-end md:self-center">
+            Citește &rarr;
           </div>
         </div>
       )}
 
-      {/* 3. Core Action Matrix (2-Column Architectural Layout) */}
+      {/* 3. Main grid */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-        {/* Left Column: Live Poll or Active Projects */}
+        {/* Left column: poll or projects */}
         {activePoll ? (
           <Card className="md:col-span-7 lg:col-span-8 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <Globe size={20} className={activePoll.closed ? 'text-amber-600' : 'text-blue-600 dark:text-blue-400'} />
-                  {activePoll.closed ? 'Rezultate Finale Sondaj' : 'Sondaj în Desfășurare'}
+              <div className="flex justify-between items-baseline gap-3 pb-3 border-b border-[var(--line)] mb-4">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  {activePoll.closed ? 'Rezultatele sondajului' : 'Sondaj deschis'}
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  {activePoll.closed ? 'Încheiat' : 'Activ'} • {totalVotes} {totalVotes === 1 ? 'vot' : 'voturi'}
+                <span className="text-xs sm:text-sm text-[color:var(--ink-soft)] tabular-nums shrink-0">
+                  {activePoll.closed ? 'Încheiat' : 'Activ'} · {totalVotes} {totalVotes === 1 ? 'vot' : 'voturi'}
                 </span>
               </div>
 
               <div className="space-y-4">
-                <h4 className="text-base sm:text-lg font-anthropicSerif font-bold text-slate-900 dark:text-slate-100 leading-snug">
+                <h4 className="text-base sm:text-lg font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)] leading-snug">
                   {activePoll.question}
                 </h4>
 
@@ -639,21 +633,21 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
                       return (
                         <div
                           key={idx}
-                          className={`w-full p-3.5 sm:p-4 rounded-[2px] border transition-all relative overflow-hidden flex items-center justify-between ${
+                          className={`w-full p-3.5 sm:p-4 rounded-[4px] border relative overflow-hidden flex items-center justify-between bg-[var(--paper-card)] ${
                             isSelected
-                              ? 'border-amber-500/80 bg-amber-50/50 dark:bg-amber-950/20'
-                              : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/30'
+                              ? 'border-[color:var(--ink)]'
+                              : 'border-[var(--line)]'
                           }`}
                         >
                           <div
-                            className="absolute left-0 top-0 bottom-0 bg-amber-500/10 transition-all duration-500 ease-out z-0"
+                            className="absolute left-0 top-0 bottom-0 bg-[var(--line)] transition-[width] duration-200 ease-out z-0"
                             style={{ width: `${percentage}%` }}
                           />
-                          <span className="text-xs sm:text-sm font-semibold z-10 relative flex items-center gap-2 font-anthropic text-slate-900 dark:text-slate-100">
-                            {isSelected && <span className="text-amber-600 font-bold">✓</span>}
+                          <span className="text-xs sm:text-sm font-semibold z-10 relative flex items-center gap-2 text-[color:var(--ink)]">
+                            {isSelected && <span className="font-bold" aria-label="votul tău">✓</span>}
                             {option}
                           </span>
-                          <span className="text-xs sm:text-sm font-bold font-data z-10 relative text-slate-600 dark:text-slate-400">
+                          <span className="text-xs sm:text-sm font-semibold tabular-nums z-10 relative text-[color:var(--ink-soft)]">
                             {optionVotes} ({percentage}%)
                           </span>
                         </div>
@@ -664,21 +658,21 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
                       <button
                         key={idx}
                         onClick={() => handleVote(idx)}
-                        className={`w-full text-left p-3.5 sm:p-4 rounded-[2px] border transition-all relative overflow-hidden flex items-center justify-between cursor-pointer focus-ring ${
+                        className={`w-full text-left p-3.5 sm:p-4 rounded-[4px] border transition-colors duration-150 relative overflow-hidden flex items-center justify-between cursor-pointer focus-ring bg-[var(--paper-card)] ${
                           isSelected
-                            ? 'border-blue-600 bg-blue-50/50 dark:bg-blue-950/20'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/30 hover:border-slate-300 dark:hover:border-slate-700'
+                            ? 'border-[color:var(--rotary-blue)]'
+                            : 'border-[var(--line)] hover:border-[color:var(--ink-soft)]'
                         }`}
                       >
                         <div
-                          className="absolute left-0 top-0 bottom-0 bg-blue-600/10 transition-all duration-500 ease-out z-0"
+                          className="absolute left-0 top-0 bottom-0 bg-[var(--line)] transition-[width] duration-200 ease-out z-0"
                           style={{ width: `${percentage}%` }}
                         />
-                        <span className="text-xs sm:text-sm font-semibold z-10 relative flex items-center gap-2 font-anthropic text-slate-900 dark:text-slate-100">
-                          {isSelected && <span className="text-blue-600 dark:text-blue-400 font-bold">✓</span>}
+                        <span className="text-xs sm:text-sm font-semibold z-10 relative flex items-center gap-2 text-[color:var(--ink)]">
+                          {isSelected && <span className="text-[color:var(--rotary-blue)] font-bold" aria-label="votul tău">✓</span>}
                           {option}
                         </span>
-                        <span className="text-xs sm:text-sm font-bold font-data z-10 relative text-slate-600 dark:text-slate-400">
+                        <span className="text-xs sm:text-sm font-semibold tabular-nums z-10 relative text-[color:var(--ink-soft)]">
                           {percentage}%
                         </span>
                       </button>
@@ -689,20 +683,20 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
             </div>
 
             {isAdmin && (
-              <div className="mt-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex gap-3">
+              <div className="mt-5 pt-3 border-t border-[var(--line)] flex gap-3">
                 {activePoll.closed ? (
                   <button
                     onClick={handleArchivePoll}
-                    className="btn-civic-secondary py-1.5 px-3 text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+                    className="btn-civic-secondary min-h-10 py-1.5 px-3 text-sm font-semibold cursor-pointer"
                   >
-                    Arhivează Rezultatele
+                    Arhivează rezultatele
                   </button>
                 ) : (
                   <button
                     onClick={handleClosePoll}
-                    className="btn-civic-primary py-1.5 px-3 text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+                    className="btn-civic-primary min-h-10 py-1.5 px-3 text-sm font-semibold cursor-pointer"
                   >
-                    Închide Votarea
+                    Închide votarea
                   </button>
                 )}
               </div>
@@ -711,34 +705,30 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
         ) : (
           <Card className="md:col-span-7 lg:col-span-8 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <Lightbulb size={20} className="text-blue-600 dark:text-blue-400" />
-                  Portofoliu Inițiative în Derulare
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-2">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  Proiecte în desfășurare
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Proiecte
-                </span>
               </div>
 
               {events.filter(e => e.type === 'project' && !e.attendanceClosed).length > 0 ? (
-                <div className="space-y-2.5">
+                <div className="divide-y divide-[var(--line)]">
                   {events.filter(e => e.type === 'project' && !e.attendanceClosed).slice(0, 3).map((proj) => (
                     <div
                       key={proj.id}
-                      className="p-3.5 bg-slate-50/70 dark:bg-slate-900/40 rounded-[2px] border border-slate-200 dark:border-slate-800 flex items-center justify-between hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                      className="py-3 flex items-center justify-between gap-3"
                     >
-                      <div>
-                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-anthropic">
+                      <div className="min-w-0">
+                        <h4 className="font-semibold text-sm sm:text-base text-[color:var(--ink)]">
                           {proj.title}
                         </h4>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1">
-                          <MapPin size={13} /> {proj.location || 'Locație comunicată intern'}
+                        <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-0.5 flex items-center gap-1">
+                          <MapPin size={13} aria-hidden="true" /> {proj.location || 'Locație comunicată intern'}
                         </p>
                       </div>
                       <button
                         onClick={() => onNavigateToSection('proiecte')}
-                        className="btn-civic-secondary py-1 px-2.5 text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+                        className="btn-civic-secondary min-h-10 py-1 px-3 text-sm font-semibold cursor-pointer shrink-0"
                       >
                         Detalii
                       </button>
@@ -746,231 +736,213 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
                   ))}
                 </div>
               ) : (
-                <div className="py-8 text-center text-xs sm:text-sm text-slate-600 dark:text-slate-300 italic">
-                  Nu există acțiuni comunitare în derulare în acest moment.
+                <div className="py-8 text-center text-sm text-[color:var(--ink-soft)]">
+                  Niciun proiect în desfășurare acum.
                 </div>
               )}
             </div>
 
             {!isAdmin && (
-              <div className="mt-4 border-t border-slate-100 dark:border-slate-800 pt-3 flex justify-end items-center text-xs sm:text-sm">
+              <div className="mt-4 border-t border-[var(--line)] pt-2 flex justify-end items-center text-sm">
                 <button
                   onClick={() => onNavigateToSection('proiecte')}
-                  className="text-blue-600 dark:text-blue-400 font-title font-bold hover:underline"
+                  className="min-h-10 inline-flex items-center text-[color:var(--rotary-blue)] font-semibold hover:underline focus-ring"
                 >
-                  Propune un Proiect &rarr;
+                  Propune un proiect &rarr;
                 </button>
               </div>
             )}
           </Card>
         )}
 
-        {/* Right Column: Next Meeting Countdown & RSVP */}
+        {/* Right column: next meeting */}
         <Card className="md:col-span-5 lg:col-span-4 flex flex-col justify-between">
           <div>
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-              <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                <Clock size={20} className="text-slate-700 dark:text-slate-300" />
-                Următoarea Întâlnire
+            <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-4">
+              <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                Următoarea întâlnire
               </h3>
-              <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                Agenda
-              </span>
             </div>
 
             {nextEvent ? (
               <div className="space-y-4">
                 <div className="flex items-center gap-3.5">
-                  <div className="text-center bg-slate-100 dark:bg-slate-800 p-3 rounded-[2px] border border-slate-200 dark:border-slate-700 min-w-[70px] shrink-0">
-                    <div className="text-2xl sm:text-3xl font-bold font-data text-slate-900 dark:text-slate-100 leading-none">
+                  <div className="text-center pr-3.5 border-r border-[var(--line)] min-w-[70px] shrink-0">
+                    <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)] leading-none">
                       {countdownDays}
                     </div>
-                    <div className="text-xs font-title font-bold uppercase text-slate-600 dark:text-slate-300 mt-1">
-                      Zile
+                    <div className="text-xs text-[color:var(--ink-soft)] mt-1">
+                      {countdownDays === 1 ? 'zi' : 'zile'}
                     </div>
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-anthropicSerif font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 truncate" title={nextEvent.title}>
+                    <h4 className="font-semibold text-sm sm:text-base text-[color:var(--ink)] truncate" title={nextEvent.title}>
                       {nextEvent.title}
                     </h4>
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1">
-                      <MapPin size={13} /> {nextEvent.location || 'Sediu Interact'}
+                    <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-0.5 flex items-center gap-1">
+                      <MapPin size={13} aria-hidden="true" /> {nextEvent.location || 'Sediu Interact'}
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-data mt-0.5">
+                    <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] tabular-nums mt-0.5">
                       {formatRomaniaDate(nextEvent.date, { weekday: 'short', day: 'numeric', month: 'short' })} la {nextEvent.time}
                     </p>
                   </div>
                 </div>
 
                 {nextEvent.type === 'project' ? (
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-                    <div className="text-xs font-title font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                      Comitet de Lucru
+                  <div className="pt-3 border-t border-[var(--line)] space-y-1">
+                    <div className="text-xs font-medium text-[color:var(--ink-soft)]">
+                      Comitet
                     </div>
                     {enrolledCommittees.length > 0 ? (
-                      <div className="p-3 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60 rounded-[2px] text-emerald-800 dark:text-emerald-300 text-xs sm:text-sm font-medium">
-                        Ești înscris în: <strong className="font-bold">{enrolledCommittees.join(', ')}</strong>
-                      </div>
+                      <p className="text-sm text-[color:var(--ink)] flex items-center gap-2">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--ok)] shrink-0" aria-hidden="true" />
+                        <span>Înscris în: <strong className="font-semibold">{enrolledCommittees.join(', ')}</strong></span>
+                      </p>
                     ) : (
-                      <div className="p-3 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2px] text-slate-500 dark:text-slate-400 text-xs sm:text-sm">
-                        Neînscris în comitete pentru această acțiune.
-                      </div>
+                      <p className="text-sm text-[color:var(--ink-soft)]">
+                        Nu ești înscris într-un comitet pentru această acțiune.
+                      </p>
                     )}
                   </div>
                 ) : currentUserObj?.role === 'admin' ? (
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
-                    <div className="p-3 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-slate-700 dark:text-slate-300 text-xs sm:text-sm font-medium flex items-center justify-between">
-                      <span>Membru Consiliu Director</span>
-                      <span className="text-xs font-title font-bold uppercase px-2 py-0.5 rounded-[2px] bg-slate-200 dark:bg-slate-700">BOARD</span>
-                    </div>
+                  <div className="pt-3 border-t border-[var(--line)] text-sm text-[color:var(--ink-soft)]">
+                    Membru în consiliul director
                   </div>
                 ) : nextEvent?.id ? (
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end items-center text-xs">
+                  <div className="pt-2 border-t border-[var(--line)] flex justify-end items-center text-sm">
                     <button
                       onClick={() => onRedirectToExcuse(nextEvent.id)}
-                      className="font-title font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                      className="min-h-10 inline-flex items-center font-semibold text-[color:var(--rotary-blue)] hover:underline cursor-pointer focus-ring"
                     >
-                      Trimite Învoire &rarr;
+                      Cere învoire &rarr;
                     </button>
                   </div>
                 ) : null}
               </div>
             ) : (
-              <div className="py-8 text-center text-xs sm:text-sm text-slate-400 dark:text-slate-500 italic">
-                Nu sunt întâlniri programate în agendă.
+              <div className="py-8 text-center text-sm text-[color:var(--ink-soft)]">
+                Nicio întâlnire programată.
               </div>
             )}
           </div>
         </Card>
 
-        {/* Financial Governance Card */}
+        {/* Dues */}
         {isAdmin ? (
           <Card className="md:col-span-5 lg:col-span-5 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <CreditCard size={20} className="text-emerald-700 dark:text-emerald-400" />
-                  Monitorizare Cotizații Club
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-4">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  Cotizațiile clubului
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Trezorerie
-                </span>
               </div>
 
-              <div className="space-y-3.5">
-                <div className="flex items-center justify-between p-3.5 bg-slate-50 dark:bg-slate-900/40 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <div>
-                    <div className="text-xs font-title uppercase font-bold text-slate-500 dark:text-slate-400">
-                      Rată Conformitate
-                    </div>
-                    <div className="text-2xl sm:text-3xl lg:text-4xl font-bold font-data text-slate-900 dark:text-slate-100">
-                      {complianceRate}%
-                    </div>
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <div className="text-sm text-[color:var(--ink-soft)]">
+                    Achitat din total
                   </div>
-                  <div className="text-right text-xs sm:text-sm font-data">
-                    <div className="text-emerald-700 dark:text-emerald-400 font-bold">{totalCollected} Lei încasat</div>
-                    <div className="text-rose-700 dark:text-rose-400 font-bold">{totalGlobalDebt} Lei restant</div>
+                  <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {complianceRate}%
                   </div>
+                </div>
+                <div className="text-right text-xs sm:text-sm tabular-nums space-y-0.5">
+                  <div className="text-[color:var(--ink)]"><span className="font-semibold">{totalCollected} lei</span> încasat</div>
+                  <div className={totalGlobalDebt > 0 ? 'text-[color:var(--bad)]' : 'text-[color:var(--ink-soft)]'}><span className="font-semibold">{totalGlobalDebt} lei</span> restant</div>
                 </div>
               </div>
             </div>
             <button
               onClick={() => onNavigateToSection('istoric')}
-              className="w-full mt-4 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider"
+              className="w-full mt-4 min-h-10 py-2.5 btn-civic-secondary text-sm font-semibold"
             >
-              Deschide Registrul Trezoreriei &rarr;
+              Registrul de plăți &rarr;
             </button>
           </Card>
         ) : (
           <Card className="md:col-span-5 lg:col-span-5 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <CreditCard size={20} className="text-emerald-700 dark:text-emerald-400" />
-                  Situație Financiară Personală
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-4">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  Cotizația ta
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Cotizație
-                </span>
               </div>
 
-              <div className="space-y-3">
-                <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-title font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
-                    Total Cotizație Achitată:
-                  </span>
-                  <span className="text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-400 font-data block mt-1">
-                    {currentUserObj?.totalPaid || 0} Lei
-                  </span>
-                </div>
+              <div>
+                <span className="text-sm text-[color:var(--ink-soft)] block">
+                  Total achitat
+                </span>
+                <span className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)] block mt-1">
+                  {currentUserObj?.totalPaid || 0} <span className="text-base font-[family-name:var(--font-ui)] font-normal text-[color:var(--ink-soft)]">lei</span>
+                </span>
               </div>
             </div>
             <button
               onClick={() => onNavigateToSection('profil')}
-              className="w-full mt-4 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider"
+              className="w-full mt-4 min-h-10 py-2.5 btn-civic-secondary text-sm font-semibold"
             >
-              Vezi Fișa de Plată &rarr;
+              Fișa de plată &rarr;
             </button>
           </Card>
         )}
 
-        {/* Project Proposals Action Card */}
+        {/* Project proposals */}
         <Card className="md:col-span-7 lg:col-span-7 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
-              <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                <FileText size={20} className="text-blue-600 dark:text-blue-400" />
-                {isAdmin ? 'Propuneri de Proiecte Comunitare' : 'Propuneri de Proiecte'}
-              </h3>
-              <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                {isAdmin ? 'Evaluare' : 'Inițiative'}
-              </span>
-            </div>
+          <div className="pb-3 border-b border-[var(--line)]">
+            <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+              Propuneri de proiecte
+            </h3>
+            <p className="text-sm text-[color:var(--ink-soft)] mt-1">
+              {isAdmin ? 'Propunerile trimise de membri, pentru evaluare.' : 'Ai o idee de acțiune? Trimite-o consiliului.'}
+            </p>
           </div>
           <button
             type="button"
             onClick={() => onNavigateToSection('proiecte')}
-            className="w-full mt-4 py-3 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider flex items-center justify-center gap-2"
+            className="w-full mt-4 min-h-10 py-3 btn-civic-primary text-sm font-semibold flex items-center justify-center gap-2"
             title={isAdmin ? 'Deschide registrul de evaluare propuneri' : 'Completează formularul de propunere proiect'}
           >
-            {isAdmin ? 'Deschide Registrul de Propuneri' : 'Trimite o Propunere Nouă'}
-            <Send size={15} />
+            {isAdmin ? 'Deschide propunerile' : 'Trimite o propunere'}
+            <Send size={15} aria-hidden="true" />
           </button>
         </Card>
 
-        {/* Club Activity Metric (Admin) or Volunteer Leaders (Member) */}
+        {/* Club hours (admin) */}
         {isAdmin ? (
           <Card className="md:col-span-12 lg:col-span-6 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <Trophy size={20} className="text-amber-600" />
-                  Obiectiv Anual Voluntariat
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-4">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  Orele clubului
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Club Aggregate
-                </span>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <div className="flex justify-between text-xs sm:text-sm font-semibold mb-1.5 font-anthropic text-slate-700 dark:text-slate-300">
-                    <span>Țintă lunară: {targetMonthlyHours}h</span>
-                    <span className="text-emerald-700 dark:text-emerald-400 font-data font-bold">{totalCombinedHours}h realizate ({targetPercentage}%)</span>
+                  <div className="flex justify-between gap-3 text-xs sm:text-sm mb-1.5 text-[color:var(--ink-soft)]">
+                    <span>Țintă lunară: <span className="tabular-nums">{targetMonthlyHours} h</span></span>
+                    <span className="text-[color:var(--ink)] font-semibold tabular-nums">{totalCombinedHours} h ({targetPercentage}%)</span>
                   </div>
-                  <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-[2px] overflow-hidden border border-slate-200 dark:border-slate-700">
-                    <div className="h-full bg-slate-900 dark:bg-slate-100 rounded-[2px] transition-all duration-500" style={{ width: `${targetPercentage}%` }}></div>
+                  <div
+                    className="w-full h-2 bg-[var(--line)] rounded-[2px] overflow-hidden"
+                    role="progressbar"
+                    aria-valuenow={targetPercentage}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Progres față de ținta lunară"
+                  >
+                    <div className="h-full bg-[var(--rotary-blue)] transition-[width] duration-200" style={{ width: `${targetPercentage}%` }}></div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 text-center">
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2px]">
-                    <div className="text-2xl sm:text-3xl font-bold font-data text-slate-900 dark:text-slate-100">{totalCombinedHours}</div>
-                    <div className="text-xs font-title font-bold uppercase text-slate-500 dark:text-slate-400 mt-1">Ore totale club</div>
+                  <div className="py-2">
+                    <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">{totalCombinedHours}</div>
+                    <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-1">ore, total club</div>
                   </div>
-                  <div className="p-3.5 bg-slate-50 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-[2px]">
-                    <div className="text-2xl sm:text-3xl font-bold font-data text-slate-900 dark:text-slate-100">{totalCombinedProjects}</div>
-                    <div className="text-xs font-title font-bold uppercase text-slate-500 dark:text-slate-400 mt-1">Acțiuni comunitare</div>
+                  <div className="py-2 border-l border-[var(--line)]">
+                    <div className="text-3xl sm:text-4xl font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">{totalCombinedProjects}</div>
+                    <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-1">proiecte</div>
                   </div>
                 </div>
               </div>
@@ -978,107 +950,93 @@ const ViewDashboard = ({ members, currentUserObj, isAdmin, onNavigateToSection, 
           </Card>
         ) : null}
 
-        {/* Leaders Snapshot */}
+        {/* Top volunteers */}
         <Card className={`md:col-span-12 ${isAdmin ? 'lg:col-span-6' : 'lg:col-span-12'} flex flex-col justify-between`}>
           <div>
-            <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-              <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                <Star size={20} className="text-amber-600" />
-                Lideri de Activitate
+            <div className="flex justify-between items-center gap-3 pb-2 border-b border-[var(--line)] mb-1">
+              <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                Cei mai activi voluntari
               </h3>
               <button
                 onClick={() => onNavigateToSection('prezenta')}
-                className="text-xs sm:text-sm font-title font-bold text-blue-600 dark:text-blue-400 hover:underline"
+                className="min-h-10 inline-flex items-center text-sm font-semibold text-[color:var(--rotary-blue)] hover:underline focus-ring shrink-0"
               >
-                Vezi Toți Voluntarii &rarr;
+                Toți voluntarii &rarr;
               </button>
             </div>
 
-            <div className="space-y-2.5">
+            <ol className="divide-y divide-[var(--line)]">
               {topVolunteers.map((m, index) => (
-                <div
+                <li
                   key={m.id}
-                  className="p-3 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/30 flex items-center gap-3.5 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+                  className="py-2.5 flex items-center gap-3.5"
                 >
-                  <div className={`w-6 h-6 rounded-[1px] flex items-center justify-center font-bold text-xs sm:text-sm font-data ${
-                    index === 0 ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                  }`}>
+                  <div className="w-6 text-center font-[family-name:var(--font-display)] font-semibold text-base tabular-nums text-[color:var(--ink-soft)]" aria-hidden="true">
                     {index + 1}
                   </div>
 
                   <img
-                    src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}`}
+                    src={m.avatar || fallbackAvatar(m.name)}
                     alt={m.name}
-                    className="w-8 h-8 rounded-[2px] object-cover border border-slate-200 dark:border-slate-700"
+                    className="w-8 h-8 rounded-full object-cover border border-[var(--line)]"
                   />
 
                   <div className="flex-1 min-w-0">
-                    <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 truncate font-anthropic">
+                    <div className="font-semibold text-sm text-[color:var(--ink)] truncate">
                       {m.name}
                     </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400 font-anthropic truncate">{m.role || 'Voluntar'}</div>
+                    <div className="text-xs text-[color:var(--ink-soft)] truncate">{m.boardPosition || (String(m.role).toLowerCase() === 'admin' ? 'Consiliul director' : 'Voluntar')}</div>
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="font-bold text-xs sm:text-sm font-data text-slate-900 dark:text-slate-100">{m.stats?.hours || 0}h</span>
+                    <span className="font-semibold text-sm tabular-nums text-[color:var(--ink)]">{m.stats?.hours || 0} h</span>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </Card>
 
-        {/* Member-exclusive Qualification status & Attendance Rate Card */}
+        {/* Member attendance carnet */}
         {!isAdmin && (
           <Card className="md:col-span-12 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800 mb-4">
-                <h3 className="font-anthropicSerif font-bold text-lg sm:text-xl flex items-center gap-2 text-slate-900 dark:text-slate-100">
-                  <CheckCircle size={20} className="text-emerald-700 dark:text-emerald-400" />
-                  Calificativ & Disciplină Prezență
+              <div className="flex justify-between items-center pb-3 border-b border-[var(--line)] mb-1">
+                <h3 className="font-[family-name:var(--font-display)] font-semibold text-lg sm:text-xl text-[color:var(--ink)]">
+                  Carnet de prezență
                 </h3>
-                <span className="text-xs font-title uppercase font-bold px-2.5 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                  Status Activitate
-                </span>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-title uppercase font-bold text-slate-500 dark:text-slate-400 block">
-                    Rată de Prezență:
-                  </span>
-                  <div className="flex items-baseline gap-2 mt-1.5">
-                    <span className="text-2xl sm:text-3xl font-bold font-data text-slate-900 dark:text-slate-100">
-                      {personalQualObj.rate}
-                    </span>
-                    <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">la acțiuni obligatorii</span>
-                  </div>
-                  <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-[1px] overflow-hidden mt-3">
-                    <div className="h-full bg-emerald-600 rounded-[1px]" style={{ width: `${personalQualObj.percentage}%` }} />
-                  </div>
+              <dl className="o-ledger">
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-sm leading-8 text-[color:var(--ink-soft)]">Prezență la acțiunile obligatorii</dt>
+                  <dd className="text-2xl leading-8 font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {personalQualObj.rate}
+                  </dd>
                 </div>
-
-                <div className="p-4 bg-slate-50 dark:bg-slate-900/40 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-title uppercase font-bold text-slate-500 dark:text-slate-400 block">
-                    Calificativ Oficial Camena:
-                  </span>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <span className="text-2xl sm:text-3xl font-bold font-data text-slate-900 dark:text-slate-100">
-                      {personalQualObj.qualification}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-anthropic">
-                    Calculat conform prezențelor și învoirilor înregistrate.
-                  </p>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-sm leading-8 text-[color:var(--ink-soft)]">Calificativ</dt>
+                  <dd className="text-2xl leading-8 font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)]">
+                    {personalQualObj.qualification}
+                  </dd>
                 </div>
-              </div>
+                <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-sm leading-8 text-[color:var(--ink-soft)]">Ore de voluntariat</dt>
+                  <dd className="text-2xl leading-8 font-[family-name:var(--font-display)] font-semibold tabular-nums text-[color:var(--ink)]">
+                    {personalHours}
+                  </dd>
+                </div>
+              </dl>
+              <p className="text-xs text-[color:var(--ink-soft)] mt-2">
+                Calificativul se calculează din prezențe și absențele nemotivate.
+              </p>
             </div>
-            <div className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span>Pentru a-ți menține calificativul, transmite cereri de învoire din timp.</span>
+            <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-3 pt-2 border-t border-[var(--line)] flex items-center justify-between gap-3">
+              <span>Trimite cererile de învoire din timp.</span>
               <button
                 onClick={() => onNavigateToSection('prezenta')}
-                className="text-blue-600 dark:text-blue-400 font-title font-bold hover:underline"
+                className="min-h-10 inline-flex items-center text-[color:var(--rotary-blue)] font-semibold hover:underline focus-ring shrink-0"
               >
-                Cereri Învoire &rarr;
+                Cereri de învoire &rarr;
               </button>
             </div>
           </Card>
@@ -1110,7 +1068,7 @@ const ViewPayments = ({ members, onUpdateMember, isAdmin }: { members: any[], on
       try {
         const { data, error } = await supabase
           .from('payments')
-          .select('*')
+          .select('id, "memberId", "memberName", amount, month, "monthsCovered", date, "dateFormatted", status, "createdAt"')
           .order('date', { ascending: false });
         if (error) throw error;
         const list = (data || []).filter((p: any) => p.status !== 'Anulat');
@@ -1124,21 +1082,26 @@ const ViewPayments = ({ members, onUpdateMember, isAdmin }: { members: any[], on
 
     fetchPayments();
 
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const channel = supabase
       .channel('dashboard_payments')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => {
-        fetchPayments();
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          fetchPayments();
+        }, 450);
       })
       .subscribe();
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
   }, []);
 
   const handleConfirmRevert = async () => {
     if (!receiptToRevert) return;
-    
+
     const member = members.find(m => m.id?.toString() === receiptToRevert.memberId?.toString());
     if (!member) {
       toast.error("Membrul nu a fost găsit în sistem.");
@@ -1164,108 +1127,133 @@ const ViewPayments = ({ members, onUpdateMember, isAdmin }: { members: any[], on
 
   const filteredPayments = payments.filter(p => {
     const q = normalizeDiacritics(searchQuery);
-    return !q || 
+    return !q ||
       normalizeDiacritics(p.memberName).includes(q) ||
       normalizeDiacritics(p.id).includes(q);
   });
 
+  // Precompute the latest payment id per member once (same grouping + stable sort
+  // as the previous per-row computation, so the result is identical).
+  const latestPaymentIdByMember = useMemo(() => {
+    const groups = new Map<string | undefined, any[]>();
+    for (const p of payments) {
+      const key: string | undefined = p.memberId?.toString();
+      const group = groups.get(key);
+      if (group) group.push(p);
+      else groups.set(key, [p]);
+    }
+    const latest = new Map<string | undefined, any>();
+    groups.forEach((group, key) => {
+      const sorted = group.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      latest.set(key, sorted[0].id);
+    });
+    return latest;
+  }, [payments]);
+
   // Helper to check if a payment is the latest for a specific user
   const isLatestPaymentForUser = (paymentId: string, memberId: string) => {
-    const userPayments = [...payments]
-      .filter(p => p.memberId?.toString() === memberId?.toString())
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    if (userPayments.length === 0) return false;
-    return userPayments[0].id === paymentId;
+    const key: string | undefined = memberId?.toString();
+    if (!latestPaymentIdByMember.has(key)) return false;
+    return latestPaymentIdByMember.get(key) === paymentId;
   };
 
   return (
     <>
-      <Card className="!p-6 md:!p-8 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] shadow-xs font-anthropic">
+      <Card className="!p-6 md:!p-8 font-[family-name:var(--font-ui)]">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-          <h2 className="text-2xl md:text-3xl font-anthropicSerif font-bold text-slate-900 dark:text-slate-100">Istoric General Încasări</h2>
+          <h2 className="text-2xl md:text-3xl font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)]">Istoric încasări</h2>
           <div className="relative group w-full md:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
-            <input 
-              type="text" 
-              placeholder="Caută după membru..." 
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] group-focus-within:text-[color:var(--rotary-blue)] transition-colors" size={18} aria-hidden="true" />
+            <input
+              type="search"
+              name="payments-search"
+              aria-label="Caută chitanțe după membru sau ID"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="Caută după membru…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-2.5 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 transition-all font-anthropic font-semibold"
+              className="w-full min-h-10 pl-11 pr-4 py-2.5 bg-[var(--paper)] border border-[var(--line)] rounded-[4px] text-sm text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors duration-150"
             />
           </div>
         </div>
 
-        <div className="overflow-x-auto p-1">
+        <div
+          className="overflow-x-auto p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
+          tabIndex={0}
+          role="region"
+          aria-label="Istoric chitanțe"
+        >
           <Table className="min-w-[840px]">
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Membru</TableHead>
-                <TableHead className="text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Suma</TableHead>
-                <TableHead className="text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Lună Acoperită</TableHead>
-                <TableHead className="text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Data/Ora</TableHead>
-                <TableHead className="text-center text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Semn. Membru</TableHead>
-                <TableHead className="text-center text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Semn. Trezorier</TableHead>
-                <TableHead className="text-right text-xs sm:text-sm py-3.5 px-4 font-bold font-title uppercase tracking-wider">Acțiuni</TableHead>
+                <TableHead scope="col" className="text-xs sm:text-sm py-3.5 px-4 font-semibold">Membru</TableHead>
+                <TableHead scope="col" className="text-xs sm:text-sm py-3.5 px-4 font-semibold">Suma</TableHead>
+                <TableHead scope="col" className="text-xs sm:text-sm py-3.5 px-4 font-semibold">Luna acoperită</TableHead>
+                <TableHead scope="col" className="text-xs sm:text-sm py-3.5 px-4 font-semibold">Data și ora</TableHead>
+                <TableHead scope="col" className="text-center text-xs sm:text-sm py-3.5 px-4 font-semibold">Semn. membru</TableHead>
+                <TableHead scope="col" className="text-center text-xs sm:text-sm py-3.5 px-4 font-semibold">Semn. trezorier</TableHead>
+                <TableHead scope="col" className="text-right text-xs sm:text-sm py-3.5 px-4 font-semibold">Acțiuni</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center p-10 text-slate-400 font-semibold h-36 text-sm sm:text-base font-anthropic">
-                    Se încarcă istoricul...
+                  <TableCell colSpan={7} className="text-center p-10 text-[color:var(--ink-soft)] h-36 text-sm sm:text-base">
+                    <span role="status">Se încarcă istoricul…</span>
                   </TableCell>
                 </TableRow>
               ) : filteredPayments.length > 0 ? (
                 filteredPayments.map((receipt) => {
                   const isCancelled = receipt.status === 'Anulat';
                   const canRevert = isAdmin && !isCancelled && isLatestPaymentForUser(receipt.id, receipt.memberId);
-                  
+
                   return (
                     <TableRow key={receipt.id} className={`group ${isCancelled ? 'opacity-50' : ''}`}>
                       <TableCell className="font-bold py-4 px-4">
-                        <div className={isCancelled ? 'line-through text-slate-500 text-sm sm:text-base font-anthropic' : 'text-slate-900 dark:text-white text-sm sm:text-base font-anthropic font-bold'}>{receipt.memberName}</div>
-                        <div className="text-xs text-slate-400 font-data mt-0.5">{receipt.id}</div>
+                        <div className={isCancelled ? 'line-through text-[color:var(--ink-soft)] text-sm sm:text-base' : 'text-[color:var(--ink)] text-sm sm:text-base font-semibold'}>{receipt.memberName}</div>
+                        <div className="text-xs text-[color:var(--ink-soft)] tabular-nums mt-0.5">{receipt.id}</div>
                       </TableCell>
-                      <TableCell className={`font-black font-data py-4 px-4 text-sm sm:text-base ${isCancelled ? 'text-slate-500 line-through' : 'text-emerald-700 dark:text-emerald-400'}`}>
-                        {receipt.amount} Lei
+                      <TableCell className={`font-semibold tabular-nums py-4 px-4 text-sm sm:text-base ${isCancelled ? 'text-[color:var(--ink-soft)] line-through' : 'text-[color:var(--ink)]'}`}>
+                        {receipt.amount}&nbsp;lei
                       </TableCell>
-                      <TableCell className={`py-4 px-4 text-xs sm:text-sm font-anthropic ${isCancelled ? 'line-through text-slate-500' : 'text-slate-700 dark:text-slate-300'}`}>
+                      <TableCell className={`py-4 px-4 text-xs sm:text-sm ${isCancelled ? 'line-through text-[color:var(--ink-soft)]' : 'text-[color:var(--ink)]'}`}>
                         {receipt.month || (receipt.monthsCovered && receipt.monthsCovered.join(', '))}
                       </TableCell>
-                      <TableCell className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm font-data py-4 px-4">
+                      <TableCell className="text-[color:var(--ink-soft)] text-xs sm:text-sm tabular-nums py-4 px-4">
                         {receipt.dateFormatted || formatRomaniaDateTime(receipt.date, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </TableCell>
                       <TableCell className="text-center py-4 px-4">
-                        {receipt.memberSignature ? (
-                          <img src={receipt.memberSignature} alt="Semnatura Membru" className="h-9 w-20 object-contain mx-auto mix-blend-multiply dark:invert dark:mix-blend-screen" />
-                        ) : <span className="text-xs text-slate-400 block text-center font-data">-</span>}
+                        <LazySignature paymentId={receipt.id} field="memberSignature" src={receipt.memberSignature} alt="Semnătură membru" className="h-9 w-20 object-contain mx-auto mix-blend-multiply dark:invert dark:mix-blend-screen" fallback={<span className="text-xs text-[color:var(--ink-soft)] block text-center">-</span>} />
                       </TableCell>
                       <TableCell className="text-center py-4 px-4">
-                        {receipt.treasurerSignature ? (
-                          <img src={receipt.treasurerSignature} alt="Semnatura Trezorier" className="h-9 w-20 object-contain mx-auto mix-blend-multiply dark:invert dark:mix-blend-screen" />
-                        ) : <span className="text-xs text-slate-400 block text-center font-data">-</span>}
+                        <LazySignature paymentId={receipt.id} field="treasurerSignature" src={receipt.treasurerSignature} alt="Semnătură trezorier" className="h-9 w-20 object-contain mx-auto mix-blend-multiply dark:invert dark:mix-blend-screen" fallback={<span className="text-xs text-[color:var(--ink-soft)] block text-center">-</span>} />
                       </TableCell>
                       <TableCell className="text-right py-4 px-4">
                         {canRevert && (
                           <button
+                            type="button"
                             onClick={() => setReceiptToRevert(receipt)}
-                            className="p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 rounded-[2px] transition-all cursor-pointer"
-                            title="Revert Payment (Permis doar pentru ultima plată)"
+                            aria-label={`Anulează chitanța ${receipt.id}${receipt.memberName ? ` (${receipt.memberName})` : ''}`}
+                            className="min-w-10 min-h-10 inline-flex items-center justify-center p-2 text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] rounded-[4px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--bad)]"
+                            title="Anulează plata (doar ultima plată a membrului)"
                           >
-                            <RotateCcw size={17} />
+                            <RotateCcw size={17} aria-hidden="true" />
                           </button>
                         )}
                         {!canRevert && isAdmin && !isCancelled && (
                           <button
+                            type="button"
                             disabled
-                            className="p-2 text-slate-300 dark:text-slate-700 rounded-[2px] cursor-not-allowed"
+                            aria-label="Anulare indisponibilă: doar ultima plată a unui utilizator poate fi anulată"
+                            className="min-w-10 min-h-10 inline-flex items-center justify-center p-2 text-[color:var(--ink-soft)] opacity-40 rounded-[4px] cursor-not-allowed"
                             title="Doar ultima plată a unui utilizator poate fi anulată"
                           >
-                            <RotateCcw size={17} />
+                            <RotateCcw size={17} aria-hidden="true" />
                           </button>
                         )}
                         {isCancelled && (
-                           <span className="px-2.5 py-1 rounded-[2px] bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800 text-xs font-bold uppercase tracking-wider font-title">Anulat</span>
+                           <span className="text-xs font-semibold text-[color:var(--bad)]">Anulat</span>
                         )}
                       </TableCell>
                     </TableRow>
@@ -1273,7 +1261,7 @@ const ViewPayments = ({ members, onUpdateMember, isAdmin }: { members: any[], on
                 })
               ) : (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center p-10 text-slate-400 font-semibold h-36 text-sm sm:text-base font-anthropic">
+                  <TableCell colSpan={7} className="text-center p-10 text-[color:var(--ink-soft)] h-36 text-sm sm:text-base">
                     Nicio tranzacție înregistrată.
                   </TableCell>
                 </TableRow>
@@ -1286,42 +1274,42 @@ const ViewPayments = ({ members, onUpdateMember, isAdmin }: { members: any[], on
       {/* Revert Warning Modal */}
       <AnimatePresence>
         {receiptToRevert && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
-            <motion.div 
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
+            <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+              transition={{ duration: 0.16 }}
+              className="fixed inset-0 bg-[rgba(16,29,52,0.55)]"
               onClick={() => setReceiptToRevert(null)}
             />
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain bg-white dark:bg-[#161B22] rounded-[2px] p-5 sm:p-8 shadow-2xl border border-slate-300 dark:border-slate-700 font-anthropic z-10 touch-pan-y"
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18, ease: easeOut }}
+              className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain bg-[var(--paper-card)] text-[color:var(--ink)] rounded-[6px] p-5 sm:p-8 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] border border-[var(--line)] z-10 touch-pan-y"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-rose-600"></div>
-              
-              <div className="flex items-center gap-3 text-rose-600 mb-4">
-                <AlertCircle size={24} />
-                <h3 className="text-base sm:text-lg font-bold font-title">Anulare Plată (Revert)</h3>
+              <div className="flex items-center gap-3 mb-4">
+                <AlertCircle size={22} className="text-[color:var(--bad)] shrink-0" aria-hidden="true" />
+                <h3 className="text-lg sm:text-xl font-[family-name:var(--font-display)] font-semibold">Anulezi plata?</h3>
               </div>
-              
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-6 font-anthropic">
-                Ești sigur că vrei să anulezi această plată? Anularea va readăuga automat suma <span className="font-bold font-data text-rose-600">{receiptToRevert.amount} Lei</span> la datoria membrului <span className="font-bold">{receiptToRevert.memberName}</span>.
+
+              <p className="text-sm text-[color:var(--ink-soft)] leading-relaxed mb-6">
+                Suma de <span className="font-semibold tabular-nums text-[color:var(--ink)]">{receiptToRevert.amount} lei</span> se adaugă înapoi la datoria membrului <span className="font-semibold text-[color:var(--ink)]">{receiptToRevert.memberName}</span>.
               </p>
 
               <div className="flex gap-3">
-                <button 
+                <button
                   onClick={() => setReceiptToRevert(null)}
-                  className="flex-1 py-2 btn-civic-secondary text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+                  className="flex-1 min-h-10 py-2 btn-civic-secondary text-sm font-semibold cursor-pointer"
                 >
                   Nu, renunță
                 </button>
-                <button 
+                <button
                   onClick={handleConfirmRevert}
-                  className="flex-1 py-2 btn-civic-danger text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+                  className="flex-1 min-h-10 py-2 btn-civic-danger text-sm font-semibold cursor-pointer"
                 >
                   Da, anulează plata
                 </button>
@@ -1354,12 +1342,12 @@ const ViewReports = ({ members }: ViewReportsProps) => {
     setIsExporting(true);
     try {
       const allCotizanti = members.filter(m => m && m.name && m.name.trim() !== '');
-      
+
       const allPayments = await fetchAllTreasuryPayments();
-      
+
       const targetMonthNorm = selectedMonth.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
       const targetYearStr = selectedYear;
-      
+
       let missingCount = 0;
       allCotizanti.forEach(m => {
         const memIdNorm = m.id ? String(m.id).toLowerCase() : '';
@@ -1379,13 +1367,13 @@ const ViewReports = ({ members }: ViewReportsProps) => {
           missingCount++;
         }
       });
-      
+
       if (missingCount > 0) {
         setShowWarning(true);
         setIsExporting(false);
         return;
       }
-      
+
       await proceedExport();
     } catch (err) {
       console.error(err);
@@ -1414,14 +1402,14 @@ const ViewReports = ({ members }: ViewReportsProps) => {
   };
 
   return (
-    <Card className="!p-6 md:!p-8 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#161B22] shadow-xs font-anthropic">
+    <Card className="!p-6 md:!p-8 font-[family-name:var(--font-ui)]">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
         <div>
-          <h2 className="text-2xl md:text-3xl font-anthropicSerif font-bold text-slate-900 dark:text-slate-100">
-            Rapoarte & Exporturi Oficiale
+          <h2 className="text-2xl md:text-3xl font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)]">
+            Rapoarte
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-anthropic">
-            Modul pentru exportarea datelor oficiale. Generează balanțe analitice, rapoarte de cheltuieli și fișe de prezență direct din sistem în format PDF.
+          <p className="text-sm text-[color:var(--ink-soft)] mt-1">
+            Exporturi PDF din datele platformei.
           </p>
         </div>
       </div>
@@ -1429,39 +1417,41 @@ const ViewReports = ({ members }: ViewReportsProps) => {
       {/* Warning Modal */}
       <AnimatePresence>
         {showWarning && (
-          <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
-            <motion.div 
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
+            <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+              transition={{ duration: 0.16 }}
+              className="fixed inset-0 bg-[rgba(16,29,52,0.55)]"
               onClick={() => setShowWarning(false)}
             />
-            
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain bg-white dark:bg-[#161B22] rounded-[2px] shadow-2xl p-5 sm:p-8 z-10 border border-slate-300 dark:border-slate-700 font-anthropic touch-pan-y"
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.18, ease: easeOut }}
+              className="relative w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain bg-[var(--paper-card)] text-[color:var(--ink)] rounded-[6px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] p-5 sm:p-8 z-10 border border-[var(--line)] touch-pan-y"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="flex items-center gap-3 text-amber-600 mb-4">
-                <AlertCircle size={24} />
-                <h3 className="text-base sm:text-lg font-bold font-title">Atenție Restanțieri</h3>
+              <div className="flex items-center gap-3 mb-4">
+                <AlertCircle size={22} className="text-[color:var(--warn)] shrink-0" aria-hidden="true" />
+                <h3 className="text-lg sm:text-xl font-[family-name:var(--font-display)] font-semibold">Cotizații neachitate</h3>
               </div>
-              
-              <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-6 font-anthropic">
-                Atenție! Nu toți membrii activi au achitat cotizația pentru luna selectată (<span className="font-bold">{selectedMonth} {selectedYear}</span>). În PDF vor apărea spații goale la semnături pentru restanțieri. Doriți să continuați generarea raportului fiscal?
+
+              <p className="text-sm text-[color:var(--ink-soft)] leading-relaxed mb-6">
+                Nu toți membrii au plătit cotizația pentru <span className="font-semibold text-[color:var(--ink)]">{selectedMonth} {selectedYear}</span>. În PDF, semnăturile lor vor rămâne goale. Continui exportul?
               </p>
 
               <div className="flex gap-3">
-                <button 
+                <button
                   onClick={() => setShowWarning(false)}
-                  className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider"
+                  className="flex-1 min-h-10 py-2.5 btn-civic-secondary text-sm font-semibold"
                 >
                   Anulează
                 </button>
-                <button 
+                <button
                   onClick={proceedExport}
-                  className="flex-1 py-2.5 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider"
+                  className="flex-1 min-h-10 py-2.5 btn-civic-primary text-sm font-semibold"
                 >
-                  Continuă Exportul
+                  Continuă exportul
                 </button>
               </div>
             </motion.div>
@@ -1471,48 +1461,50 @@ const ViewReports = ({ members }: ViewReportsProps) => {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         {/* Card: Balanță Analitică */}
-        <div className="p-5 sm:p-6 border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 rounded-[2px] flex flex-col items-start gap-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
-          <div className="w-10 h-10 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center">
+        <div className="p-5 sm:p-6 border border-[var(--line)] bg-[var(--paper)] rounded-[6px] flex flex-col items-start gap-4">
+          <div className="w-10 h-10 flex items-center justify-center text-[color:var(--ink-soft)]" aria-hidden="true">
             <CreditCard size={19} />
           </div>
           <div className="w-full">
-            <h4 className="font-bold text-base sm:text-lg mb-1 font-anthropicSerif text-slate-900 dark:text-slate-100">Balanță Cotizații</h4>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 font-anthropic">Sinteza plăților lunare și semnăturile electronice sub formă de tabel PDF.</p>
-            
+            <h4 className="font-semibold text-lg sm:text-xl mb-1 font-[family-name:var(--font-display)] text-[color:var(--ink)]">Balanța cotizațiilor</h4>
+            <p className="text-sm text-[color:var(--ink-soft)] mb-4">Plățile din luna aleasă, cu semnături, într-un tabel PDF.</p>
+
             <div className="flex gap-2 mb-4 w-full">
-              <select 
-                value={selectedMonth} 
+              <select
+                value={selectedMonth}
                 onChange={(e) => setSelectedMonth(e.target.value)}
-                className="flex-1 p-2.5 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold focus:outline-none focus:border-blue-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 cursor-pointer"
+                aria-label="Luna raportului"
+                className="flex-1 min-h-10 p-2.5 border border-[var(--line)] rounded-[4px] text-sm font-semibold focus:outline-none focus:border-[color:var(--rotary-blue)] bg-[var(--paper-card)] text-[color:var(--ink)] cursor-pointer"
               >
                 {LUNI_DISPONIBILE.map(l => <option key={l} value={l}>{l}</option>)}
               </select>
-              <select 
-                value={selectedYear} 
+              <select
+                value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
-                className="p-2.5 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-bold focus:outline-none focus:border-blue-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 cursor-pointer"
+                aria-label="Anul raportului"
+                className="min-h-10 p-2.5 border border-[var(--line)] rounded-[4px] text-sm font-semibold tabular-nums focus:outline-none focus:border-[color:var(--rotary-blue)] bg-[var(--paper-card)] text-[color:var(--ink)] cursor-pointer"
               >
                 <option value="2026">2026</option>
                 <option value="2027">2027</option>
               </select>
             </div>
           </div>
-          
-          <button 
+
+          <button
             onClick={handleExportClick}
             disabled={isExporting}
-            className={`mt-auto w-full py-3 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider flex items-center justify-center gap-2 ${
+            className={`mt-auto w-full min-h-10 py-3 btn-civic-primary text-sm font-semibold flex items-center justify-center gap-2 ${
               isExporting ? 'opacity-50 cursor-wait' : ''
             }`}
           >
             {isExporting ? (
               <>
-                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-[1px] animate-spin" />
-                Se procesează datele...
+                <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+                Se generează…
               </>
             ) : (
               <>
-                <Download size={15} /> Generează PDF
+                <Download size={15} aria-hidden="true" /> Generează PDF
               </>
             )}
           </button>
@@ -1520,17 +1512,17 @@ const ViewReports = ({ members }: ViewReportsProps) => {
 
         {/* Alte card-uri in viitor */}
         {[
-          { title: 'Raport Prezență', desc: 'Tabel centralizator cu toate calificativele lunare. (În curând)' },
-          { title: 'Fișă Activitate Proiecte', desc: 'Statusul tuturor proiectelor interne. (În curând)' }
+          { title: 'Raport de prezență', desc: 'Calificativele lunare ale tuturor membrilor. În curând.' },
+          { title: 'Fișa proiectelor', desc: 'Stadiul proiectelor interne. În curând.' }
         ].map(r => (
-          <div key={r.title} className="p-5 sm:p-6 border border-slate-200 dark:border-slate-800 rounded-[2px] flex flex-col items-start gap-4 opacity-50 cursor-not-allowed bg-slate-50 dark:bg-slate-900/20">
-            <div className="w-10 h-10 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center"><FileText size={19} /></div>
+          <div key={r.title} className="p-5 sm:p-6 border border-dashed border-[var(--line)] rounded-[6px] flex flex-col items-start gap-4 opacity-60 cursor-not-allowed">
+            <div className="w-10 h-10 text-[color:var(--ink-soft)] flex items-center justify-center" aria-hidden="true"><FileText size={19} /></div>
             <div>
-              <h4 className="font-bold text-base mb-1 font-anthropicSerif text-slate-900 dark:text-slate-100">{r.title}</h4>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-anthropic">{r.desc}</p>
+              <h4 className="font-semibold text-lg mb-1 font-[family-name:var(--font-display)] text-[color:var(--ink)]">{r.title}</h4>
+              <p className="text-sm text-[color:var(--ink-soft)]">{r.desc}</p>
             </div>
-            <button disabled className="mt-auto flex items-center gap-2 text-xs sm:text-sm font-title font-bold text-slate-400">
-              <Download size={14} /> Indisponibil
+            <button disabled className="mt-auto min-h-10 flex items-center gap-2 text-sm font-semibold text-[color:var(--ink-soft)]">
+              <Download size={14} aria-hidden="true" /> Indisponibil
             </button>
           </div>
         ))}
@@ -1561,8 +1553,7 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
       totalPaid: 0,
       joinDate: '2026-01-01T00:00:00Z',
       nickname: 'Admin Master',
-      avatar: '',
-      password: 'admin'
+      avatar: ''
     };
   }, [currentUserObj]);
 
@@ -1572,6 +1563,14 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
   const [newPassword, setNewPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const fieldIdPrefix = useId();
+  const avatarUrlId = `${fieldIdPrefix}-avatar-url`;
+  const nicknameId = `${fieldIdPrefix}-nickname`;
+  const passwordGroupLabelId = `${fieldIdPrefix}-password-label`;
+  const oldPasswordId = `${fieldIdPrefix}-old-password`;
+  const newPasswordId = `${fieldIdPrefix}-new-password`;
+  const newPasswordHintId = `${fieldIdPrefix}-new-password-hint`;
+  const usernameId = `${fieldIdPrefix}-username`;
   const [tempImageSrc, setTempImageSrc] = useState<string | null>(null);
   const [cropZoom, setCropZoom] = useState(1);
   const [cropOffsetX, setCropOffsetX] = useState(0);
@@ -1595,7 +1594,7 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
   const presences = effectiveUser.presences || 0;
   const excused = effectiveUser.excusedAbsences || 0;
   const unexcused = effectiveUser.unexcusedAbsences || 0;
-  const { rate, qualification, colorClass, percentage, barColorClass } = calculateQualification(presences, excused, unexcused, effectiveUser.status);
+  const { rate, qualification, percentage } = calculateQualification(presences, excused, unexcused, effectiveUser.status, effectiveUser.role);
 
   // Generate Member Ledger for Finance
   const ledger = generateMemberLedger(effectiveUser.joinDate || '2026-01-01T00:00:00Z', effectiveUser.totalPaid || 0);
@@ -1711,7 +1710,7 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
       const dataUrl = outCanvas.toDataURL('image/jpeg', 0.82);
       setAvatar(dataUrl);
       setTempImageSrc(null);
-      toast.success("Imaginea a fost decupată! Apasă pe 'Salvează Modificările' pentru a finaliza.");
+      toast.success("Poza a fost decupată. Apasă „Salvează modificările” ca s-o păstrezi.");
     };
     img.onerror = () => {
       toast.error("Eroare la procesarea imaginii.");
@@ -1730,8 +1729,8 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
           return;
         }
 
-        if (newPassword.trim().length < 6) {
-          toast.error("Noua parolă trebuie să aibă cel puțin 6 caractere.");
+        if (newPassword.trim().length < 8) {
+          toast.error("Noua parolă trebuie să aibă cel puțin 8 caractere.");
           setIsSaving(false);
           return;
         }
@@ -1771,302 +1770,348 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
     }
   };
 
+  const inputClass = 'w-full min-h-10 px-4 py-2.5 bg-[var(--paper)] border border-[var(--line)] rounded-[4px] text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] text-sm focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors duration-150';
+  const labelClass = 'block text-sm font-medium text-[color:var(--ink)]';
+  const sectionHeadClass = 'text-lg sm:text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-4';
+  const stampVariant =
+    qualification === 'Maxim' || qualification === 'Excelent' ? 'o-stamp--ok'
+    : qualification === 'Critic' ? 'o-stamp--bad'
+    : qualification === 'Satisfăcător' ? 'o-stamp--gold'
+    : '';
+
   return (
-    <div className="w-full space-y-8 max-w-7xl mx-auto">
+    <div className="w-full space-y-8 max-w-7xl mx-auto font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left Column: Edit Settings */}
+
+        {/* Left column: profile settings */}
         <div className="lg:col-span-5 space-y-6">
           <Card className="h-full">
-            <h3 className="text-base sm:text-lg font-bold mb-6 flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3 font-title text-slate-900 dark:text-slate-100">
-              <User size={20} className="text-blue-600 dark:text-blue-400" /> Editare Profil
+            <h3 className="text-xl sm:text-2xl font-semibold mb-6 border-b border-[var(--line)] pb-3 font-[family-name:var(--font-display)] text-[color:var(--ink)]">
+              Profilul tău
             </h3>
-            
+
             <div className="space-y-6">
-              {/* Profile Photo Upload */}
-              <div className="flex flex-col items-center gap-4 p-5 bg-slate-50 dark:bg-slate-800/60 rounded-[2px] border border-slate-200 dark:border-slate-700">
-                <div 
-                  className="relative group cursor-pointer" 
+              {/* Profile photo */}
+              <div className="flex flex-col items-center gap-4 pb-6 border-b border-[var(--line)]">
+                <div
+                  className="relative group cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper-card)]"
                   onClick={() => document.getElementById('avatar-file-input')?.click()}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      document.getElementById('avatar-file-input')?.click();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Alege o fotografie de profil nouă"
                   title="Apasă pentru a alege o poză nouă"
                 >
                   {avatar ? (
-                    <img 
-                      src={avatar} 
-                      alt="Avatar" 
-                      className="w-24 h-24 rounded-[2px] object-cover border-2 border-slate-300 dark:border-slate-600 shadow-xs transition-transform group-hover:scale-105"
+                    <img
+                      src={avatar}
+                      alt="Fotografie de profil"
+                      width={96}
+                      height={96}
+                      className="w-24 h-24 rounded-[4px] object-cover border border-[var(--line)]"
                     />
                   ) : (
-                    <div className="w-24 h-24 rounded-[2px] bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 flex items-center justify-center font-bold text-4xl shadow-xs uppercase transition-transform group-hover:scale-105 font-title">
+                    <div className="w-24 h-24 rounded-[4px] bg-[var(--ink)] text-[color:var(--paper)] flex items-center justify-center font-semibold text-4xl uppercase font-[family-name:var(--font-display)]">
                       {currentUserObj?.name ? currentUserObj.name.charAt(0) : 'U'}
                     </div>
                   )}
-                  <div 
-                    className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 text-white opacity-0 group-hover:opacity-100 rounded-[2px] transition-opacity"
+                  <div
+                    className="absolute inset-0 flex flex-col items-center justify-center bg-[rgba(16,29,52,0.6)] text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 rounded-[4px] transition-opacity duration-150"
+                    aria-hidden="true"
                   >
-                    <Upload size={22} className="mb-1" />
-                    <span className="text-xs font-bold font-title uppercase tracking-wider">Schimbă</span>
+                    <Upload size={22} className="mb-1" aria-hidden="true" />
+                    <span className="text-xs font-semibold">Schimbă</span>
                   </div>
-                  <input 
+                  <input
                     id="avatar-file-input"
-                    type="file" 
-                    accept="image/*" 
-                    onChange={handleFileUpload} 
-                    className="hidden" 
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    className="hidden"
                     onClick={(e) => {
                       (e.target as HTMLInputElement).value = '';
                     }}
                   />
                 </div>
 
-                {/* Upload / Remove Actions */}
+                {/* Upload / remove */}
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => document.getElementById('avatar-file-input')?.click()}
-                    className="px-3 py-1.5 rounded-[2px] bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer font-title uppercase tracking-wider"
+                    className="btn-civic-secondary min-h-10 px-3 py-1.5 rounded-[4px] font-semibold text-sm flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Upload size={14} /> Încarcă Poză
+                    <Upload size={14} aria-hidden="true" /> Încarcă o poză
                   </button>
                   {avatar && (
                     <button
                       type="button"
                       onClick={() => setAvatar('')}
-                      className="px-3 py-1.5 rounded-[2px] bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 font-bold text-xs transition-colors cursor-pointer font-title uppercase tracking-wider"
+                      className="min-h-10 px-3 py-1.5 rounded-[4px] text-[color:var(--bad)] font-semibold text-sm hover:underline transition-colors duration-150 cursor-pointer focus-ring"
                     >
                       Șterge
                     </button>
                   )}
                 </div>
-                
+
                 <div className="w-full space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 text-center font-title uppercase tracking-wider">
-                    Sau introdu link direct către poză (URL):
+                  <label htmlFor={avatarUrlId} className="block text-sm text-[color:var(--ink-soft)] text-center">
+                    Sau lipește linkul unei poze (URL)
                   </label>
-                  <input 
-                    type="text" 
+                  <input
+                    id={avatarUrlId}
+                    name="avatar-url"
+                    type="url"
+                    inputMode="url"
+                    spellCheck={false}
+                    autoComplete="off"
                     value={avatar}
                     onChange={e => setAvatar(e.target.value)}
-                    placeholder="https://exemplu.ro/poza.jpg" 
-                    className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-slate-900 dark:text-white focus:outline-none focus:border-sky-500 font-anthropic font-bold"
+                    placeholder="https://exemplu.ro/poza.jpg"
+                    className={inputClass}
                   />
                 </div>
               </div>
 
-              {/* Nickname / Poreclă */}
+              {/* Nickname */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-title">Poreclă / Nickname</label>
-                <input 
-                  type="text" 
+                <label htmlFor={nicknameId} className={labelClass}>Poreclă</label>
+                <input
+                  id={nicknameId}
+                  name="nickname"
+                  autoComplete="nickname"
+                  type="text"
                   value={nickname}
                   onChange={e => setNickname(e.target.value)}
-                  placeholder="Ex: Poreclă" 
-                  className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-slate-900 dark:text-white text-sm font-bold focus:outline-none focus:border-sky-500 font-anthropic"
+                  placeholder="Ex: Poreclă"
+                  className={inputClass}
                 />
               </div>
 
-              {/* Password Reset */}
+              {/* Password change */}
               <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-title">
-                  Schimbă Parola (Opțional)
+                <label id={passwordGroupLabelId} htmlFor={oldPasswordId} className={labelClass}>
+                  Schimbă parola <span className="font-normal text-[color:var(--ink-soft)]">(opțional)</span>
                 </label>
-                <div className="space-y-2">
-                  <input 
+                <div className="space-y-2" role="group" aria-labelledby={passwordGroupLabelId}>
+                  <input
+                    id={oldPasswordId}
+                    name="current-password"
+                    autoComplete="current-password"
+                    aria-label="Parola actuală"
                     type="password"
                     value={oldPassword}
                     onChange={e => setOldPassword(e.target.value)}
-                    placeholder="Parola actuală (obligatorie pentru schimbare)" 
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-sky-500 font-anthropic"
+                    placeholder="Parola actuală"
+                    className={inputClass}
                   />
                   <div className="relative">
-                    <input 
+                    <input
+                      id={newPasswordId}
+                      name="new-password"
+                      autoComplete="new-password"
+                      aria-label="Parola nouă"
+                      aria-describedby={newPasswordHintId}
                       type={showPassword ? 'text' : 'password'}
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
-                      placeholder="Noua parolă (minim 6 caractere)" 
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-slate-900 dark:text-white text-sm font-medium focus:outline-none focus:border-sky-500 font-anthropic pr-10"
+                      placeholder="Parola nouă"
+                      className={`${inputClass} pr-12`}
                     />
-                    <button 
+                    <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                      aria-label="Arată parola"
+                      aria-pressed={showPassword}
+                      aria-controls={newPasswordId}
+                      title={showPassword ? 'Ascunde parola' : 'Arată parola'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 inline-flex items-center justify-center text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] transition-colors duration-150 cursor-pointer rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
                     >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                     </button>
                   </div>
+                  <p id={newPasswordHintId} className="text-xs text-[color:var(--ink-soft)]">
+                    Parola nouă are minim 8 caractere. Pentru schimbare e nevoie și de cea actuală.
+                  </p>
                 </div>
               </div>
 
-              {/* Username Display */}
+              {/* Username */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-title">Username</label>
+                <label htmlFor={usernameId} className={labelClass}>Nume de utilizator</label>
                 <input
+                  id={usernameId}
+                  name="username"
+                  autoComplete="username"
                   type="text"
                   value={effectiveUser.username}
                   readOnly
-                  className="w-full px-4 py-2.5 bg-slate-100 dark:bg-slate-800/40 border border-slate-300 dark:border-slate-700 rounded-[2px] text-slate-900 dark:text-white text-sm font-bold font-anthropic opacity-75 cursor-not-allowed"
+                  className="w-full min-h-10 px-4 py-2.5 bg-transparent border border-dashed border-[var(--line)] rounded-[4px] text-[color:var(--ink-soft)] text-sm cursor-not-allowed"
                 />
               </div>
 
-              {/* Save changes */}
-              <button 
+              {/* Save */}
+              <button
+                type="button"
                 onClick={handleSave}
                 disabled={isSaving}
-                className="w-full py-2.5 btn-civic-primary font-bold flex items-center justify-center gap-2 rounded-[2px] text-xs font-title uppercase tracking-wider cursor-pointer"
+                aria-busy={isSaving}
+                className="w-full min-h-10 py-2.5 btn-civic-primary font-semibold flex items-center justify-center gap-2 rounded-[4px] text-sm cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--paper-card)]"
               >
-                {isSaving ? 'Se salvează...' : 'Salvează Modificările'}
+                {isSaving ? 'Se salvează…' : 'Salvează modificările'}
               </button>
             </div>
           </Card>
         </div>
 
-        {/* Right Column: Complex Statistics & Details */}
+        {/* Right column: member record */}
         <div className="lg:col-span-7 space-y-6">
-          
-          {/* Top Header Card */}
-          <Card className="!rounded-[2px]">
+
+          {/* Identity */}
+          <Card>
             <div className="flex flex-col md:flex-row items-center gap-6">
               {(avatar || effectiveUser.photo_url || effectiveUser.photoUrl) ? (
-                <img 
-                  src={avatar || effectiveUser.photo_url || effectiveUser.photoUrl} 
-                  alt="Profile" 
-                  className="w-20 h-20 rounded-[2px] object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                <img
+                  src={avatar || effectiveUser.photo_url || effectiveUser.photoUrl}
+                  alt="Fotografie de profil"
+                  width={80}
+                  height={80}
+                  className="w-20 h-20 rounded-[4px] object-cover border border-[var(--line)]"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-[2px] bg-slate-900 text-white flex items-center justify-center font-bold text-3xl shadow-xs uppercase font-title">
+                <div className="w-20 h-20 rounded-[4px] bg-[var(--ink)] text-[color:var(--paper)] flex items-center justify-center font-semibold text-3xl uppercase font-[family-name:var(--font-display)]">
                   {effectiveUser.name.charAt(0)}
                 </div>
               )}
               <div className="text-center md:text-left flex-1">
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2 font-anthropicSerif">{effectiveUser.name}</h2>
-                <div className="flex flex-wrap justify-center md:justify-start gap-2">
-                  <span className="px-3 py-1 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-bold uppercase tracking-wider font-title">
-                    {effectiveUser.role === 'admin' ? 'Board Member' : 'Voluntar'}
-                  </span>
-                  {effectiveUser.boardPosition && (
-                    <span className="px-3 py-1 rounded-[2px] bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 text-xs font-bold uppercase tracking-wider font-title">
-                      {effectiveUser.boardPosition}
-                    </span>
-                  )}
-                  <span className={`px-3 py-1 rounded-[2px] text-xs font-bold uppercase border tracking-wider font-title ${
-                    effectiveUser.status === 'passive' 
-                      ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' 
-                      : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                  }`}>
+                <h2 className="text-2xl sm:text-3xl font-semibold text-[color:var(--ink)] mb-1 font-[family-name:var(--font-display)]">{effectiveUser.name}</h2>
+                <p className="text-sm text-[color:var(--ink-soft)]">
+                  {effectiveUser.role === 'admin' ? 'Consiliul director' : 'Voluntar'}
+                  {effectiveUser.boardPosition && <> · {effectiveUser.boardPosition}</>}
+                  {' · '}
+                  <span className={`font-semibold ${effectiveUser.status === 'passive' ? 'text-[color:var(--warn)]' : 'text-[color:var(--ok)]'}`}>
                     {effectiveUser.status === 'passive' ? 'Pasiv' : 'Activ'}
                   </span>
-                </div>
+                </p>
               </div>
             </div>
           </Card>
 
-          {/* Stats Bento Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            
-            {/* Volunteer Activity Card */}
-            <Card className="!rounded-[2px]">
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2 font-title text-slate-600 dark:text-slate-400">
-                <Clock size={16} className="text-amber-500" /> Activitate Voluntariat
+
+            {/* Volunteering */}
+            <Card>
+              <h4 className={sectionHeadClass}>
+                Voluntariat
               </h4>
-              <div className="grid grid-cols-2 gap-4 mb-4">
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-title font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1">Ore Acumulate</span>
-                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 font-data">
-                    {effectiveUser.stats?.hours || 0} <span className="text-xs font-normal font-anthropic text-slate-600 dark:text-slate-400">ore</span>
+              <div className="grid grid-cols-2 mb-4">
+                <div className="pr-4">
+                  <span className="text-sm text-[color:var(--ink-soft)] block mb-1">Ore</span>
+                  <div className="text-3xl sm:text-4xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)] tabular-nums">
+                    {effectiveUser.stats?.hours || 0}
                   </div>
                 </div>
-                <div className="p-3 bg-slate-50 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                  <span className="text-xs font-title font-bold uppercase text-slate-700 dark:text-slate-300 block mb-1">Proiecte & Comitete</span>
-                  <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-slate-100 font-data">
+                <div className="pl-4 border-l border-[var(--line)]">
+                  <span className="text-sm text-[color:var(--ink-soft)] block mb-1">Proiecte</span>
+                  <div className="text-3xl sm:text-4xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)] tabular-nums">
                     {effectiveUser.stats?.projects || 0}
                   </div>
                 </div>
               </div>
-              <div className="text-xs text-slate-600 dark:text-slate-300 font-anthropic leading-relaxed">
-                Orele de voluntariat și proiectele comunitare sunt validate la fiecare eveniment și ședință a clubului.
-              </div>
+              <p className="text-xs text-[color:var(--ink-soft)] leading-relaxed">
+                Orele și proiectele se confirmă la fiecare eveniment și ședință.
+              </p>
             </Card>
 
-            {/* Attendance detailed */}
-            <Card className="!rounded-[2px]">
-              <h4 className="text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2 font-title text-slate-700 dark:text-slate-300">
-                <CheckCircle size={16} className="text-indigo-500" /> Detalii Prezență
+            {/* Attendance */}
+            <Card>
+              <h4 className={sectionHeadClass}>
+                Prezență
               </h4>
               <div className="flex items-center gap-4 mb-3">
-                <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-slate-100 font-data">{rate}</div>
-                <div className={`px-2.5 py-1 rounded-[2px] text-xs font-black uppercase tracking-wider font-title ${colorClass}`}>
+                <div className="text-3xl sm:text-4xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)] tabular-nums">{rate}</div>
+                <span className={`o-stamp ${stampVariant}`} aria-label={`Calificativ: ${qualification}`}>
                   {qualification}
-                </div>
+                </span>
               </div>
-              
+
               {effectiveUser.status !== 'passive' && (
-                <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-[2px] overflow-hidden mb-4 border border-slate-200 dark:border-slate-700">
-                  <div className={`h-full transition-all ${barColorClass}`} style={{ width: `${percentage}%` }} />
+                <div
+                  className="w-full h-2 bg-[var(--line)] rounded-[2px] overflow-hidden mb-4"
+                  role="progressbar"
+                  aria-valuenow={Math.round(percentage)}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label="Rata de prezență"
+                >
+                  <div className="h-full bg-[var(--rotary-blue)] transition-[width] duration-200" style={{ width: `${percentage}%` }} />
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-2 text-center text-xs font-data">
-                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/40 rounded-[2px] border border-emerald-200 dark:border-emerald-800">
-                  <div className="text-slate-700 dark:text-slate-200 text-xs font-bold uppercase font-title">Prezențe</div>
-                  <div className="font-bold text-emerald-700 dark:text-emerald-400 text-base mt-0.5">{presences}</div>
+              <div className="grid grid-cols-3 text-center tabular-nums divide-x divide-[var(--line)]">
+                <div className="py-1">
+                  <div className="text-xs text-[color:var(--ink-soft)]">Prezențe</div>
+                  <div className="font-semibold text-lg text-[color:var(--ink)] mt-0.5">{presences}</div>
                 </div>
-                <div className="p-2.5 bg-indigo-50 dark:bg-indigo-950/40 rounded-[2px] border border-indigo-200 dark:border-indigo-800">
-                  <div className="text-slate-700 dark:text-slate-200 text-xs font-bold uppercase font-title">Motivate</div>
-                  <div className="font-bold text-indigo-700 dark:text-indigo-400 text-base mt-0.5">{excused}</div>
+                <div className="py-1">
+                  <div className="text-xs text-[color:var(--ink-soft)]">Motivate</div>
+                  <div className="font-semibold text-lg text-[color:var(--ink)] mt-0.5">{excused}</div>
                 </div>
-                <div className="p-2.5 bg-rose-50 dark:bg-rose-950/40 rounded-[2px] border border-rose-200 dark:border-rose-800">
-                  <div className="text-slate-700 dark:text-slate-200 text-xs font-bold uppercase font-title">Absențe</div>
-                  <div className="font-bold text-rose-700 dark:text-rose-400 text-base mt-0.5">{unexcused}</div>
+                <div className="py-1">
+                  <div className="text-xs text-[color:var(--ink-soft)]">Nemotivate</div>
+                  <div className={`font-semibold text-lg mt-0.5 ${unexcused > 0 ? 'text-[color:var(--bad)]' : 'text-[color:var(--ink)]'}`}>{unexcused}</div>
                 </div>
               </div>
             </Card>
 
           </div>
 
-          {/* Financial Ledger & Cotizații */}
-          <Card className="!rounded-[2px]">
-            <h4 className="text-xs font-bold uppercase tracking-wider mb-4 flex items-center gap-2 font-title text-slate-600 dark:text-slate-400">
-              <CreditCard size={16} className="text-blue-600 dark:text-blue-400" /> Registru Financiar (Cotizații)
+          {/* Dues ledger */}
+          <Card>
+            <h4 className={sectionHeadClass}>
+              Cotizații
             </h4>
-            
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[2px] border border-slate-200 dark:border-slate-700">
-                <div className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 font-title tracking-wider">Total Plătit</div>
-                <div className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-data mt-0.5">{effectiveUser.totalPaid || 0} RON</div>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[2px] border border-slate-200 dark:border-slate-700">
-                <div className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 font-title tracking-wider">Datorie Curentă</div>
-                <div className={`text-lg font-black font-data mt-0.5 ${debt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                  {debt} RON
-                </div>
-              </div>
-              <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-[2px] border border-slate-200 dark:border-slate-700">
-                <div className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 font-title tracking-wider">Status Plăți</div>
-                <div className="text-base font-black font-title mt-0.5">
-                  {debt === 0 ? (
-                    <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1"><Star size={14} className="fill-emerald-400 text-emerald-400" /> La Zi</span>
-                  ) : (
-                    <span className="text-rose-600 dark:text-rose-400">Restanțier</span>
-                  )}
-                </div>
-              </div>
-            </div>
 
-            {/* Ledger Months grid */}
+            <dl className="grid grid-cols-1 md:grid-cols-3 gap-y-3 mb-5 md:divide-x divide-[var(--line)]">
+              <div className="md:pr-4">
+                <dt className="text-sm text-[color:var(--ink-soft)]">Total plătit</dt>
+                <dd className="text-2xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)] tabular-nums mt-0.5">{effectiveUser.totalPaid || 0} RON</dd>
+              </div>
+              <div className="md:px-4">
+                <dt className="text-sm text-[color:var(--ink-soft)]">Datorie curentă</dt>
+                <dd className={`text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums mt-0.5 ${debt > 0 ? 'text-[color:var(--bad)]' : 'text-[color:var(--ink)]'}`}>
+                  {debt} RON
+                </dd>
+              </div>
+              <div className="md:pl-4">
+                <dt className="text-sm text-[color:var(--ink-soft)]">Stare</dt>
+                <dd className="text-base font-semibold mt-1.5">
+                  {debt === 0 ? (
+                    <span className="text-[color:var(--ok)]">La zi</span>
+                  ) : (
+                    <span className="text-[color:var(--bad)]">Restanțier</span>
+                  )}
+                </dd>
+              </div>
+            </dl>
+
+            {/* Months */}
             <div>
-              <div className="text-xs font-black uppercase text-slate-500 dark:text-slate-400 mb-2.5 font-title tracking-wider">Istoric Plăți pe Luni</div>
+              <div className="text-sm font-medium text-[color:var(--ink)] mb-2.5">Plăți pe luni</div>
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
                 {ledger.map((m, idx) => (
-                  <div 
-                    key={idx} 
-                    className={`p-2.5 rounded-[2px] border text-center text-xs flex flex-col justify-between transition-all ${
-                      m.status === 'Achitat' 
-                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300' 
-                        : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300'
-                    }`}
+                  <div
+                    key={idx}
+                    className="p-2.5 rounded-[4px] border border-[var(--line)] text-center text-xs flex flex-col justify-between"
                   >
-                    <span className="font-bold text-[10px] sm:text-xs uppercase opacity-85 font-title">{m.shortName} {m.year}</span>
-                    <span className="font-black mt-1 text-xs font-title">{m.status}</span>
+                    <span className="text-xs text-[color:var(--ink-soft)] tabular-nums">{m.shortName} {m.year}</span>
+                    <span className={`font-semibold mt-1 text-xs ${m.status === 'Achitat' ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`}>{m.status}</span>
                   </div>
                 ))}
               </div>
@@ -2077,22 +2122,22 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
 
       </div>
 
-      {/* Cropper Modal */}
+      {/* Cropper modal */}
       {tempImageSrc && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
-          <div 
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm"
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
+          <div
+            className="fixed inset-0 bg-[rgba(16,29,52,0.55)]"
             onClick={() => setTempImageSrc(null)}
           />
-          <div 
-            className="relative bg-white dark:bg-slate-900 rounded-[2px] p-5 sm:p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain border border-slate-300 dark:border-slate-800 shadow-2xl flex flex-col items-center font-anthropic z-10 touch-pan-y"
+          <div
+            className="relative bg-[var(--paper-card)] text-[color:var(--ink)] rounded-[6px] p-5 sm:p-6 max-w-md w-full max-h-[calc(100dvh-2rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain border border-[var(--line)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] flex flex-col items-center z-10 touch-pan-y"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            <h3 className="text-lg font-black text-slate-900 dark:text-white mb-4 font-title">Ajustare Poza de Profil</h3>
-            
-            {/* Viewport crop area */}
-            <div 
-              className="w-[200px] h-[200px] overflow-hidden rounded-[2px] relative bg-black border border-slate-300 dark:border-slate-700 mb-6 shadow-inner cursor-move select-none touch-none"
+            <h3 className="text-xl font-semibold mb-4 font-[family-name:var(--font-display)]">Ajustează poza</h3>
+
+            {/* Crop viewport */}
+            <div
+              className="w-[200px] h-[200px] overflow-hidden rounded-[4px] relative bg-black border border-[var(--line)] mb-6 cursor-move select-none touch-none"
               onMouseDown={handleMouseDown}
               onMouseMove={handleMouseMove}
               onMouseUp={handleMouseUpOrLeave}
@@ -2101,9 +2146,9 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
             >
-              <img 
-                src={tempImageSrc} 
-                alt="Crop Preview" 
+              <img
+                src={tempImageSrc}
+                alt="Previzualizare decupare"
                 draggable="false"
                 style={{
                   width: '100%',
@@ -2115,38 +2160,39 @@ const ViewProfile = ({ currentUserObj, onUpdateMember }: ViewProfileProps) => {
                 }}
               />
             </div>
-            
+
             {/* Controls */}
             <div className="w-full space-y-4 mb-6">
               <div className="space-y-1">
-                <div className="flex justify-between text-xs font-bold text-slate-600 dark:text-slate-400 font-title uppercase tracking-wider">
-                  <span>ZOOM</span>
-                  <span className="font-data">{Math.round(cropZoom * 100)}%</span>
+                <div className="flex justify-between text-sm font-medium text-[color:var(--ink)]">
+                  <span>Zoom</span>
+                  <span className="tabular-nums text-[color:var(--ink-soft)]">{Math.round(cropZoom * 100)}%</span>
                 </div>
-                <input 
-                  type="range" 
-                  min="1" 
-                  max="3" 
-                  step="0.05" 
-                  value={cropZoom} 
+                <input
+                  type="range"
+                  min="1"
+                  max="3"
+                  step="0.05"
+                  value={cropZoom}
                   onChange={e => setCropZoom(parseFloat(e.target.value))}
-                  className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-[2px] appearance-none cursor-pointer accent-blue-600"
+                  aria-label="Zoom"
+                  className="w-full h-1.5 bg-[var(--line)] rounded-[2px] appearance-none cursor-pointer accent-[color:var(--rotary-blue)]"
                 />
               </div>
-              <p className="text-xs text-center text-slate-400 uppercase font-semibold font-title">Trage imaginea cu cursorul sau tactil pentru a o centra</p>
+              <p className="text-xs text-center text-[color:var(--ink-soft)]">Trage imaginea ca s-o centrezi.</p>
             </div>
-            
+
             {/* Buttons */}
             <div className="flex gap-3 w-full">
-              <button 
+              <button
                 onClick={() => setTempImageSrc(null)}
-                className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider"
+                className="flex-1 min-h-10 py-2.5 btn-civic-secondary text-sm font-semibold"
               >
                 Renunță
               </button>
-              <button 
+              <button
                 onClick={handleApplyCrop}
-                className="flex-1 py-2.5 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider"
+                className="flex-1 min-h-10 py-2.5 btn-civic-primary text-sm font-semibold"
               >
                 Aplică
               </button>
@@ -2190,7 +2236,7 @@ function useMemberAlerts(currentUserObj: any, events: any[], isAdmin: boolean): 
       alerts.push({
         id: `event-${nextEvent.id}`,
         kind: 'event',
-        message: `Eveniment apropiat: "${nextEvent.title}" — ${dateLabel}${nextEvent.time ? ` la ${nextEvent.time}` : ''}.`,
+        message: `Urmează „${nextEvent.title}”, ${dateLabel}${nextEvent.time ? ` la ${nextEvent.time}` : ''}.`,
       });
     }
 
@@ -2205,12 +2251,16 @@ function MemberAlertsBar({ alerts, dismissedIds, onDismiss }: { alerts: MemberAl
   return (
     <div className="px-6 md:px-8 pt-6 space-y-2 relative z-10">
       {visible.map(a => (
-        <div key={a.id} className="adm-glass relative flex items-center gap-3 !p-4 bg-amber-500/5 border-amber-500/10">
-          <div className="adm-accent-bar" style={{ background: a.kind === 'debt' ? '#f59e0b' : 'var(--theme-color, #89cff0)' }} />
-          {a.kind === 'debt' ? <CreditCard size={16} className="shrink-0 text-amber-600" /> : <CalendarIcon size={16} className="shrink-0 text-brand-primary" />}
-          <span className="flex-1 text-sm font-semibold text-slate-800">{a.message}</span>
-          <button onClick={() => onDismiss(a.id)} className="opacity-40 hover:opacity-100 transition-opacity shrink-0">
-            <X size={14} />
+        <div key={a.id} role="status" className="relative flex items-center gap-3 py-1.5 pl-4 pr-1.5 rounded-[6px] bg-[var(--paper-card)] border border-[var(--line)] font-[family-name:var(--font-ui)]">
+          {a.kind === 'debt' ? <CreditCard size={16} className="shrink-0 text-[color:var(--warn)]" aria-hidden="true" /> : <CalendarIcon size={16} className="shrink-0 text-[color:var(--rotary-blue)]" aria-hidden="true" />}
+          <span className="flex-1 text-sm font-medium text-[color:var(--ink)]">{a.message}</span>
+          <button
+            type="button"
+            onClick={() => onDismiss(a.id)}
+            aria-label="Închide anunțul"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-[4px] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] transition-colors duration-150 shrink-0 focus-ring"
+          >
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       ))}
@@ -2239,7 +2289,11 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
   const [membersViewSeed, setMembersViewSeed] = useState<{ search?: string; memberId?: string }>({});
   const [themeMode, setThemeMode] = useState<'dark' | 'light'>(() => {
     if (typeof window === 'undefined') return 'dark';
-    return (localStorage.getItem('adminThemeMode') as 'dark' | 'light') || 'dark';
+    try {
+      return (localStorage.getItem('adminThemeMode') as 'dark' | 'light') || 'dark';
+    } catch {
+      return 'dark';
+    }
   });
 
   // First Login Ever Check: Automatically trigger tutorial if user has 0 logins or unseen tutorial
@@ -2327,9 +2381,9 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
           has_seen_tutorial: true
         })
         .eq('username', username.toLowerCase());
-      
+
       // Update local members state
-      setMembers(prev => prev.map(m => 
+      setMembers(prev => prev.map(m =>
         m.username?.toLowerCase() === username.toLowerCase()
           ? { ...m, login_count: nextCount, has_seen_tutorial: true }
           : m
@@ -2345,7 +2399,11 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', themeMode);
     document.documentElement.classList.toggle('dark', themeMode === 'dark');
-    localStorage.setItem('adminThemeMode', themeMode);
+    try {
+      localStorage.setItem('adminThemeMode', themeMode);
+    } catch {
+      // Storage unavailable (private mode / blocked) – theme still applies for this session.
+    }
 
     // Update cursor colors for dark mode
     const cursorDot = document.getElementById('cursor-dot');
@@ -2459,30 +2517,38 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
   }, []);
 
   useEffect(() => {
+    let isMounted = true;
     async function loadData() {
       try {
         const data = await fetchMembers();
-        setMembers(data);
+        if (isMounted) setMembers(data);
       } catch (err) {
         console.error("Initialization failed", err);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     }
     loadData();
 
-    // 1. Supabase Realtime channel via subscribeToTable for live updates
-    const unsubscribeMembers = subscribeToTable('members', () => {
-      loadData();
-    });
-    const unsubscribePayments = subscribeToTable('payments', () => {
-      loadData();
-    });
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleRefresh = (delayMs = 400) => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        if (isMounted) loadData();
+      }, delayMs);
+    };
+
+    // 1. Multiplexed Supabase Realtime channel with 400ms debounce to avoid duplicate payment queries
+    const coreSyncChannel = supabase
+      .channel('dashboard_core_sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, () => scheduleRefresh(400))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => scheduleRefresh(450))
+      .subscribe();
 
     // 2. Mobile wake-up & browser tab focus listeners
     const handleWakeup = () => {
       if (document.visibilityState === 'visible') {
-        loadData();
+        scheduleRefresh(350);
       }
     };
 
@@ -2494,11 +2560,12 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
       if (document.visibilityState === 'visible') {
         loadData();
       }
-    }, 25000);
+    }, 180000); // 3 min (era 25 s): reduce drastic egress; Realtime acoperă actualizările imediate
 
     return () => {
-      unsubscribeMembers();
-      unsubscribePayments();
+      isMounted = false;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      supabase.removeChannel(coreSyncChannel);
       document.removeEventListener('visibilitychange', handleWakeup);
       window.removeEventListener('focus', handleWakeup);
       clearInterval(pollInterval);
@@ -2554,9 +2621,17 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
     });
   };
 
+  const handleDeleteMember = (deletedId: string) => {
+    setMembers(prev => prev.filter(m => m.id !== deletedId));
+  };
+
   const [experienceMode, setExperienceMode] = useState<'easy' | 'advanced'>(() => {
     if (typeof window === 'undefined') return 'easy';
-    return (localStorage.getItem('ui_experience_mode') as 'easy' | 'advanced') || 'easy';
+    try {
+      return (localStorage.getItem('ui_experience_mode') as 'easy' | 'advanced') || 'easy';
+    } catch {
+      return 'easy';
+    }
   });
 
   const MENU_CATEGORIES: { title: string; items: { id: string; label: string; icon: any; count?: number }[] }[] = useMemo(() => {
@@ -2566,21 +2641,21 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
           {
             title: "General",
             items: [
-              { id: 'dashboard', label: 'Panou Principal', icon: Home },
+              { id: 'dashboard', label: 'Panou principal', icon: Home },
             ]
           },
           {
-            title: "Hub-uri Administrative",
+            title: "Administrare",
             items: [
-              { id: 'hub_admin_echipa', label: 'Membri & Echipă', icon: Users },
-              { id: 'hub_admin_finante', label: 'Finanțe & Trezorerie', icon: PieChart },
-              { id: 'hub_admin_comunitate', label: 'Decizii & Comunitate', icon: Megaphone },
+              { id: 'hub_admin_echipa', label: 'Membri și echipă', icon: Users },
+              { id: 'hub_admin_finante', label: 'Finanțe și trezorerie', icon: PieChart },
+              { id: 'hub_admin_comunitate', label: 'Decizii și comunitate', icon: Megaphone },
             ]
           },
           {
             title: "Cont",
             items: [
-              { id: 'profil', label: 'Profilul Meu', icon: User }
+              { id: 'profil', label: 'Profilul meu', icon: User }
             ]
           }
         ];
@@ -2595,16 +2670,16 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
           ]
         },
         {
-          title: "Activitate & Social",
+          title: "Activitate",
           items: [
-            { id: 'hub_activitate', label: 'Activitate & Prezență', icon: CheckCircle },
-            { id: 'hub_comunitate', label: 'Social & Comunitate', icon: MessageSquare },
+            { id: 'hub_activitate', label: 'Activitate și prezență', icon: CheckCircle },
+            { id: 'hub_comunitate', label: 'Comunitate', icon: MessageSquare },
           ]
         },
         {
           title: "Cont",
           items: [
-            { id: 'profil', label: 'Profilul Meu', icon: User }
+            { id: 'profil', label: 'Profilul meu', icon: User }
           ]
         }
       ];
@@ -2615,26 +2690,26 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
       {
         title: "General",
         items: [
-          { id: 'dashboard', label: 'Panou Principal', icon: Home },
+          { id: 'dashboard', label: 'Panou principal', icon: Home },
           { id: 'repartizare', label: 'Repartizare', icon: Users2 },
           { id: 'prezenta', label: 'Prezență', icon: CheckCircle },
           { id: 'calendar', label: 'Calendar', icon: CalendarIcon },
         ]
       },
       {
-        title: "Oameni & Social",
+        title: "Oameni",
         items: [
           ...(isAdmin ? [{ id: 'membri', label: 'Membri', icon: Users }] : []),
           { id: 'kudos', label: 'Kudos & Aprecieri', icon: Heart },
         ]
       },
       {
-        title: "Idei & Inițiative",
+        title: "Idei și inițiative",
         items: [
           { id: 'idei', label: 'Sondaje', icon: PieChart },
-          { id: 'proiecte', label: 'Idei Proiecte', icon: FileText },
-          ...(isAdmin ? [{ id: 'comunitate', label: 'Idei Comunitate', icon: Globe }] : []),
-          { id: 'sugestii', label: 'Casetă Sugestii', icon: MessageSquarePlus },
+          { id: 'proiecte', label: 'Idei de proiecte', icon: FileText },
+          ...(isAdmin ? [{ id: 'comunitate', label: 'Idei din comunitate', icon: Globe }] : []),
+          { id: 'sugestii', label: 'Casetă de sugestii', icon: MessageSquarePlus },
           { id: 'stiri', label: 'Știri', icon: Megaphone },
         ]
       },
@@ -2646,15 +2721,15 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
         ]
       }] : []),
       ...(isTrezorierMaster ? [{
-        title: "Securitate & Control",
+        title: "Control",
         items: [
-          { id: 'audit', label: '🛡️ Audit Master', icon: ShieldAlert }
+          { id: 'audit', label: 'Audit Master', icon: ShieldAlert }
         ]
       }] : []),
       {
         title: "Cont",
         items: [
-          { id: 'profil', label: 'Profilul Meu', icon: User }
+          { id: 'profil', label: 'Profilul meu', icon: User }
         ]
       }
     ];
@@ -2688,6 +2763,7 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
         <AdminTeamHub
           members={members}
           onUpdateMember={handleUpdateMember}
+          onMemberDeleted={handleDeleteMember}
           onAddMemberClick={() => setIsMemberModalOpen(true)}
           isAdmin={isAdmin}
           currentUserId={currentUserObj?.id || ''}
@@ -2724,12 +2800,14 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
     // 2. Fallback / Subtab Routing for Easy Mode (Deep Linking from Notifications & Palette)
     if (experienceMode === 'easy') {
       if (isAdmin) {
-        if (activeSection === 'membri' || activeSection === 'repartizare' || activeSection === 'prezenta') {
+        if (activeSection === 'membri' || activeSection === 'repartizare' || activeSection === 'prezenta' || activeSection === 'calendar' || activeSection === 'evenimente' || activeSection === 'eveniment' || activeSection === 'events') {
+          const mappedTeamTab = (activeSection === 'membri' || activeSection === 'repartizare' || activeSection === 'prezenta') ? activeSection : 'calendar';
           return (
             <AdminTeamHub
-              initialSubtab={activeSection}
+              initialSubtab={mappedTeamTab}
               members={members}
               onUpdateMember={handleUpdateMember}
+              onMemberDeleted={handleDeleteMember}
               onAddMemberClick={() => setIsMemberModalOpen(true)}
               isAdmin={isAdmin}
               currentUserId={currentUserObj?.id || ''}
@@ -2799,11 +2877,11 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
     // 3. Standard Routing (Advanced Mode or Dedicated Views)
     switch (activeSection) {
       case 'dashboard': return (
-        <ViewDashboard 
-          members={members} 
-          currentUserObj={currentUserObj} 
-          isAdmin={isAdmin} 
-          onNavigateToSection={setActiveSection} 
+        <ViewDashboard
+          members={members}
+          currentUserObj={currentUserObj}
+          isAdmin={isAdmin}
+          onNavigateToSection={setActiveSection}
           onRedirectToExcuse={(eventId) => {
             setPreselectedEventIdForExcuse(eventId);
             setActiveSection(experienceMode === 'easy' ? (isAdmin ? 'hub_admin_echipa' : 'hub_activitate') : 'prezenta');
@@ -2822,6 +2900,7 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
         <MembersView
           members={members}
           onUpdateMember={handleUpdateMember}
+          onMemberDeleted={handleDeleteMember}
           onAddMemberClick={() => setIsMemberModalOpen(true)}
           isAdmin={isAdmin}
           initialSearchTerm={membersViewSeed.search}
@@ -2830,28 +2909,28 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
         />
       );
       case 'prezenta': return (
-        <AttendanceView 
-          members={members} 
-          onUpdateMember={handleUpdateMember} 
-          isAdmin={isAdmin} 
+        <AttendanceView
+          members={members}
+          onUpdateMember={handleUpdateMember}
+          isAdmin={isAdmin}
           currentUserId={currentUserObj?.id || ''}
           currentUserObj={currentUserObj}
           preselectedEventId={preselectedEventIdForExcuse}
         />
       );
       case 'kudos': return (
-        <KudosView 
-          currentUserId={currentUserObj?.id || ''} 
-          currentUsername={currentUserObj?.username || username || ''} 
-          members={members} 
+        <KudosView
+          currentUserId={currentUserObj?.id || ''}
+          currentUsername={currentUserObj?.username || username || ''}
+          members={members}
         />
       );
       case 'sugestii': return (
-        <SuggestionsView 
-          currentUserId={currentUserObj?.id || ''} 
-          currentUsername={currentUserObj?.username || username || ''} 
-          isAdmin={isAdmin} 
-          members={members} 
+        <SuggestionsView
+          currentUserId={currentUserObj?.id || ''}
+          currentUsername={currentUserObj?.username || username || ''}
+          isAdmin={isAdmin}
+          members={members}
         />
       );
       case 'calendar':
@@ -2859,8 +2938,8 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
       case 'eveniment':
       case 'events':
         return (
-          <EventsView 
-            isAdmin={isAdmin} 
+          <EventsView
+            isAdmin={isAdmin}
             members={members}
             currentUserId={currentUserObj?.id || ''}
             currentUserObj={currentUserObj}
@@ -2896,18 +2975,18 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
         />
       );
       case 'profil': return (
-        <ViewProfile 
-          currentUserObj={currentUserObj} 
-          onUpdateMember={handleUpdateMember} 
-          members={members} 
+        <ViewProfile
+          currentUserObj={currentUserObj}
+          onUpdateMember={handleUpdateMember}
+          members={members}
         />
       );
       default: return (
-        <ViewDashboard 
-          members={members} 
-          currentUserObj={currentUserObj} 
-          isAdmin={isAdmin} 
-          onNavigateToSection={setActiveSection} 
+        <ViewDashboard
+          members={members}
+          currentUserObj={currentUserObj}
+          isAdmin={isAdmin}
+          onNavigateToSection={setActiveSection}
           onRedirectToExcuse={(eventId) => {
             setPreselectedEventIdForExcuse(eventId);
             setActiveSection(experienceMode === 'easy' ? (isAdmin ? 'hub_admin_echipa' : 'hub_activitate') : 'prezenta');
@@ -2922,66 +3001,11 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
 
   if (loading) {
     return (
-      <div className="dashboard-shell min-h-screen flex items-center justify-center" style={{ background: 'var(--adm-bg)' }}>
-        <div className="w-10 h-10 border-4 border-[#89cff0] border-t-transparent rounded-full animate-spin"></div>
+      <div className="dashboard-shell min-h-screen flex items-center justify-center" style={{ background: 'var(--paper)' }}>
+        <div role="status" aria-label="Se încarcă" className="w-10 h-10 border-4 border-[color:var(--rotary-blue)] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
-
-  interface ThemeConfig {
-    /** 2-3 real colors forming this section's mesh gradient (not a single flat tone). */
-    colors: string[];
-  }
-
-  // Twisted Palette: '#89cff0' (Baby Blue), '#0F172A' (Navy Blue), '#ffeacd' (Cream), '#475569' (Slate Gray)
-  // Each section gets a distinct pair/trio from the brand palette so the aurora mesh actually shifts hue, not just a repeated flat color.
-  const SECTION_THEMES: Record<string, ThemeConfig> = {
-    dashboard: { colors: ['#89cff0', '#ffeacd', '#475569'] },
-    repartizare: { colors: ['#89cff0', '#ffeacd'] },
-    membri: { colors: ['#89cff0', '#0F172A'] },
-    prezenta: { colors: ['#ffeacd', '#89cff0'] },
-    calendar: { colors: ['#89cff0', '#475569'] },
-    idei: { colors: ['#ffeacd', '#89cff0'] },
-    proiecte: { colors: ['#0F172A', '#89cff0'] },
-    stiri: { colors: ['#475569', '#89cff0'] },
-    comunitate: { colors: ['#475569', '#89cff0'] },
-    istoric: { colors: ['#0F172A', '#ffeacd'] },
-    buget: { colors: ['#89cff0', '#ffeacd'] },
-    rapoarte: { colors: ['#ffeacd', '#475569'] },
-    audit: { colors: ['#0F172A', '#89cff0'] },
-    profil: { colors: ['#475569', '#89cff0'] },
-    hub_activitate: { colors: ['#89cff0', '#ffeacd'] },
-    hub_comunitate: { colors: ['#475569', '#89cff0'] },
-    hub_admin_echipa: { colors: ['#89cff0', '#0F172A'] },
-    hub_admin_finante: { colors: ['#89cff0', '#ffeacd'] },
-    hub_admin_comunitate: { colors: ['#475569', '#ffeacd'] },
-  };
-
-  const currentTheme = SECTION_THEMES[activeSection] || SECTION_THEMES.dashboard;
-  const themeColor = currentTheme.colors[0];
-
-  // Returns white or dark text based on background luminance
-  const getContrastColor = (hex: string) => {
-    const c = hex.replace('#', '');
-    const r = parseInt(c.substring(0, 2), 16);
-    const g = parseInt(c.substring(2, 4), 16);
-    const b = parseInt(c.substring(4, 6), 16);
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    return luminance > 0.5 ? '#0A0C10' : '#FFFFFF';
-  };
-  const themeTextColor = getContrastColor(themeColor);
-
-  // For elements on dark backgrounds (sidebar, header), pick a visible accent color
-  const visibleThemeColor = (() => {
-    const c = themeColor.replace('#', '');
-    const r = parseInt(c.substring(0, 2), 16);
-    const g = parseInt(c.substring(2, 4), 16);
-    const b = parseInt(c.substring(4, 6), 16);
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-    if (lum > 0.25) return themeColor;
-    // Fallback to second color in palette if primary is too dark
-    return currentTheme.colors[1] || themeColor;
-  })();
 
   const commandPaletteNavItems: CommandNavItem[] = [
     ...MENU_CATEGORIES.flatMap(cat =>
@@ -2991,21 +3015,30 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
 
   return (
     <div
-      className="dashboard-shell h-screen font-anthropic flex relative overflow-hidden"
+      className="dashboard-shell h-screen h-dvh font-[family-name:var(--font-ui)] text-[color:var(--ink)] flex relative overflow-hidden"
       style={{
-        '--theme-color': themeColor,
-        background: 'var(--adm-bg)',
-        transition: '--theme-color 1.2s ease, background 0.3s ease'
+        '--theme-color': 'var(--rotary-blue)',
+        background: 'var(--paper)',
+        transition: 'background 0.2s ease'
       } as React.CSSProperties}
     >
-
-      {/* Dynamic Animated Background */}
-      <AuroraBackground colors={currentTheme.colors} />
+      {/* Skip link: first focusable element. Uses preventDefault + programmatic focus
+          so the URL hash (used for app routing in main.tsx) is never changed. */}
+      <a
+        href="#dashboard-main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('dashboard-main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2.5 focus:rounded-[4px] focus:bg-[var(--ink)] focus:text-[color:var(--paper)] focus:text-sm focus:font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[color:var(--rotary-blue)]"
+      >
+        Sari la conținut
+      </a>
 
       {/* Mobile Sidebar Overlay (Closes sidebar on tap outside) */}
       {isMobileSidebarOpen && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden cursor-pointer"
+          className="fixed inset-0 bg-[rgba(16,29,52,0.55)] z-40 lg:hidden cursor-pointer"
           onClick={() => setIsMobileSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -3014,125 +3047,138 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
       {/* Sidebar Navigation */}
       <aside
         id="adm-sidebar-nav"
-        className={`adm-sidebar fixed h-screen top-0 left-0 flex flex-col z-50 overflow-hidden transition-all duration-300 lg:translate-x-0 ${
+        className={`adm-sidebar fixed h-screen h-dvh top-0 left-0 flex flex-col z-50 overflow-hidden bg-[var(--paper-card)] border-r border-[var(--line)] transition-[width,transform] duration-200 motion-reduce:transition-none lg:translate-x-0 ${
           isSidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
         } w-72 max-w-[85vw] ${
-          isMobileSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'
+          isMobileSidebarOpen ? 'translate-x-0 shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)]' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="px-5 pt-[max(1.5rem,env(safe-area-inset-top,1.5rem))] pb-4 flex flex-col items-center relative border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="px-5 pt-[max(1.5rem,env(safe-area-inset-top,1.5rem))] pb-4 flex flex-col items-center relative border-b border-[var(--line)] shrink-0">
           {/* Close button for mobile sidebar */}
           <button
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="lg:hidden absolute top-[max(1rem,env(safe-area-inset-top,1rem))] right-4 p-2.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-[2px] transition-colors cursor-pointer"
+            className="lg:hidden absolute top-[max(1rem,env(safe-area-inset-top,1rem))] right-4 min-w-10 min-h-10 inline-flex items-center justify-center p-2.5 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[var(--line)] rounded-[4px] transition-colors duration-150 cursor-pointer focus-ring"
+            type="button"
             title="Închide"
             aria-label="Închide meniul"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
           {/* Desktop collapse toggle */}
           <button
+            type="button"
             onClick={() => setIsSidebarCollapsed(v => !v)}
-            className="hidden lg:flex absolute top-4 right-3 p-1.5 text-slate-400 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-500 dark:hover:text-white dark:hover:bg-slate-800 rounded-[2px] transition-colors cursor-pointer"
+            className="hidden lg:flex absolute top-4 right-3 p-1.5 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[var(--line)] rounded-[4px] transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
             title={isSidebarCollapsed ? 'Expandează' : 'Restrânge'}
+            aria-label="Meniu lateral extins"
+            aria-expanded={!isSidebarCollapsed}
+            aria-controls="adm-sidebar-nav"
           >
-            {isSidebarCollapsed ? <ChevronsRight size={15} /> : <ChevronsLeft size={15} />}
+            {isSidebarCollapsed ? <ChevronsRight size={15} aria-hidden="true" /> : <ChevronsLeft size={15} aria-hidden="true" />}
           </button>
 
           <img
             src="/logo.png"
             alt="Interact Camena Logo"
-            className={`w-auto object-contain mb-3 transition-all duration-300 ${isSidebarCollapsed ? 'h-9' : 'h-14'}`}
+            className={`w-auto object-contain mb-3 transition-[height] duration-200 ${isSidebarCollapsed ? 'h-9' : 'h-14'}`}
           />
           {!isSidebarCollapsed && (
-            <div className="adm-meta-label flex items-center gap-2 text-center text-slate-700 dark:text-slate-300 font-bold font-title">
-              <span className="w-1.5 h-1.5 shrink-0 rounded-full" style={{ backgroundColor: themeColor }} />
+            <div className="text-xs text-center text-[color:var(--ink-soft)]">
               District 2241 · Piatra-Neamț
             </div>
           )}
         </div>
 
-        <div className="adm-sidebar-scroll p-3 space-y-5 flex-1 overflow-y-auto">
+        <nav aria-label="Navigație principală" className="adm-sidebar-scroll p-3 space-y-5 flex-1 overflow-y-auto">
           {MENU_CATEGORIES.map((category, idx) => (
             <div key={idx}>
               {!isSidebarCollapsed && (
-                <h3 className="adm-meta-label flex items-center gap-2 px-3 mb-1.5 text-slate-700 dark:text-slate-300 font-black font-title">
-                  <span className="h-px w-3 bg-slate-300 dark:bg-slate-700" />
+                <h3 className="px-4 mb-1 text-xs font-medium text-[color:var(--ink-soft)]">
                   {category.title}
                 </h3>
               )}
-              <nav className="space-y-1">
+              <div className="space-y-1">
                 {category.items.map(item => {
                   const isActive = activeSection === item.id;
                   const Icon = item.icon;
                   return (
                     <button
+                      type="button"
                       key={item.id}
                       onClick={() => {
                         setActiveSection(item.id);
                         setIsMobileSidebarOpen(false);
                       }}
                       title={isSidebarCollapsed ? item.label : undefined}
-                      className={`adm-nav-item w-full flex items-center gap-3 py-2.5 font-bold transition-all rounded-[2px] ${
+                      aria-label={isSidebarCollapsed ? item.label : undefined}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={`adm-nav-item w-full min-h-10 flex items-center gap-3 py-2.5 transition-colors duration-150 rounded-[4px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--rotary-blue)] ${
                         isSidebarCollapsed ? 'justify-center px-0' : 'px-4'
-                      } ${isActive 
-                        ? 'active text-slate-900 dark:text-white bg-slate-200/80 dark:bg-slate-800 shadow-xs' 
-                        : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800/60'
+                      } ${isActive
+                        ? 'active text-[color:var(--ink)] bg-[var(--line)] font-semibold'
+                        : 'text-[color:var(--ink-soft)] font-medium hover:text-[color:var(--ink)] hover:bg-[var(--line)]'
                       }`}
                     >
                       <Icon
                         size={17}
-                        className="shrink-0 transition-colors duration-300"
-                        style={isActive ? { color: visibleThemeColor } : {}}
+                        className={`shrink-0 transition-colors duration-150 ${isActive ? 'text-[color:var(--rotary-blue)]' : ''}`}
+                        aria-hidden="true"
                       />
-                      {!isSidebarCollapsed && <span className="text-[13.5px] font-bold flex-1 text-left font-anthropic">{item.label}</span>}
+                      {!isSidebarCollapsed && <span className="text-sm flex-1 text-left">{item.label}</span>}
                       {!isSidebarCollapsed && item.id === 'comunitate' && unreadPitchesCount > 0 && (
-                        <span className="text-[9px] font-black px-2 py-0.5 rounded-[2px] border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-data">
+                        <span
+                          className="text-xs font-semibold tabular-nums text-[color:var(--rotary-blue)]"
+                          role="img"
+                          aria-label={`${unreadPitchesCount} ${unreadPitchesCount === 1 ? 'idee necitită' : 'idei necitite'}`}
+                        >
                           +{unreadPitchesCount}
                         </span>
                       )}
                     </button>
                   );
                 })}
-              </nav>
+              </div>
             </div>
           ))}
-        </div>
+        </nav>
 
-        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0.75rem))] border-t border-[var(--line)] shrink-0">
           <button
+            type="button"
             onClick={onLogout}
             title={isSidebarCollapsed ? 'Deconectare' : undefined}
-            className={`w-full flex items-center gap-3 py-2.5 rounded-[2px] text-rose-700 hover:text-rose-800 hover:bg-rose-50 dark:text-rose-400 dark:hover:text-rose-300 dark:hover:bg-rose-950/40 font-bold transition-all group cursor-pointer ${isSidebarCollapsed ? 'justify-center px-0' : 'px-4'}`}
+            aria-label={isSidebarCollapsed ? 'Deconectare' : undefined}
+            className={`w-full min-h-10 flex items-center gap-3 py-2.5 rounded-[4px] text-[color:var(--bad)] hover:bg-[var(--line)] font-medium transition-colors duration-150 group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--bad)] ${isSidebarCollapsed ? 'justify-center px-0' : 'px-4'}`}
           >
-            <LogOut size={17} className="shrink-0" />
-            {!isSidebarCollapsed && <span className="text-[13.5px] font-title">Deconectare</span>}
+            <LogOut size={17} className="shrink-0" aria-hidden="true" />
+            {!isSidebarCollapsed && <span className="text-sm">Deconectare</span>}
           </button>
         </div>
       </aside>
 
       <main
-        className={`flex-1 flex flex-col h-screen overflow-y-auto relative transition-all duration-300 ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}
+        id="dashboard-main"
+        tabIndex={-1}
+        className={`flex-1 flex flex-col h-screen h-dvh overflow-y-auto relative transition-[margin] duration-200 motion-reduce:transition-none focus:outline-none ${isSidebarCollapsed ? 'lg:ml-20' : 'lg:ml-64'}`}
       >
 
         {/* Header */}
-        <header className="adm-header sticky top-0 z-30 px-3 sm:px-6 pb-3 pt-[max(0.875rem,env(safe-area-inset-top,0.875rem))] sm:py-4 flex items-center justify-between backdrop-blur-md bg-white/90 dark:bg-[#0D111A]/90 border-b border-slate-200 dark:border-slate-800 shadow-xs">
+        <header className="adm-header sticky top-0 z-30 px-3 sm:px-6 pb-3 pt-[max(0.875rem,env(safe-area-inset-top,0.875rem))] sm:py-4 flex items-center justify-between bg-[var(--paper)] border-b border-[var(--line)]">
           <div className="flex-1 flex items-center gap-2 sm:gap-3 min-w-0">
             {/* Mobile Sidebar Hamburger Toggle */}
             <button
+              type="button"
               onClick={() => setIsMobileSidebarOpen(true)}
-              className="lg:hidden min-h-[42px] min-w-[42px] p-2 -ml-1 text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 rounded-[2px] transition-colors shrink-0 touch-manipulation border border-slate-200 dark:border-slate-700 flex items-center justify-center cursor-pointer"
+              className="lg:hidden min-h-[42px] min-w-[42px] p-2 -ml-1 text-[color:var(--ink)] hover:bg-[var(--line)] rounded-[4px] transition-colors duration-150 shrink-0 touch-manipulation border border-[var(--line)] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
               title="Meniu"
               aria-label="Deschide meniul"
+              aria-expanded={isMobileSidebarOpen}
+              aria-controls="adm-sidebar-nav"
             >
-              <Menu size={22} />
+              <Menu size={22} aria-hidden="true" />
             </button>
 
-            <div
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ backgroundColor: visibleThemeColor, transition: 'background-color 0.8s ease' }}
-            />
-            <h1 className="text-lg sm:text-xl md:text-2xl font-anthropicSerif italic font-bold text-slate-900 dark:text-white truncate">
+            <h1 className="text-lg sm:text-xl md:text-2xl font-[family-name:var(--font-display)] font-semibold text-[color:var(--ink)] truncate">
               {activeTitle}
             </h1>
           </div>
@@ -3141,37 +3187,49 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
             <ClockWidget events={events} />
 
             {/* Easy / Advanced Mode Toggle Switch */}
-            <div className="hidden sm:flex items-center p-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-100/90 dark:bg-slate-800/60 font-title shadow-xs">
+            <div className="hidden sm:flex items-center p-0.5 rounded-[4px] border border-[var(--line)] bg-[var(--paper-card)]" role="group" aria-label="Mod interfață">
               <button
+                type="button"
+                aria-pressed={experienceMode === 'easy'}
                 onClick={() => {
                   setExperienceMode('easy');
-                  localStorage.setItem('ui_experience_mode', 'easy');
-                  toast.success('🌱 Modul Simplificat activat');
+                  try {
+                    localStorage.setItem('ui_experience_mode', 'easy');
+                  } catch {
+                    // Storage unavailable – mode still applies for this session.
+                  }
+                  toast.success('Mod simplu activat');
                 }}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[3px] text-xs font-semibold transition-colors duration-150 cursor-pointer focus-ring ${
                   experienceMode === 'easy'
-                    ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--ink)] text-[color:var(--paper)]'
+                    : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
-                title="Mod Simplificat: Navigație compactă în hub-uri intuitive"
+                title="Mod simplu: secțiunile sunt grupate în câteva pagini"
               >
-                <Sparkles size={13} className={experienceMode === 'easy' ? 'text-emerald-500' : 'text-slate-500 dark:text-slate-400'} />
+                <Sparkles size={13} aria-hidden="true" />
                 <span>Simplu</span>
               </button>
               <button
+                type="button"
+                aria-pressed={experienceMode === 'advanced'}
                 onClick={() => {
                   setExperienceMode('advanced');
-                  localStorage.setItem('ui_experience_mode', 'advanced');
-                  toast.success('⚡ Modul Avansat activat');
+                  try {
+                    localStorage.setItem('ui_experience_mode', 'advanced');
+                  } catch {
+                    // Storage unavailable – mode still applies for this session.
+                  }
+                  toast.success('Mod avansat activat');
                 }}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[3px] text-xs font-semibold transition-colors duration-150 cursor-pointer focus-ring ${
                   experienceMode === 'advanced'
-                    ? 'bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs border border-slate-200 dark:border-slate-700'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[var(--ink)] text-[color:var(--paper)]'
+                    : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
-                title="Mod Avansat: Toate modulele și paginile separate"
+                title="Mod avansat: fiecare secțiune are pagina ei"
               >
-                <Zap size={13} className={experienceMode === 'advanced' ? 'text-blue-500' : 'text-slate-500 dark:text-slate-400'} />
+                <Zap size={13} aria-hidden="true" />
                 <span>Avansat</span>
               </button>
             </div>
@@ -3186,31 +3244,36 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
 
             {/* Light / Dark toggle */}
             <button
+              type="button"
               onClick={() => setThemeMode(m => m === 'dark' ? 'light' : 'dark')}
-              className="p-2 sm:p-2.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white transition-all shrink-0 cursor-pointer shadow-xs min-h-[38px] min-w-[38px] flex items-center justify-center"
+              className="p-2 sm:p-2.5 rounded-[4px] border border-[var(--line)] bg-[var(--paper-card)] hover:bg-[var(--line)] text-[color:var(--ink)] transition-colors duration-150 shrink-0 cursor-pointer min-h-10 min-w-10 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)]"
               title={themeMode === 'dark' ? 'Comută la mod luminos' : 'Comută la mod întunecat'}
+              aria-label="Mod întunecat"
+              aria-pressed={themeMode === 'dark'}
             >
-              {themeMode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+              {themeMode === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
             </button>
 
             {/* Search / command palette trigger */}
             <button
+              type="button"
               onClick={() => setIsCommandPaletteOpen(true)}
-              className="hidden md:flex items-center gap-2 pl-3.5 pr-2.5 py-2 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-sm text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-all w-48 shadow-xs cursor-pointer"
+              aria-label="Caută"
+              className="hidden md:flex items-center justify-center xl:justify-start gap-2 min-h-10 min-w-10 px-2.5 xl:pl-3.5 xl:pr-2.5 py-2 bg-[var(--paper-card)] hover:border-[color:var(--ink-soft)] border border-[var(--line)] rounded-[4px] text-sm text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] transition-colors duration-150 xl:w-48 cursor-pointer focus-ring"
             >
-              <Search size={15} className="shrink-0" />
-              <span className="flex-1 text-left truncate font-medium font-anthropic">Căutare...</span>
-              <kbd className="text-[9px] font-bold px-1.5 py-0.5 rounded-[2px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 font-data">⌘K</kbd>
+              <Search size={15} className="shrink-0" aria-hidden="true" />
+              <span className="hidden xl:inline flex-1 text-left truncate">Caută…</span>
+              <kbd className="hidden xl:inline-block text-[11px] font-semibold px-1.5 py-0.5 rounded-[3px] border border-[var(--line)] text-[color:var(--ink-soft)]">⌘K</kbd>
             </button>
 
             {/* User menu */}
             <div className="relative">
               {(() => {
                 const hour = new Date().getHours();
-                const greeting = (hour >= 5 && hour < 12) 
-                  ? 'Bună dimineața' 
-                  : (hour >= 12 && hour < 18) 
-                    ? 'Bună ziua' 
+                const greeting = (hour >= 5 && hour < 12)
+                  ? 'Bună dimineața'
+                  : (hour >= 12 && hour < 18)
+                    ? 'Bună ziua'
                     : 'Bună seara';
                 const userNickname = currentUserObj?.nickname?.trim() || currentUserObj?.name?.trim().split(' ')[0] || username;
                 const avatarInitial = (userNickname || 'U').charAt(0).toUpperCase();
@@ -3218,32 +3281,35 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
                 return (
                   <>
                     <button
+                      type="button"
+                      aria-expanded={isUserMenuOpen}
+                      aria-label={`Meniu cont: ${userNickname}`}
                       onClick={() => setIsUserMenuOpen(v => !v)}
-                      className="flex items-center gap-1.5 sm:gap-2.5 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800 pl-1.5 sm:pl-2.5 pr-2 sm:pr-3 py-1.5 rounded-[2px] border border-slate-200 dark:border-slate-700 transition-all cursor-pointer shadow-xs text-slate-900 dark:text-white min-h-[38px]"
+                      className="flex items-center gap-1.5 sm:gap-2.5 bg-[var(--paper-card)] hover:bg-[var(--line)] pl-1.5 sm:pl-2.5 pr-2 sm:pr-3 py-1.5 rounded-[4px] border border-[var(--line)] transition-colors duration-150 cursor-pointer text-[color:var(--ink)] min-h-10 focus-ring"
                     >
                       {(currentUserObj?.avatar || currentUserObj?.photo_url || currentUserObj?.photoUrl) ? (
                         <img
                           src={currentUserObj.avatar || currentUserObj.photo_url || currentUserObj.photoUrl}
                           alt=""
-                          className="w-7 h-7 rounded-[2px] object-cover border border-slate-200 dark:border-slate-700 shrink-0"
+                          className="w-7 h-7 rounded-full object-cover border border-[var(--line)] shrink-0"
                         />
                       ) : (
                         <div
-                          className="w-7 h-7 rounded-[2px] flex items-center justify-center font-bold text-sm shrink-0 font-title"
-                          style={{ background: themeColor, color: themeTextColor }}
+                          className="w-7 h-7 rounded-full flex items-center justify-center font-semibold text-sm shrink-0 bg-[var(--ink)] text-[color:var(--paper)]"
+                          aria-hidden="true"
                         >
                           {avatarInitial}
                         </div>
                       )}
-                      <div className="hidden sm:flex flex-col leading-tight text-left">
-                        <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold -mb-0.5 font-title">
+                      <div className="hidden xl:flex flex-col leading-tight text-left">
+                        <span className="text-[11px] text-[color:var(--ink-soft)] -mb-0.5">
                           {greeting}
                         </span>
-                        <span className="text-sm font-black text-slate-900 dark:text-white font-anthropic">
+                        <span className="text-sm font-semibold text-[color:var(--ink)]">
                           {userNickname}
                         </span>
                       </div>
-                      <ChevronDown size={14} className={`text-slate-400 dark:text-slate-500 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                      <ChevronDown size={14} aria-hidden="true" className={`text-[color:var(--ink-soft)] transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                     </button>
 
                     <AnimatePresence>
@@ -3251,58 +3317,62 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
                         <>
                           <div className="fixed inset-0 z-40" onClick={() => setIsUserMenuOpen(false)} />
                           <motion.div
-                            initial={{ opacity: 0, y: -8, scale: 0.97 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -8, scale: 0.97 }}
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
                             transition={{ duration: 0.15 }}
-                            className="absolute right-0 top-[calc(100%+0.5rem)] w-60 z-50 p-1.5 rounded-[2px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-xl font-anthropic"
+                            className="absolute right-0 top-[calc(100%+0.5rem)] w-60 z-50 p-1.5 rounded-[6px] bg-[var(--paper-card)] text-[color:var(--ink)] border border-[var(--line)] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)]"
                           >
-                            <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 mb-1">
-                              <div className="text-xs font-bold text-slate-900 dark:text-white font-anthropic truncate">
+                            <div className="px-3.5 py-2.5 border-b border-[var(--line)] mb-1">
+                              <div className="text-sm font-semibold text-[color:var(--ink)] truncate">
                                 {currentUserObj?.name || userNickname}
                               </div>
-                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-title font-bold uppercase tracking-wider mt-0.5">
-                                {currentUserObj?.role === 'admin' ? (currentUserObj.boardPosition || 'Board Member') : 'Voluntar'}
+                              <div className="text-xs text-[color:var(--ink-soft)] mt-0.5">
+                                {currentUserObj?.role === 'admin' ? (currentUserObj.boardPosition || 'Consiliul director') : 'Voluntar'}
                               </div>
                             </div>
-                            
+
                             {/* Easy / Advanced Mode Toggle in Dropdown */}
                             <button
                               onClick={() => {
                                 const next = experienceMode === 'easy' ? 'advanced' : 'easy';
                                 setExperienceMode(next);
-                                localStorage.setItem('ui_experience_mode', next);
+                                try {
+                                  localStorage.setItem('ui_experience_mode', next);
+                                } catch {
+                                  // Storage unavailable – mode still applies for this session.
+                                }
                                 setIsUserMenuOpen(false);
-                                toast.success(next === 'easy' ? '🌱 Modul Simplificat activat' : '⚡ Modul Avansat activat');
+                                toast.success(next === 'easy' ? 'Mod simplu activat' : 'Mod avansat activat');
                               }}
-                              className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-[2px] text-xs font-bold text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 text-left transition-colors cursor-pointer font-anthropic"
+                              className="w-full min-h-10 flex items-center justify-between px-3.5 py-2.5 rounded-[4px] text-sm text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[var(--line)] text-left transition-colors duration-150 cursor-pointer focus-ring"
                             >
                               <div className="flex items-center gap-2">
-                                {experienceMode === 'easy' ? <Sparkles size={14} className="text-emerald-500" /> : <Zap size={14} className="text-blue-500" />}
-                                <span>{experienceMode === 'easy' ? 'Treci la Mod Avansat' : 'Treci la Mod Simplu'}</span>
+                                {experienceMode === 'easy' ? <Zap size={14} aria-hidden="true" /> : <Sparkles size={14} aria-hidden="true" />}
+                                <span>{experienceMode === 'easy' ? 'Treci la modul avansat' : 'Treci la modul simplu'}</span>
                               </div>
-                              <span className="text-[10px] uppercase font-data font-black px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                                {experienceMode === 'easy' ? 'Easy' : 'Pro'}
+                              <span className="text-xs text-[color:var(--ink-soft)]">
+                                {experienceMode === 'easy' ? 'acum: simplu' : 'acum: avansat'}
                               </span>
                             </button>
 
                             <button
                               onClick={() => { setActiveSection('profil'); setIsUserMenuOpen(false); }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[2px] text-sm font-bold text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 text-left transition-colors cursor-pointer font-anthropic"
+                              className="w-full min-h-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] text-sm text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[var(--line)] text-left transition-colors duration-150 cursor-pointer focus-ring"
                             >
-                              <Settings size={15} className="text-slate-500 dark:text-slate-400" /> Profilul Meu
+                              <Settings size={15} aria-hidden="true" /> Profilul meu
                             </button>
                             <button
                               onClick={() => { setIsTutorialOpen(true); setIsUserMenuOpen(false); }}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[2px] text-sm font-bold text-slate-700 hover:text-slate-950 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 text-left transition-colors cursor-pointer font-anthropic"
+                              className="w-full min-h-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] text-sm text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[var(--line)] text-left transition-colors duration-150 cursor-pointer focus-ring"
                             >
-                              <Compass size={15} className="text-slate-500 dark:text-slate-400" /> Redeschide Turul
+                              <Compass size={15} aria-hidden="true" /> Reia turul ghidat
                             </button>
                             <button
                               onClick={onLogout}
-                              className="w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[2px] text-sm font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:text-rose-300 dark:hover:bg-rose-950/40 text-left transition-colors cursor-pointer font-anthropic"
+                              className="w-full min-h-10 flex items-center gap-2.5 px-3.5 py-2.5 rounded-[4px] text-sm text-[color:var(--bad)] hover:bg-[var(--line)] text-left transition-colors duration-150 cursor-pointer focus-ring"
                             >
-                              <LogOut size={15} /> Deconectare
+                              <LogOut size={15} aria-hidden="true" /> Deconectare
                             </button>
                           </motion.div>
                         </>
@@ -3322,10 +3392,10 @@ export function Dashboard({ username, currentMember, currentMemberId, onLogout }
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: easeOut }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2, ease: easeOut }}
             >
               <Suspense fallback={<ViewLoadingSkeleton />}>
                 {renderActiveView()}

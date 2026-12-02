@@ -3,149 +3,160 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Politica de Confidențialitate — Interact Camena Piatra-Neamț</title>
     <meta name="description" content="Politica oficială privind protecția datelor cu caracter personal a platformei Interact Camena Piatra-Neamț (Conform GDPR).">
     <link rel="icon" type="image/png" href="/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand_signature: { baby_blue: '#A0D8EF', taupe: '#475569', brown: '#101D34', cream: '#F9EBD1' },
-                        surface: { background: '#FFFFFF' },
-                        text: { executive_dark: '#101D34' }
-                    },
-                    fontFamily: {
-                        display: ['"Playfair Display"', 'serif'],
-                        headings: ['"Inter"', 'sans-serif']
-                    }
-                }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ornaments.css">
+    <style>
+        /* Paginile legale nu au comutator de temă: urmează preferința sistemului.
+           Valorile sunt cele din .dark din ornaments.css. */
+        :root { --field-border: color-mix(in srgb, var(--ink) 55%, var(--paper-card)); }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ink: #EDE7D8;
+                --ink-soft: #B6BDCB;
+                --paper: #0D1526;
+                --paper-card: #141E33;
+                --rotary-blue: #8DB4F0;
+                --line: rgba(237, 231, 216, 0.16);
             }
         }
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700&display=swap" rel="stylesheet">
+        html { color-scheme: light dark; }
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-ui);
+        }
+        h1, h2, h3 { font-family: var(--font-display); }
+        h3 { font-family: var(--font-ui); }
+        ::selection { background: var(--rotary-gold); color: #101D34; }
+        .doc a { text-underline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
-<body class="bg-surface-background text-text-executive_dark font-headings leading-relaxed antialiased">
-    <div class="max-w-4xl mx-auto px-6 py-12 lg:py-20">
-        
-        <!-- PROMINENT NAVIGATION BUTTON -->
-        <div class="mb-10">
-            <a href="/" class="inline-flex items-center gap-3 bg-brand_signature-brown hover:bg-slate-800 text-white font-bold text-sm uppercase tracking-wider px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
-                <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Înapoi la Pagina Principală
-            </a>
-        </div>
+<body class="leading-relaxed antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[4px] focus:bg-[color:var(--ink)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[color:var(--paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Sari la conținut</a>
+    <div class="mx-auto max-w-[46rem] px-5 py-8 sm:px-6 lg:py-14">
 
-        <header class="border-b border-gray-200 pb-8 mb-12">
-            <h1 class="font-display text-3xl lg:text-4xl font-bold text-text-executive_dark">Politica de Confidențialitate (GDPR)</h1>
-            <p class="text-sm text-brand_signature-taupe mt-2 font-medium">Ultima actualizare: 13 august 2026 | Versiunea 2.1 (Conformă Regulamentului UE 2016/679 & Reglementărilor GDPR)</p>
-        </header>
+        <a href="/" class="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[color:var(--field-border)] px-4 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">
+            <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Înapoi la Pagina Principală
+        </a>
 
-        <div class="space-y-10 text-[15px] text-gray-800">
-            <section class="bg-blue-50/60 p-6 rounded-2xl border border-blue-100 shadow-sm">
-                <h2 class="font-bold text-lg text-text-executive_dark mb-2">1. Operatorul de Date cu Caracter Personal</h2>
-                <p>Platforma digitală <strong>Interact Camena Piatra-Neamț</strong> este operată de <strong>Clubul Interact Camena Piatra-Neamț</strong>, organizație de voluntariat de tineret afiliată și patronată de <strong>Rotary Club Camena Piatra-Neamț</strong> (parte din District 2241 România și Republica Moldova), având sediul în Piatra-Neamț, Județul Neamț, România ("Clubul", "noi").</p>
-                <p class="mt-2 text-sm text-brand_signature-taupe">Pentru orice solicitare sau exercitare a drepturilor privind protecția datelor personale, ne puteți contacta direct la e-mail: <strong class="text-text-executive_dark">interact.camena@gmail.com</strong>.</p>
-            </section>
+        <main id="main" tabindex="-1" class="mt-8 focus:outline-none">
+        <article class="doc o-paper px-6 pb-10 pt-12 sm:px-10">
+            <span class="o-staple" aria-hidden="true"></span>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">2. Ce Date Colectăm și Prelucrăm</h2>
-                <p class="mb-3">Colectăm doar datele strict necesare desfășurării activităților de voluntariat și administrative ale Clubului:</p>
+            <header class="mb-8 border-b border-[color:var(--line)] pb-6">
+                <h1 class="text-[1.75rem] font-semibold leading-[1.1] text-[color:var(--ink)] sm:text-[2.5rem]">Politica de Confidențialitate (GDPR)</h1>
+                <p class="mt-3 text-sm text-[color:var(--ink-soft)]">Ultima actualizare: <time datetime="2026-08-13">13 august 2026</time> | Versiunea 2.1 (Conformă Regulamentului UE 2016/679 &amp; Reglementărilor GDPR)</p>
+            </header>
 
-                <div class="space-y-4">
-                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
-                        <h3 class="font-semibold text-text-executive_dark text-base mb-2">A. Date ale Membrilor & Voluntarilor Autentificați</h3>
-                        <ul class="list-disc pl-5 text-sm space-y-1.5">
-                            <li><strong>Date de identificare și profil:</strong> Nume, prenume, nume de utilizator, poreclă (nickname), fotografie de profil (avatar), funcție în comitetul de conducere;</li>
-                            <li><strong>Date de contact:</strong> Adresă de e-mail și număr de telefon;</li>
-                            <li><strong>Date de activitate de voluntariat:</strong> Prezențe/absente la întâlniri și proiecte, cereri de motivare a absențelor, ore de voluntariat contorizate, scoruri de implicare și insigne obținute;</li>
-                            <li><strong>Date financiare interne:</strong> Istoric cotizații achitate, restanțe, chitanțe emise în format PDF și semnături digitale pe chitanțe;</li>
-                            <li><strong>Date de sesiune & securitate:</strong> Token-uri criptografice de sesiune (JWT) generate la autentificare. Parolele sunt stocate exclusiv sub formă de hash-uri securizate (bcrypt).</li>
-                        </ul>
+            <div class="space-y-8 text-base leading-[1.7] text-[color:var(--ink)]">
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">1. Operatorul de Date cu Caracter Personal</h2>
+                    <p>Platforma digitală Interact Camena Piatra-Neamț este operată de Clubul Interact Camena Piatra-Neamț, organizație de voluntariat de tineret afiliată și patronată de Rotary Club Camena Piatra-Neamț (parte din District 2241 România și Republica Moldova), având sediul în Piatra-Neamț, Județul Neamț, România („Clubul”, „noi”).</p>
+                    <p class="mt-2">Pentru orice solicitare sau exercitare a drepturilor privind protecția datelor personale, ne puteți contacta direct la e-mail: <strong class="font-semibold">interact.camena@gmail.com</strong>.</p>
+                </section>
+
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">2. Ce Date Colectăm și Prelucrăm</h2>
+                    <p class="mb-4">Colectăm doar datele strict necesare desfășurării activităților de voluntariat și administrative ale Clubului:</p>
+
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold">A. Date ale Membrilor &amp; Voluntarilor Autentificați</h3>
+                            <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                                <li><strong>Date de identificare și profil:</strong> Nume, prenume, nume de utilizator, poreclă (nickname), fotografie de profil (avatar), funcție în comitetul de conducere;</li>
+                                <li><strong>Date de contact:</strong> Adresă de e-mail și număr de telefon;</li>
+                                <li><strong>Date de activitate de voluntariat:</strong> Prezențe/absente la întâlniri și proiecte, cereri de motivare a absențelor, ore de voluntariat contorizate, scoruri de implicare și insigne obținute;</li>
+                                <li><strong>Date financiare interne:</strong> Istoric cotizații achitate, restanțe, chitanțe emise în format PDF și semnături digitale pe chitanțe;</li>
+                                <li><strong>Date de sesiune &amp; securitate:</strong> Token-uri criptografice de sesiune (JWT) generate la autentificare. Parolele sunt stocate exclusiv sub formă de hash-uri securizate (bcrypt).</li>
+                            </ul>
+                        </div>
+
+                        <div>
+                            <h3 class="mb-2 text-base font-semibold">B. Date ale Vizitatorilor Publici (Propuneri de Proiecte / Pitches)</h3>
+                            <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                                <li>Atunci când un cetățean sau tânăr din comunitate trimite o idee de proiect prin formularul public, colectăm: Nume, prenume, e-mail, telefon și titlul/descrierea propunerii.</li>
+                            </ul>
+                        </div>
                     </div>
+                </section>
 
-                    <div class="bg-gray-50 p-5 rounded-xl border border-gray-200">
-                        <h3 class="font-semibold text-text-executive_dark text-base mb-2">B. Date ale Vizitatorilor Publici (Propuneri de Proiecte / Pitches)</h3>
-                        <ul class="list-disc pl-5 text-sm space-y-1.5">
-                            <li>Atunci când un cetățean sau tânăr din comunitate trimite o idee de proiect prin formularul public, colectăm: Nume, prenume, e-mail, telefon și titlul/descrierea propunerii.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">3. Protecția Datelor Minorilor &amp; Acordul Parental</h2>
+                    <p class="mb-3">Majoritatea voluntarilor din cadrul Clubului Interact Camena Piatra-Neamț sunt minori (elevi cu vârste între 12 și 18 ani). Respectăm cu strictețe reglementările legale (Art.&nbsp;8 GDPR și Codul Civil Român):</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Acord Parental:</strong> Prelucrarea datelor cu caracter personal ale membrilor minori se face doar cu acordul prealabil exprimat de părinți sau tutorii legali.</li>
+                        <li><strong>Dreptul la Imagine:</strong> Imaginile foto/video de grup surprinse în timpul proiectelor comunitare sunt utilizate exclusiv pentru promovarea non-profit a activităților caritabile ale clubului. Părinții sau tutorii pot solicita în orice moment retragerea sau ștergerea unei imagini prin trimiterea unui e-mail la <a href="mailto:interact.camena@gmail.com" class="rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">interact.camena@gmail.com</a>.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">3. Protecția Datelor Minorilor & Acordul Parental</h2>
-                <p class="mb-3">Majoritatea voluntarilor din cadrul Clubului Interact Camena Piatra-Neamț sunt minori (elevi cu vârste între 12 și 18 ani). Respectăm cu strictețe reglementările legale (Art. 8 GDPR și Codul Civil Român):</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Acord Parental:</strong> Prelucrarea datelor cu caracter personal ale membrilor minori se face doar cu acordul prealabil exprimat de părinți sau tutorii legali.</li>
-                    <li><strong>Dreptul la Imagine:</strong> Imaginile foto/video de grup surprinse în timpul proiectelor comunitare sunt utilizate exclusiv pentru promovarea non-profit a activităților caritabile ale clubului. Părinții sau tutorii pot solicita în orice moment retragerea sau ștergerea unei imagini prin trimiterea unui e-mail la <a href="mailto:interact.camena@gmail.com" class="font-semibold text-blue-600 underline">interact.camena@gmail.com</a>.</li>
-                </ul>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">4. Scopul și Temeiul Legal al Prelucrării</h2>
+                    <p class="mb-3">Prelucrăm datele în conformitate cu Art.&nbsp;6 din Regulamentul (UE) 2016/679 (GDPR):</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Administrarea activității de voluntariat (Interes Legitim / Consimțământ):</strong> Evidența membrilor, calculul orelor de voluntariat și acordarea adeverințelor/insignelor.</li>
+                        <li><strong>Gestiunea financiară internă (Interes Legitim):</strong> Evidența cotizațiilor de membru și eliberarea chitanțelor aferente.</li>
+                        <li><strong>Proiecte Comunitare (Interes Legitim):</strong> Evaluarea propunerilor de proiecte primite de la cetățeni.</li>
+                        <li><strong>Securitate IT (Interes Legitim &amp; Conformitate Audit):</strong> Asigurarea securității cibernetice a platformei prin politici Row Level Security (RLS) și jetoane JWT.</li>
+                    </ul>
+                    <p class="mt-4"><strong>Garanție anti-comercială:</strong> Nu vindem, nu închiriem și nu transmitem datele personale către terți în scopuri comerciale sau de marketing!</p>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">4. Scopul și Temeiul Legal al Prelucrării</h2>
-                <p class="mb-3">Prelucrăm datele în conformitate cu Art. 6 din Regulamentul (UE) 2016/679 (GDPR):</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Administrarea activității de voluntariat (Interes Legitim / Consimțământ):</strong> Evidența membrilor, calculul orelor de voluntariat și acordarea adeverințelor/insignelor.</li>
-                    <li><strong>Gestiunea financiară internă (Interes Legitim):</strong> Evidența cotizațiilor de membru și eliberarea chitanțelor aferente.</li>
-                    <li><strong>Proiecte Comunitare (Interes Legitim):</strong> Evaluarea propunerilor de proiecte primite de la cetățeni.</li>
-                    <li><strong>Securitate IT (Interes Legitim & Conformitate Audit):</strong> Asigurarea securității cibernetice a platformei prin politici Row Level Security (RLS) și jetoane JWT.</li>
-                </ul>
-                <p class="mt-3 font-medium text-red-700 bg-red-50 p-3.5 rounded-xl border border-red-100">
-                    🚫 **Garanție anti-comercială:** Nu vindem, nu închiriem și nu transmitem datele personale către terți în scopuri comerciale sau de marketing!
-                </p>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">5. Securitatea și Stocarea Datelor</h2>
+                    <p class="mb-3">Datele sunt stocate în condiții de înaltă securitate pe infrastructură cloud protejată:</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Găzduire Cloud Securizată:</strong> Baza de date este găzduită pe infrastructură Supabase Cloud (PostgreSQL), cu criptare AES-256 la nivel de disc și conexiuni securizate TLS 1.3;</li>
+                        <li><strong>Row Level Security (RLS):</strong> Fiecare tabelă are definite politici stricte de securitate la nivel de rând (membrii au acces doar la propriile date, iar administratorii gestionează datele necesare activității);</li>
+                        <li><strong>Protecție Autentificare:</strong> Autentificarea se efectuează prin jetoane temporare (JWT). Parolele nu sunt stocate în text clar.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">5. Securitatea și Stocarea Datelor</h2>
-                <p class="mb-3">Datele sunt stocate în condiții de înaltă securitate pe infrastructură cloud protejată:</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Găzduire Cloud Securizată:</strong> Baza de date este găzduită pe infrastructură <strong>Supabase Cloud (PostgreSQL)</strong>, cu criptare AES-256 la nivel de disc și conexiuni securizate TLS 1.3;</li>
-                    <li><strong>Row Level Security (RLS):</strong> Fiecare tabelă are definite politici stricte de securitate la nivel de rând (membrii au acces doar la propriile date, iar administratorii gestionează datele necesare activității);</li>
-                    <li><strong>Protecție Autentificare:</strong> Autentificarea se efectuează prin jetoane temporare (JWT). Parolele nu sunt stocate în text clar.</li>
-                </ul>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">6. Perioada de Păstrare a Datelor</h2>
+                    <p>Datele membrilor sunt păstrate pe întreaga durată a calității de membru activ. După încetarea calității de membru, datele sunt arhivate pentru o perioadă de maxim 3 ani (pentru istoricul activității de voluntariat), după care sunt șterse sau anonimizate.</p>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">6. Perioada de Păstrare a Datelor</h2>
-                <p>Datele membrilor sunt păstrate pe întreaga durată a calității de membru activ. După încetarea calității de membru, datele sunt arhivate pentru o perioadă de maxim 3 ani (pentru istoricul activității de voluntariat), după care sunt șterse sau anonimizate.</p>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">7. Drepturile Dumneavoastră conform GDPR</h2>
+                    <p class="mb-3">Conform GDPR, beneficiați de următoarele drepturi:</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Dreptul de acces (Art.&nbsp;15):</strong> Solicitarea confirmării și a unei copii a datelor personale;</li>
+                        <li><strong>Dreptul la rectificare (Art.&nbsp;16):</strong> Corectarea datelor inexacte sau completarea celor incomplete;</li>
+                        <li><strong>Dreptul la ștergere („Dreptul de a fi uitat” - Art.&nbsp;17):</strong> Solicitarea ștergerii datelor personale;</li>
+                        <li><strong>Dreptul la restricționarea prelucrării (Art.&nbsp;18):</strong> Limitarea temporară a prelucrării;</li>
+                        <li><strong>Dreptul la portabilitatea datelor (Art.&nbsp;20):</strong> Primirea datelor într-un format lizibil automat;</li>
+                        <li><strong>Dreptul de a depune plângere:</strong> Dreptul de a adresa o plângere către ANSPDCP (<a href="https://www.dataprotection.ro" target="_blank" rel="noopener" class="rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">www.dataprotection.ro</a>).</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">7. Drepturile Dumneavoastră conform GDPR</h2>
-                <p class="mb-3">Conform GDPR, beneficiați de următoarele drepturi:</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Dreptul de acces (Art. 15):</strong> Solicitarea confirmării și a unei copii a datelor personale;</li>
-                    <li><strong>Dreptul la rectificare (Art. 16):</strong> Corectarea datelor inexacte sau completarea celor incomplete;</li>
-                    <li><strong>Dreptul la ștergere ("Dreptul de a fi uitat" - Art. 17):</strong> Solicitarea ștergerii datelor personale;</li>
-                    <li><strong>Dreptul la restricționarea prelucrării (Art. 18):</strong> Limitarea temporară a prelucrării;</li>
-                    <li><strong>Dreptul la portabilitatea datelor (Art. 20):</strong> Primirea datelor într-un format lizibil automat;</li>
-                    <li><strong>Dreptul de a depune plângere:</strong> Dreptul de a adresa o plângere către **ANSPDCP** (<a href="https://www.dataprotection.ro" target="_blank" rel="noopener" class="underline font-semibold text-blue-600">www.dataprotection.ro</a>).</li>
-                </ul>
-            </section>
-
-            <section class="bg-gray-50 p-6 rounded-xl border border-gray-200">
-                <h2 class="font-bold text-lg text-text-executive_dark mb-2">8. Exercitarea Drepturilor & Contact</h2>
-                <p class="mb-2">Pentru exercitarea drepturilor dumneavoastră sau pentru orice întrebări legate de protecția datelor personale, ne puteți scrie la:</p>
-                <p class="font-bold text-brand_signature-taupe text-base">📩 <a href="mailto:interact.camena@gmail.com" class="underline hover:text-text-executive_dark">interact.camena@gmail.com</a></p>
-                <p class="text-xs text-gray-500 mt-2">Clubul Interact Camena Piatra-Neamț — Afiliat Rotary Club Camena Piatra-Neamț</p>
-            </section>
-        </div>
-
-        <!-- PROMINENT FOOTER NAVIGATION BUTTONS -->
-        <footer class="mt-16 pt-8 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6">
-            <p class="text-xs text-brand_signature-taupe">&copy; 2026 Interact Camena Piatra-Neamț. Toate drepturile rezervate.</p>
-            <div class="flex flex-wrap gap-4 justify-center">
-                <a href="/termeni-si-conditii.html" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-text-executive_dark font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl border border-gray-300 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    Termeni și Condiții
-                </a>
-                <a href="/politica-de-confidentialitate.html" class="inline-flex items-center gap-2 bg-text-executive_dark text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-sm hover:bg-slate-800 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    Politica de Confidențialitate
-                </a>
+                <section class="border-t border-[color:var(--line)] pt-6">
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">8. Exercitarea Drepturilor &amp; Contact</h2>
+                    <p>Pentru exercitarea drepturilor dumneavoastră sau pentru orice întrebări legate de protecția datelor personale, ne puteți scrie la:</p>
+                    <p class="mt-1"><a href="mailto:interact.camena@gmail.com" class="inline-flex min-h-[40px] items-center rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">interact.camena@gmail.com</a></p>
+                    <p class="mt-2 text-sm text-[color:var(--ink-soft)]">Clubul Interact Camena Piatra-Neamț — Afiliat Rotary Club Camena Piatra-Neamț</p>
+                </section>
             </div>
+        </article>
+        </main>
+
+        <footer class="mt-10 flex flex-col gap-4 border-t border-[color:var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm text-[color:var(--ink-soft)]">&copy; 2026 Interact Camena Piatra-Neamț</p>
+            <nav aria-label="Legal" class="flex flex-wrap gap-3">
+                <a href="/termeni-si-conditii.html" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[color:var(--field-border)] px-4 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Termeni și Condiții</a>
+                <a aria-current="page" href="/politica-de-confidentialitate.html" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[color:var(--rotary-blue)] bg-[color:var(--rotary-blue)] px-4 text-sm font-semibold text-[color:var(--paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Politica de Confidențialitate</a>
+            </nav>
         </footer>
     </div>
 </body>

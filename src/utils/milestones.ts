@@ -26,7 +26,7 @@ export function computeMemberMilestones(member: any, kudosCount: number = 0): {
   
   const totalEvents = p + u;
   const attendanceRate = totalEvents > 0 ? Math.round((p / totalEvents) * 100) : (p > 0 ? 100 : 0);
-  const isDebtFree = Number(member.debt ?? 0) === 0;
+  const isDebtFree = Number(member.totalDebt ?? member.debt ?? 0) === 0;
 
   // Tier level
   const tier = hours >= 50 || p >= 25 

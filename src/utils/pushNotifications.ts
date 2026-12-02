@@ -2,7 +2,7 @@
 // Web Push Notifications Service for Interact Camena Piatra-Neamț
 // Cross-Platform Support: Windows, macOS, Linux, Android (Chrome/Firefox/Edge), iOS 16.4+ (PWA)
 // ==============================================================================
-import { supabase } from '../supabase';
+import { supabase, getAccessToken } from '../supabase';
 import { formatRomaniaDate } from './romaniaTime';
 
 // Valid NIST P-256 ECDSA Public VAPID Key
@@ -414,14 +414,17 @@ export async function broadcastPushNotification({
   }
 
   // 2. Apel securizat către serverul backend de Web Push (/api/send-push și /api/send-push.php)
-  const endpoints = ['/api/send-push', '/api/send-push.php'];
+  // Autorizarea se face cu JWT-ul membrului logat (verificat pe server); nu există secret partajat în client.
+  const token = getAccessToken();
+  if (!token) return;
+  const endpoints = ['/api/send-push'];
   for (const ep of endpoints) {
     try {
       const res = await fetch(ep, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'X-Camena-Push-Auth': 'camena_internal_secure_dispatch_2026'
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           title,

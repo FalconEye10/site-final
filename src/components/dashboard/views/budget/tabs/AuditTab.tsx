@@ -4,6 +4,7 @@ import { Badge, EmptyState, Panel, Select, TableWrap, Td, TextInput, Th } from '
 import { AuditAction, AuditEntry } from '../types';
 import { TreasuryPayment } from '../../../../../utils/supabaseService';
 import { normalizeDiacritics } from '../../../../../utils/text';
+import { LazySignature } from '../../../../ui/LazySignature';
 
 const ACTION_COLORS: Record<AuditAction, string> = {
   Creare: 'var(--adm-acc-blue)',
@@ -58,8 +59,8 @@ type AuditRow =
       memberName: string;
       amount: number;
       month: string;
-      memberSignature: string;
-      treasurerSignature: string;
+      memberSignature?: string;
+      treasurerSignature?: string;
     };
 
 function toRows(entries: AuditEntry[], payments: TreasuryPayment[]): AuditRow[] {
@@ -78,25 +79,32 @@ function toRows(entries: AuditEntry[], payments: TreasuryPayment[]): AuditRow[] 
   return [...actionRows, ...paymentRows];
 }
 
-const SignatureThumb: React.FC<{ src?: string; label: string }> = ({ src, label }) =>
-  src ? (
-    <img
-      src={src}
-      alt={label}
-      className="h-8 w-16 object-contain"
-      style={{
-        background: '#ffffff',
-        borderRadius: 2,
-        border: '2px solid var(--adm-border-strong)',
-        boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
-        mixBlendMode: 'normal',
-      }}
-    />
-  ) : (
-    <span className="text-xs" style={{ color: 'var(--adm-ink-faint)' }}>
-      —
-    </span>
-  );
+const SignatureThumb: React.FC<{
+  src?: string;
+  label: string;
+  paymentId: string;
+  field: 'memberSignature' | 'treasurerSignature';
+}> = ({ src, label, paymentId, field }) => (
+  <LazySignature
+    paymentId={paymentId}
+    field={field}
+    src={src}
+    alt={label}
+    className="h-8 w-16 object-contain"
+    style={{
+      background: '#ffffff',
+      borderRadius: 2,
+      border: '2px solid var(--adm-border-strong)',
+      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.2)',
+      mixBlendMode: 'normal',
+    }}
+    fallback={
+      <span className="text-xs" style={{ color: 'var(--adm-ink-faint)' }}>
+        —
+      </span>
+    }
+  />
+);
 
 export const AuditTab: React.FC<{ entries: AuditEntry[]; duesPayments: TreasuryPayment[] }> = ({
   entries,
@@ -129,7 +137,7 @@ export const AuditTab: React.FC<{ entries: AuditEntry[]; duesPayments: TreasuryP
       subtitle="Jurnal append-only al operațiunilor financiare și încasărilor de cotizații"
       bodyClassName="p-0"
       actions={
-        <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider font-title text-slate-500">
+        <span className="flex items-center gap-1.5 text-xs font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink-soft)]">
           <Lock className="h-3 w-3" /> Imutabil
         </span>
       }
@@ -202,7 +210,7 @@ export const AuditTab: React.FC<{ entries: AuditEntry[]; duesPayments: TreasuryP
                     <Badge label={row.action} color={ACTION_COLORS[row.action] ?? 'var(--adm-ink-dim)'} />
                   </Td>
                   <Td>
-                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-xs font-bold text-[color:var(--ink)]">
                       {row.txCode || '—'}
                     </span>
                   </Td>
@@ -229,7 +237,7 @@ export const AuditTab: React.FC<{ entries: AuditEntry[]; duesPayments: TreasuryP
                     <Badge label={DUES_ACTION_LABEL} color={DUES_ACTION_COLOR} />
                   </Td>
                   <Td>
-                    <span className="font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
+                    <span className="font-mono text-xs font-bold text-[color:var(--ink)]">
                       {row.id}
                     </span>
                   </Td>
@@ -244,8 +252,8 @@ export const AuditTab: React.FC<{ entries: AuditEntry[]; duesPayments: TreasuryP
                   </Td>
                   <Td align="center">
                     <div className="flex items-center justify-center gap-1.5">
-                      <SignatureThumb src={row.memberSignature} label={`Semnătură ${row.memberName}`} />
-                      <SignatureThumb src={row.treasurerSignature} label="Semnătură Trezorier" />
+                      <SignatureThumb src={row.memberSignature} paymentId={row.id} field="memberSignature" label={`Semnătură ${row.memberName}`} />
+                      <SignatureThumb src={row.treasurerSignature} paymentId={row.id} field="treasurerSignature" label="Semnătură Trezorier" />
                     </div>
                   </Td>
                 </tr>

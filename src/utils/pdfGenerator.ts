@@ -156,7 +156,7 @@ export async function generateTreasuryPDF({ month, year, members }: PDFGeneratio
     // 2. Preluam toate platile din Supabase
     let allPayments: any[] = [];
     try {
-      const { data, error } = await supabase.from('payments').select('*');
+      const { data, error } = await supabase.from('payments').select('*').ilike('month', `%${month}%`).ilike('month', `%${year}%`);
       if (error) throw error;
       allPayments = data || [];
     } catch (e) {
@@ -189,7 +189,7 @@ export async function generateTreasuryPDF({ month, year, members }: PDFGeneratio
         const pMonth = normalizeStr(p.month);
 
         const isMemberMatch = (pMemId && pMemId === memIdNorm) || (pMemName && pMemName === memNameNorm);
-        const isMonthMatch = pMonth === targetMonthNorm || pMonth.includes(targetMonthOnly);
+        const isMonthMatch = pMonth === targetMonthNorm || (pMonth.includes(targetMonthOnly) && pMonth.includes(String(year)));
 
         return isMemberMatch && isMonthMatch;
       });

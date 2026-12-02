@@ -52,6 +52,7 @@ import { computeRunningBalances, nextTransactionCode, projectName } from '../sel
 import { processReceiptFile } from '../receiptUtils';
 import { EventData } from '../../../../../utils/supabaseService';
 import { toast } from '../../../../ui/Toast';
+import { openImageSafely, csvSafe } from '../../../../../utils/safeUrl';
 
 interface Props {
   transactions: Transaction[];
@@ -104,18 +105,18 @@ function exportTransactionsCSV(transactions: Transaction[], projects: BudgetProj
     ];
 
     const rows = transactions.map(tx => [
-      tx.code,
-      tx.date,
+      csvSafe(tx.code),
+      csvSafe(tx.date),
       tx.type === 'venit' ? 'Venit' : 'Cheltuială',
-      `"${(tx.category || '').replace(/"/g, '""')}"`,
-      `"${projectName(projects, tx.projectId).replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.category || '').replace(/"/g, '""')}"`,
+      `"${csvSafe(projectName(projects, tx.projectId)).replace(/"/g, '""')}"`,
       tx.amount,
       TX_STATUS_LABELS[tx.status] || tx.status,
-      `"${(tx.source || '').replace(/"/g, '""')}"`,
-      `"${(tx.paymentMethod || 'Nespecificat').replace(/"/g, '""')}"`,
-      `"${(tx.approvedBy || '').replace(/"/g, '""')}"`,
-      `"${(tx.notes || '').replace(/"/g, '""')}"`,
-      `"${(tx.documentUrl || '').replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.source || '').replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.paymentMethod || 'Nespecificat').replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.approvedBy || '').replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.notes || '').replace(/"/g, '""')}"`,
+      `"${csvSafe(tx.documentUrl || '').replace(/"/g, '""')}"`,
     ]);
 
     const csvContent = '\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\n');
@@ -522,7 +523,7 @@ export const TransactionsTab: React.FC<Props> = ({
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              className="adm-btn-ghost text-xs font-bold uppercase tracking-wider py-1.5 px-3"
+              className="adm-btn-ghost text-xs font-bold py-1.5 px-3"
               onClick={() => exportTransactionsCSV(filtered, projects)}
               title="Descarcă registrul curent în format CSV"
             >
@@ -530,7 +531,7 @@ export const TransactionsTab: React.FC<Props> = ({
             </button>
             <button
               type="button"
-              className="adm-btn-primary text-xs font-bold uppercase tracking-wider py-1.5 px-3"
+              className="adm-btn-primary text-xs font-bold py-1.5 px-3"
               onClick={() => openCreate('venit')}
             >
               <Plus className="h-3.5 w-3.5" /> Tranzacție Nouă
@@ -539,11 +540,11 @@ export const TransactionsTab: React.FC<Props> = ({
         }
       >
         {/* Filter Toolbar */}
-        <div className="flex flex-col gap-3 p-4 bg-slate-50/50 dark:bg-slate-900/30" style={{ borderBottom: '1px solid var(--adm-border)' }}>
+        <div className="flex flex-col gap-3 p-4 bg-[color:var(--paper)]" style={{ borderBottom: '1px solid var(--adm-border)' }}>
           {/* Quick Period Buttons */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 font-title">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1">
+            <div className="flex flex-wrap items-center gap-1.5 font-[family-name:var(--font-ui)]">
+              <span className="text-xs font-bold text-[color:var(--ink-soft)] mr-1 flex items-center gap-1">
                 <Calendar className="h-3.5 w-3.5" /> Perioadă:
               </span>
               {(
@@ -559,10 +560,10 @@ export const TransactionsTab: React.FC<Props> = ({
                   key={p.id}
                   type="button"
                   onClick={() => setPeriodFilter(p.id)}
-                  className={`px-2.5 py-1 rounded-[2px] text-xs font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-[4px] text-xs font-bold transition-all ${
                     periodFilter === p.id
-                      ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-sky-300 shadow-xs'
-                      : 'bg-white dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                      : 'bg-[color:var(--paper-card)] text-[color:var(--ink-soft)] border border-[color:var(--line)] hover:text-[color:var(--ink)]'
                   }`}
                 >
                   {p.label}
@@ -574,7 +575,7 @@ export const TransactionsTab: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={resetFilters}
-                className="flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-sky-500 hover:text-sky-600 transition-colors"
+                className="flex items-center gap-1 text-xs font-bold text-[color:var(--rotary-blue)] hover:text-[color:var(--rotary-blue)] transition-colors"
               >
                 <X className="h-3 w-3" /> Resetează ({activeFiltersCount} filtre)
               </button>
@@ -633,8 +634,8 @@ export const TransactionsTab: React.FC<Props> = ({
 
           {/* Custom Date Pickers (Shown if 'custom' period is active) */}
           {periodFilter === 'custom' && (
-            <div className="flex flex-wrap items-center gap-3 p-2 bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-500">Interval:</span>
+            <div className="flex flex-wrap items-center gap-3 p-2 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
+              <span className="text-xs font-bold text-[color:var(--ink-soft)]">Interval:</span>
               <div className="flex items-center gap-2">
                 <span className="text-xs">De la:</span>
                 <TextInput
@@ -707,7 +708,7 @@ export const TransactionsTab: React.FC<Props> = ({
                 return (
                   <tr
                     key={tx.id}
-                    className="adm-table-row hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                    className="adm-table-row hover:bg-[color:var(--paper)] transition-colors"
                   >
                     <Td>
                       <span className="adm-meta-label font-mono font-bold" style={{ color: 'var(--adm-ink-dim)' }}>
@@ -733,19 +734,19 @@ export const TransactionsTab: React.FC<Props> = ({
                       {!isExpense ? '+' : '−'}
                       {formatRON(tx.amount)} RON
                     </Td>
-                    <Td numeric align="right" className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <Td numeric align="right" className="text-xs font-semibold text-[color:var(--ink-soft)]">
                       {tx.status === 'platit' && progressiveBalance !== undefined ? (
                         <span
-                          className={`px-1.5 py-0.5 rounded-[2px] ${
+                          className={`px-1.5 py-0.5 rounded-[4px] ${
                             progressiveBalance >= 0
-                              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
-                              : 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                              ? 'bg-[color:var(--paper)] text-[color:var(--ok)]'
+                              : 'bg-[color:var(--paper)] text-[color:var(--bad)]'
                           }`}
                         >
                           {formatRON(progressiveBalance)} RON
                         </span>
                       ) : (
-                        <span className="text-slate-400">—</span>
+                        <span className="text-[color:var(--ink-soft)]">—</span>
                       )}
                     </Td>
                     <Td>
@@ -754,14 +755,14 @@ export const TransactionsTab: React.FC<Props> = ({
                     <Td className="max-w-[160px] truncate" title={tx.source}>
                       {tx.source || '—'}
                     </Td>
-                    <Td className="text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <Td className="text-xs text-[color:var(--ink-soft)] whitespace-nowrap">
                       {tx.paymentMethod || '—'}
                     </Td>
                     <Td align="center">
                       {hasProof ? (
                         <button
                           type="button"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-bold font-title hover:brightness-105 transition-all cursor-pointer shadow-2xs"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] text-xs font-bold font-[family-name:var(--font-ui)] hover:brightness-105 transition-colors cursor-pointer shadow-2xs"
                           onClick={() => setLightboxTx(tx)}
                           title="Vezi bonul fiscal / dovada justificativă"
                         >
@@ -792,7 +793,14 @@ export const TransactionsTab: React.FC<Props> = ({
                             className="adm-icon-btn"
                             aria-label={`Aprobă ${tx.code}`}
                             title="Aprobă tranzacția"
-                            onClick={() => onApprove(tx)}
+                            onClick={async () => {
+                              try {
+                                await onApprove(tx);
+                                toast.success('Tranzacția a fost aprobată.');
+                              } catch {
+                                toast.error('Eroare la aprobarea tranzacției în baza de date.');
+                              }
+                            }}
                             style={{ color: 'var(--adm-acc-emerald)' }}
                           >
                             <Check className="h-4 w-4" />
@@ -827,7 +835,7 @@ export const TransactionsTab: React.FC<Props> = ({
                         {/* Delete */}
                         <button
                           type="button"
-                          className="adm-icon-btn hover:text-rose-500"
+                          className="adm-icon-btn hover:text-[color:var(--bad)]"
                           aria-label={`Șterge ${tx.code}`}
                           title="Șterge definitiv"
                           onClick={() => setPendingDelete(tx)}
@@ -867,14 +875,14 @@ export const TransactionsTab: React.FC<Props> = ({
         {draft && (
           <div className="flex flex-col gap-4">
             {/* Segmented Type Picker */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800">
+            <div className="grid grid-cols-2 gap-2 p-1 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
               <button
                 type="button"
                 onClick={() => changeType('venit')}
-                className={`flex items-center justify-center gap-2 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                   draft.type === 'venit'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                    : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
               >
                 <ArrowUpRight className="h-4 w-4" /> Venit / Încasare (+)
@@ -882,10 +890,10 @@ export const TransactionsTab: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => changeType('cheltuiala')}
-                className={`flex items-center justify-center gap-2 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex items-center justify-center gap-2 py-2 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                   draft.type === 'cheltuiala'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-[color:var(--bad)] text-[color:var(--paper-card)] shadow-xs'
+                    : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
               >
                 <ArrowDownRight className="h-4 w-4" /> Cheltuială / Decont (−)
@@ -894,7 +902,7 @@ export const TransactionsTab: React.FC<Props> = ({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="ID Tranzacție">
-                <TextInput value={draft.code} readOnly disabled className="font-mono bg-slate-100 dark:bg-slate-800" />
+                <TextInput value={draft.code} readOnly disabled className="font-mono bg-[color:var(--paper)]" />
               </Field>
 
               <Field label="Data Efectuării" required error={errors.date}>
@@ -968,17 +976,17 @@ export const TransactionsTab: React.FC<Props> = ({
               </Field>
 
               {/* Proof / Receipt Attachment Section */}
-              <div className="sm:col-span-2 p-3 bg-slate-50 dark:bg-slate-900/60 rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="sm:col-span-2 p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                    Dovadă / Chitanță / Bon Fiscal {draft.type === 'cheltuiala' && <span className="text-rose-500">*</span>}
+                  <span className="text-xs font-bold text-[color:var(--ink)]">
+                    Dovadă / Chitanță / Bon Fiscal {draft.type === 'cheltuiala' && <span className="text-[color:var(--bad)]">*</span>}
                   </span>
-                  <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-[color:var(--ink-soft)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={isPhysicalReceipt}
                       onChange={e => setIsPhysicalReceipt(e.target.checked)}
-                      className="rounded text-sky-500"
+                      className="rounded text-[color:var(--rotary-blue)]"
                     />
                     <span>Chitanță fizică / Decont semnat la dosar</span>
                   </label>
@@ -996,8 +1004,8 @@ export const TransactionsTab: React.FC<Props> = ({
                     </Field>
 
                     <Field label="Sau Încarcă Bon / Factură" hint="Optimizat automat canvas la max 1200px JPEG">
-                      <label className="flex items-center justify-center gap-2 px-3 py-2 bg-white dark:bg-slate-800 border border-dashed border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                        <Upload className="h-4 w-4 text-sky-500" />
+                      <label className="flex items-center justify-center gap-2 px-3 py-2 bg-[color:var(--paper-card)] border border-dashed border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-bold text-[color:var(--ink-soft)] cursor-pointer hover:bg-[color:var(--paper)] transition-colors">
+                        <Upload className="h-4 w-4 text-[color:var(--rotary-blue)]" />
                         <span>
                           {uploadingReceipt
                             ? 'Se optimizează bonul…'
@@ -1018,20 +1026,20 @@ export const TransactionsTab: React.FC<Props> = ({
                 )}
 
                 {draft.receiptImage && !isPhysicalReceipt && (
-                  <div className="relative inline-flex items-center gap-3 p-2 bg-white dark:bg-slate-800 rounded-[2px] border border-slate-200 dark:border-slate-700">
+                  <div className="relative inline-flex items-center gap-3 p-2 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)]">
                     <img
                       src={draft.receiptImage}
                       alt="Preview Bon"
-                      className="h-16 w-auto max-w-[120px] object-cover rounded-[2px] border border-slate-200 dark:border-slate-700"
+                      className="h-16 w-auto max-w-[120px] object-cover rounded-[4px] border border-[color:var(--line)]"
                     />
                     <div className="text-xs space-y-0.5">
-                      <span className="font-bold text-emerald-800 dark:text-emerald-300 block">Bon atașat cu succes</span>
-                      <span className="text-[11px] text-slate-500 block">Optimizat și gata de salvare</span>
+                      <span className="font-bold text-[color:var(--ok)] block">Bon atașat cu succes</span>
+                      <span className="text-[11px] text-[color:var(--ink-soft)] block">Optimizat și gata de salvare</span>
                     </div>
                     <button
                       type="button"
                       onClick={() => setDraft({ ...draft, receiptImage: '' })}
-                      className="p-1 bg-rose-600 hover:bg-rose-700 text-white rounded-full ml-2"
+                      className="p-1 bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] rounded-full ml-2"
                       title="Elimină bonul"
                     >
                       <X className="h-3 w-3" />
@@ -1086,14 +1094,14 @@ export const TransactionsTab: React.FC<Props> = ({
           width="max-w-2xl"
           footer={
             <div className="flex flex-wrap items-center justify-between gap-3 w-full">
-              <span className="text-xs text-slate-500 font-data">
+              <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                 Dată: {lightboxTx.date} · Aprobator: {lightboxTx.approvedBy || 'Board'}
               </span>
               <div className="flex items-center gap-2">
                 {lightboxTx.receiptImage && (
                   <button
                     type="button"
-                    className="adm-btn-ghost text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                    className="adm-btn-ghost text-xs font-bold flex items-center gap-1.5"
                     onClick={() => {
                       const link = document.createElement('a');
                       link.href = lightboxTx.receiptImage!;
@@ -1106,7 +1114,7 @@ export const TransactionsTab: React.FC<Props> = ({
                 )}
                 <button
                   type="button"
-                  className="adm-btn-primary text-xs font-bold uppercase tracking-wider"
+                  className="adm-btn-primary text-xs font-bold"
                   onClick={() => setLightboxTx(null)}
                 >
                   Închide
@@ -1115,71 +1123,71 @@ export const TransactionsTab: React.FC<Props> = ({
             </div>
           }
         >
-          <div className="space-y-4 font-anthropic">
+          <div className="space-y-4 font-[family-name:var(--font-ui)]">
             {lightboxTx.receiptImage ? (
-              <div className="flex flex-col items-center justify-center p-3 bg-slate-900/10 dark:bg-slate-950/50 rounded-[2px] border border-slate-200 dark:border-slate-800">
+              <div className="flex flex-col items-center justify-center p-3 bg-[#101D34]/10 rounded-[4px] border border-[color:var(--line)]">
                 <img
                   src={lightboxTx.receiptImage}
                   alt={`Bon ${lightboxTx.code}`}
-                  className="max-h-[60vh] w-auto max-w-full object-contain rounded-[2px] shadow-sm cursor-zoom-in"
-                  onClick={() => window.open(lightboxTx.receiptImage, '_blank')}
+                  className="max-h-[60vh] w-auto max-w-full object-contain rounded-[4px] shadow-xs cursor-zoom-in"
+                  onClick={() => openImageSafely(lightboxTx.receiptImage)}
                   title="Fă clic pentru a deschide la rezoluție maximă"
                 />
-                <span className="mt-2 text-[11px] text-slate-400">
+                <span className="mt-2 text-[11px] text-[color:var(--ink-soft)]">
                   Fă clic pe imagine pentru a o deschide separat
                 </span>
               </div>
             ) : isValidUrl(lightboxTx.documentUrl) ? (
-              <div className="p-6 text-center space-y-3 bg-slate-50 dark:bg-slate-900/50 rounded-[2px] border border-slate-200 dark:border-slate-800">
-                <FileText className="h-10 w-10 text-sky-500 mx-auto" />
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+              <div className="p-6 text-center space-y-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
+                <FileText className="h-10 w-10 text-[color:var(--rotary-blue)] mx-auto" />
+                <p className="text-sm font-semibold text-[color:var(--ink)]">
                   Documentul justificativ este stocat pe un link extern (Google Drive / Cloud).
                 </p>
                 <a
                   href={lightboxTx.documentUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="adm-btn-primary inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
+                  className="adm-btn-primary inline-flex items-center gap-2 text-xs font-bold"
                 >
                   <LinkIcon className="h-4 w-4" /> Deschide Documentul în Tab Nou
                 </a>
               </div>
             ) : (
-              <div className="p-6 text-center text-slate-500 text-sm">
+              <div className="p-6 text-center text-[color:var(--ink-soft)] text-sm">
                 {lightboxTx.documentUrl || 'Chitanță fizică înregistrată la dosar.'}
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-slate-50 dark:bg-slate-900/60 rounded-[2px] border border-slate-200 dark:border-slate-800 text-xs font-data">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] text-xs font-[family-name:var(--font-ui)] tabular-nums">
               <div>
-                <span className="text-slate-500 block">Sumă</span>
-                <span className="font-bold text-slate-900 dark:text-white">{formatRON(lightboxTx.amount)} RON</span>
+                <span className="text-[color:var(--ink-soft)] block">Sumă</span>
+                <span className="font-bold text-[color:var(--ink)]">{formatRON(lightboxTx.amount)} RON</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Categorie</span>
-                <span className="font-bold text-slate-900 dark:text-white truncate block">{lightboxTx.category}</span>
+                <span className="text-[color:var(--ink-soft)] block">Categorie</span>
+                <span className="font-bold text-[color:var(--ink)] truncate block">{lightboxTx.category}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Metodă Plată</span>
-                <span className="font-bold text-slate-900 dark:text-white">{lightboxTx.paymentMethod || '—'}</span>
+                <span className="text-[color:var(--ink-soft)] block">Metodă Plată</span>
+                <span className="font-bold text-[color:var(--ink)]">{lightboxTx.paymentMethod || '—'}</span>
               </div>
               <div>
-                <span className="text-slate-500 block">Sursă / Beneficiar</span>
-                <span className="font-bold text-slate-900 dark:text-white truncate block">{lightboxTx.source || '—'}</span>
+                <span className="text-[color:var(--ink-soft)] block">Sursă / Beneficiar</span>
+                <span className="font-bold text-[color:var(--ink)] truncate block">{lightboxTx.source || '—'}</span>
               </div>
             </div>
 
             {lightboxTx.notes && (
-              <p className="text-xs text-slate-600 dark:text-slate-400 italic bg-slate-50/50 dark:bg-slate-900/30 p-2.5 rounded-[2px] border border-slate-200 dark:border-slate-800">
+              <p className="text-xs text-[color:var(--ink-soft)] italic bg-[color:var(--paper)] p-2.5 rounded-[4px] border border-[color:var(--line)]">
                 Observații: {lightboxTx.notes}
               </p>
             )}
 
             {/* Quick Reallocate / Repartizează Proiect */}
-            <div className="p-3 bg-sky-50/60 dark:bg-sky-950/30 rounded-[2px] border border-sky-200 dark:border-sky-800/60 space-y-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-title flex items-center justify-between">
+            <div className="p-3 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] space-y-2">
+              <span className="text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)] flex items-center justify-between">
                 <span>Repartizare Bon pe Buget de Proiect</span>
-                <span className="text-[11px] font-normal text-slate-500 font-data">
+                <span className="text-[11px] font-normal text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                   Curent: <strong>{projectName(projects, lightboxTx.projectId)}</strong>
                 </span>
               </span>
@@ -1203,7 +1211,7 @@ export const TransactionsTab: React.FC<Props> = ({
                   type="button"
                   onClick={() => handleReassignProject(lightboxTx, reassigningProjectId || lightboxTx.projectId || GENERAL_PROJECT_ID)}
                   disabled={savingReassign || (reassigningProjectId === lightboxTx.projectId && !reassigningProjectId)}
-                  className="px-3 py-2 bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white rounded-[2px] text-xs font-bold font-title uppercase tracking-wider cursor-pointer transition-colors shrink-0"
+                  className="px-3 py-2 bg-[color:var(--rotary-blue)] hover:opacity-90 disabled:opacity-50 text-[color:var(--paper-card)] rounded-[4px] text-xs font-bold font-[family-name:var(--font-ui)] cursor-pointer transition-colors shrink-0"
                 >
                   {savingReassign ? 'Se mută…' : 'Repartizează'}
                 </button>
@@ -1252,7 +1260,7 @@ export const TransactionsTab: React.FC<Props> = ({
           <div className="space-y-4">
             {/* Header Voucher Card */}
             <div
-              className="p-4 rounded-[2px] border text-center flex flex-col items-center justify-center gap-1"
+              className="p-4 rounded-[4px] border text-center flex flex-col items-center justify-center gap-1"
               style={{
                 background:
                   viewVoucher.type === 'venit'
@@ -1264,11 +1272,11 @@ export const TransactionsTab: React.FC<Props> = ({
                     : 'color-mix(in srgb, var(--adm-acc-rose) 30%, transparent)',
               }}
             >
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-bold text-[color:var(--ink-soft)]">
                 {viewVoucher.type === 'venit' ? 'Încasare / Venit Fonduri' : 'Dispoziție de Plată / Decont'}
               </span>
               <div
-                className="text-3xl font-extrabold font-data tracking-tight"
+                className="text-3xl font-semibold font-[family-name:var(--font-display)] tabular-nums tracking-tight"
                 style={{
                   color: viewVoucher.type === 'venit' ? 'var(--adm-acc-emerald)' : 'var(--adm-acc-rose)',
                 }}
@@ -1280,47 +1288,47 @@ export const TransactionsTab: React.FC<Props> = ({
             </div>
 
             {/* Details Grid */}
-            <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm bg-slate-50 dark:bg-slate-900/50 p-4 rounded-[2px] border border-slate-200 dark:border-slate-800 font-anthropic">
+            <div className="grid grid-cols-2 gap-3 text-xs sm:text-sm bg-[color:var(--paper)] p-4 rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Cod:</span>
-                <span className="font-bold text-slate-900 dark:text-white font-mono">{viewVoucher.code}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Cod:</span>
+                <span className="font-bold text-[color:var(--ink)] font-mono">{viewVoucher.code}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Data:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{viewVoucher.date}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Data:</span>
+                <span className="font-bold text-[color:var(--ink)]">{viewVoucher.date}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Categorie:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{viewVoucher.category}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Categorie:</span>
+                <span className="font-bold text-[color:var(--ink)]">{viewVoucher.category}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Proiect:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{projectName(projects, viewVoucher.projectId)}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Proiect:</span>
+                <span className="font-bold text-[color:var(--ink)]">{projectName(projects, viewVoucher.projectId)}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Sursă / Membru:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{viewVoucher.source || '—'}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Sursă / Membru:</span>
+                <span className="font-bold text-[color:var(--ink)]">{viewVoucher.source || '—'}</span>
               </div>
               <div>
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Metodă Plată:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{viewVoucher.paymentMethod || 'Nespecificat'}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Metodă Plată:</span>
+                <span className="font-bold text-[color:var(--ink)]">{viewVoucher.paymentMethod || 'Nespecificat'}</span>
               </div>
               <div className="col-span-2">
-                <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Aprobat / Procesat de:</span>
-                <span className="font-bold text-slate-900 dark:text-white">{viewVoucher.approvedBy || 'Board'}</span>
+                <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Aprobat / Procesat de:</span>
+                <span className="font-bold text-[color:var(--ink)]">{viewVoucher.approvedBy || 'Board'}</span>
               </div>
               {viewVoucher.notes && (
-                <div className="col-span-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                  <span className="text-slate-400 font-semibold block text-[11px] uppercase tracking-wider">Observații:</span>
-                  <p className="mt-1 text-xs text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{viewVoucher.notes}</p>
+                <div className="col-span-2 pt-2 border-t border-[color:var(--line)]">
+                  <span className="text-[color:var(--ink-soft)] font-semibold block text-[11px]">Observații:</span>
+                  <p className="mt-1 text-xs text-[color:var(--ink)] whitespace-pre-wrap">{viewVoucher.notes}</p>
                 </div>
               )}
             </div>
 
             {/* Proof Section */}
             {(viewVoucher.receiptImage || viewVoucher.documentUrl) && (
-              <div className="p-3 bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 space-y-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <div className="p-3 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] space-y-2">
+                <span className="text-xs font-bold text-[color:var(--ink-soft)] flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" /> Dovadă Justificativă:
                 </span>
                 {viewVoucher.receiptImage ? (
@@ -1328,7 +1336,7 @@ export const TransactionsTab: React.FC<Props> = ({
                     <img
                       src={viewVoucher.receiptImage}
                       alt="Dovadă Chitanță"
-                      className="max-h-64 mx-auto object-contain rounded-[2px] border border-slate-200 dark:border-slate-700"
+                      className="max-h-64 mx-auto object-contain rounded-[4px] border border-[color:var(--line)]"
                     />
                   </div>
                 ) : isValidUrl(viewVoucher.documentUrl) ? (
@@ -1336,12 +1344,12 @@ export const TransactionsTab: React.FC<Props> = ({
                     href={viewVoucher.documentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-500 hover:text-sky-600 underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[color:var(--rotary-blue)] hover:text-[color:var(--rotary-blue)] underline"
                   >
                     <LinkIcon className="h-3.5 w-3.5" /> Deschide Documentul Justificativ ({viewVoucher.documentUrl})
                   </a>
                 ) : (
-                  <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+                  <span className="text-xs text-[color:var(--ink-soft)] font-medium">
                     {viewVoucher.documentUrl}
                   </span>
                 )}
@@ -1376,7 +1384,7 @@ export const TransactionsTab: React.FC<Props> = ({
               Ești sigur că vrei să elimini tranzacția <strong style={{ color: 'var(--adm-ink)' }}>{pendingDelete.code}</strong> (
               {formatRON(pendingDelete.amount)} RON — {pendingDelete.category})?
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-[color:var(--ink-soft)]">
               Tranzacția va fi ștearsă imediat din registru și soldul va fi recalculat automat.
               Operațiunea de ștergere este înregistrată permanent în Audit Log.
             </p>

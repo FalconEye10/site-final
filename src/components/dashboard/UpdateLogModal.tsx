@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Sparkles, History, CheckCircle2, Search, 
-  X, ArrowRight, ShieldCheck, Zap, Calendar, Filter
+  X, ArrowRight, Calendar, Filter
 } from 'lucide-react';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { APP_VERSION, VERSION_HISTORY } from '../../version';
@@ -46,22 +46,22 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
     switch (type) {
       case 'major':
         return {
-          label: 'Lansare Majoră',
-          bg: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30',
-          dot: 'bg-purple-500'
+          label: 'Lansare majoră',
+          bg: 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border-[color:var(--line)]',
+          dot: 'bg-[color:var(--rotary-blue)]'
         };
       case 'minor':
         return {
-          label: 'Funcționalitate / Îmbunătățire',
-          bg: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/30',
-          dot: 'bg-sky-500'
+          label: 'Funcționalitate nouă',
+          bg: 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border-[color:var(--line)]',
+          dot: 'bg-[color:var(--rotary-blue)]'
         };
       case 'patch':
       default:
         return {
-          label: 'Corecție & Securitate',
-          bg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
-          dot: 'bg-emerald-500'
+          label: 'Corecții și securitate',
+          bg: 'bg-[color:var(--paper)] text-[color:var(--ok)] border-[color:var(--line)]',
+          dot: 'bg-[color:var(--ok)]'
         };
     }
   };
@@ -88,39 +88,34 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
   const latestBadge = getBadgeForType(latestRelease.type);
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-md font-anthropic">
+    <div className="fixed inset-0 z-[160] flex items-center justify-center p-3 sm:p-5 bg-[#101D34]/75 font-[family-name:var(--font-ui)]">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 18 }}
-        transition={{ type: 'spring', stiffness: 350, damping: 28 }}
-        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-white dark:bg-[#0E131F] border border-emerald-400/40 dark:border-emerald-400/30 rounded-[4px] shadow-2xl overflow-hidden font-anthropic my-auto"
+        transition={{ duration: 0.18, ease: 'easeOut' }}
+        className="relative w-full max-w-2xl max-h-[90vh] flex flex-col bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] overflow-hidden font-[family-name:var(--font-ui)] my-auto"
       >
-        {/* Top Glowing Header Strip */}
-        <div className="relative p-5 sm:p-6 bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white shrink-0 border-b border-emerald-500/20">
+        {/* Header */}
+        <div className="relative p-5 sm:p-6 bg-[color:var(--paper)] text-[color:var(--ink)] shrink-0 border-b border-[color:var(--line)]">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-[2px] bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-inner shrink-0">
-                <Sparkles size={22} />
+            <div>
+              <div className="flex items-baseline gap-2 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] tracking-tight">
+                  Ce s-a schimbat
+                </h2>
+                <span className="text-xs font-semibold font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)]">
+                  v{APP_VERSION}
+                </span>
               </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base sm:text-lg font-bold font-anthropicSerif text-white tracking-tight">
-                    Jurnal Actualizări Platformă
-                  </h2>
-                  <span className="text-[11px] font-bold font-data px-2 py-0.5 rounded-[2px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                    v{APP_VERSION}
-                  </span>
-                </div>
-                <p className="text-xs text-emerald-200/80 mt-0.5 font-anthropic">
-                  Bună, <span className="font-semibold text-white">{memberName}</span>! Află ce s-a schimbat pe platforma clubului.
-                </p>
-              </div>
+              <p className="text-sm text-[color:var(--ink-soft)] mt-0.5 font-[family-name:var(--font-ui)]">
+                Bună, <span className="font-semibold text-[color:var(--ink)]">{memberName}</span>. Iată noutățile de pe platformă.
+              </p>
             </div>
 
             <button
               onClick={onClose}
-              className="p-1.5 text-white/70 hover:text-white hover:bg-white/10 rounded-[2px] transition-colors cursor-pointer"
+              className="p-2.5 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper-card)] rounded-[4px] transition-colors cursor-pointer"
               title="Închide fereastra"
               aria-label="Închide"
             >
@@ -129,36 +124,36 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 mt-4 pt-3 border-t border-white/10 overflow-x-auto scrollbar-none">
+          <div className="flex items-center gap-2 mt-4 pt-3 border-t border-[color:var(--line)] overflow-x-auto scrollbar-none">
             <button
               onClick={() => setActiveTab('current')}
-              className={`px-3 py-1.5 rounded-[2px] text-xs font-bold font-title uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              className={`px-3 py-2 min-h-[40px] rounded-[4px] text-xs font-bold font-[family-name:var(--font-ui)] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
                 activeTab === 'current'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'bg-slate-950/20 text-white/80 hover:bg-slate-950/30 hover:text-white'
+                  ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)]'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper-card)] border border-transparent'
               }`}
             >
-              <Sparkles size={13} className={activeTab === 'current' ? 'text-emerald-600' : 'text-emerald-400'} />
+              <Sparkles size={13} />
               <span>Ce este nou (v{latestRelease.version})</span>
             </button>
 
             <button
               onClick={() => setActiveTab('all')}
-              className={`px-3 py-1.5 rounded-[2px] text-xs font-bold font-title uppercase tracking-wider transition-all cursor-pointer flex items-center gap-1.5 shrink-0 ${
+              className={`px-3 py-2 min-h-[40px] rounded-[4px] text-xs font-bold font-[family-name:var(--font-ui)] transition-colors cursor-pointer flex items-center gap-1.5 shrink-0 ${
                 activeTab === 'all'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'bg-slate-950/20 text-white/80 hover:bg-slate-950/30 hover:text-white'
+                  ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)]'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper-card)] border border-transparent'
               }`}
             >
               <History size={13} />
-              <span>Toate Versiunile ({VERSION_HISTORY.length})</span>
+              <span>Toate versiunile ({VERSION_HISTORY.length})</span>
             </button>
           </div>
         </div>
 
         {/* Scrollable Content Body */}
         <div 
-          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 text-slate-800 dark:text-slate-200 text-sm leading-relaxed touch-pan-y scrollbar-thin"
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4 text-[color:var(--ink)] text-sm leading-relaxed touch-pan-y scrollbar-thin"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
           <AnimatePresence mode="wait">
@@ -171,63 +166,40 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
                 className="space-y-4"
               >
                 {/* Release Card */}
-                <div className="p-4 sm:p-5 rounded-[2px] bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/60">
+                <div className="p-4 sm:p-5 rounded-[4px] bg-[color:var(--paper)] border border-[color:var(--line)]">
                   <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-base sm:text-lg font-bold font-data text-emerald-900 dark:text-emerald-200">
-                        Versiunea v{latestRelease.version}
+                      <span className="text-base sm:text-lg font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--ink)]">
+                        Versiunea {latestRelease.version}
                       </span>
-                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold font-title uppercase tracking-wider px-2 py-0.5 rounded-[2px] border ${latestBadge.bg}`}>
+                      <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold font-[family-name:var(--font-ui)] px-2 py-0.5 rounded-[4px] border ${latestBadge.bg}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${latestBadge.dot}`} />
                         {latestBadge.label}
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-data">
+                    <div className="flex items-center gap-1.5 text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                       <Calendar size={13} />
                       <span>{latestRelease.timestamp}</span>
                     </div>
                   </div>
 
-                  <p className="text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed font-anthropic">
+                  <p className="text-sm font-medium text-[color:var(--ink)] leading-relaxed font-[family-name:var(--font-ui)]">
                     {latestRelease.description}
                   </p>
-                </div>
-
-                {/* Highlights Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div className="p-3.5 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50">
-                    <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-xs uppercase tracking-wider font-title mb-1.5">
-                      <ShieldCheck size={16} />
-                      <span>Stabilitate & Securitate</span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-normal">
-                      Datele și acțiunile din platformă sunt sincronizate în mod securizat și rezilient între toate dispozitivele.
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50">
-                    <div className="flex items-center gap-2 text-sky-600 dark:text-sky-400 font-bold text-xs uppercase tracking-wider font-title mb-1.5">
-                      <Zap size={16} />
-                      <span>Performanță 0ms</span>
-                    </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-normal">
-                      Navigare fluidă, actualizări silențioase în timp real și interfață optimizată pentru Android, iOS și PC.
-                    </p>
-                  </div>
                 </div>
 
                 {/* Direct link to all versions */}
                 <div className="pt-2">
                   <button
                     onClick={() => setActiveTab('all')}
-                    className="w-full py-2.5 px-4 rounded-[2px] border border-slate-200 dark:border-slate-800 hover:border-emerald-400/50 dark:hover:border-emerald-500/50 bg-white dark:bg-[#121826] text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center justify-between transition-all group cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-[4px] border border-[color:var(--line)] hover:border-[color:var(--line)] bg-[color:var(--paper-card)] text-xs font-bold text-[color:var(--ink)] hover:text-[color:var(--ok)] flex items-center justify-between transition-all group cursor-pointer"
                   >
                     <span className="flex items-center gap-2">
-                      <History size={14} className="text-slate-400 group-hover:text-emerald-500 transition-colors" />
-                      <span>Vrei să vezi istoricul complet al lansărilor anterioare?</span>
+                      <History size={14} className="text-[color:var(--ink-soft)] group-hover:text-[color:var(--ok)] transition-colors" />
+                      <span>Istoricul versiunilor anterioare</span>
                     </span>
-                    <span className="flex items-center gap-1 font-data text-emerald-600 dark:text-emerald-400">
+                    <span className="flex items-center gap-1 font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ok)]">
                       Toate versiunile <ArrowRight size={13} className="group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </button>
@@ -246,18 +218,18 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
                 {/* Search & Filter Header */}
                 <div className="space-y-2.5 pb-2">
                   <div className="relative">
-                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Caută după versiune (ex: 9.1) sau cuvinte cheie..."
-                      className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2px] text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 transition-colors font-anthropic"
+                      placeholder="Caută după versiune (ex: 9.1) sau cuvânt"
+                      className="w-full pl-9 pr-3 py-2 text-xs bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery('')}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] hover:text-[color:var(--ink-soft)]"
                       >
                         <X size={13} />
                       </button>
@@ -266,7 +238,7 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
 
                   {/* Filter Pills */}
                   <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mr-1 flex items-center gap-1">
+                    <span className="text-[10px] font-bold text-[color:var(--ink-soft)] mr-1 flex items-center gap-1">
                       <Filter size={11} /> Filtru:
                     </span>
                     {[
@@ -278,10 +250,10 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
                       <button
                         key={f.key}
                         onClick={() => setSelectedTypeFilter(f.key as any)}
-                        className={`text-[11px] font-bold font-title px-2.5 py-1 rounded-[2px] transition-all cursor-pointer ${
+                        className={`text-[11px] font-bold font-[family-name:var(--font-ui)] px-2.5 py-1 rounded-[4px] transition-colors cursor-pointer ${
                           selectedTypeFilter === f.key
-                            ? 'bg-emerald-600 text-white shadow-xs'
-                            : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                            ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                            : 'bg-[color:var(--paper)] text-[color:var(--ink-soft)] hover:bg-[color:var(--line)]'
                         }`}
                       >
                         {f.label}
@@ -293,8 +265,8 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
                 {/* Changelog List */}
                 <div className="space-y-3 pt-1">
                   {filteredHistory.length === 0 ? (
-                    <div className="text-center py-8 text-slate-400 dark:text-slate-500 text-xs">
-                      Nicio versiune găsită conform filtrului aplicat.
+                    <div className="text-center py-8 text-[color:var(--ink-soft)] text-xs">
+                      Nicio versiune pentru filtrul ales.
                     </div>
                   ) : (
                     filteredHistory.map((item) => {
@@ -303,33 +275,33 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
                       return (
                         <div
                           key={item.version}
-                          className={`p-3.5 sm:p-4 rounded-[2px] border transition-all ${
+                          className={`p-3.5 sm:p-4 rounded-[4px] border transition-colors ${
                             isCurrent
-                              ? 'bg-emerald-500/5 dark:bg-emerald-500/10 border-emerald-400/50 dark:border-emerald-400/40 shadow-xs'
-                              : 'bg-slate-50/70 dark:bg-[#141A28] border-slate-200 dark:border-slate-800/80'
+                              ? 'bg-[color:var(--paper)] border-[color:var(--line)] shadow-xs'
+                              : 'bg-[color:var(--paper)] border-[color:var(--line)]'
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2 flex-wrap mb-2">
                             <div className="flex items-center gap-2">
-                              <span className="font-extrabold font-data text-xs sm:text-sm text-slate-900 dark:text-white">
+                              <span className="font-bold font-[family-name:var(--font-ui)] tabular-nums text-xs sm:text-sm text-[color:var(--ink)]">
                                 v{item.version}
                               </span>
                               {isCurrent && (
-                                <span className="text-[10px] font-bold font-title uppercase tracking-wider px-1.5 py-0.5 rounded-[2px] bg-emerald-500 text-white">
-                                  Versiunea Activă Acum
+                                <span className="text-[10px] font-bold font-[family-name:var(--font-ui)] px-1.5 py-0.5 rounded-[4px] bg-[color:var(--ok)] text-[color:var(--paper-card)]">
+                                  Versiunea curentă
                                 </span>
                               )}
-                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold font-title uppercase tracking-wider px-1.5 py-0.5 rounded-[2px] border ${badge.bg}`}>
+                              <span className={`inline-flex items-center gap-1 text-[10px] font-bold font-[family-name:var(--font-ui)] px-1.5 py-0.5 rounded-[4px] border ${badge.bg}`}>
                                 <span className={`w-1 h-1 rounded-full ${badge.dot}`} />
                                 {badge.label}
                               </span>
                             </div>
-                            <span className="text-[11px] font-data text-slate-500 dark:text-slate-400">
+                            <span className="text-[11px] font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)]">
                               {item.timestamp}
                             </span>
                           </div>
 
-                          <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed font-anthropic">
+                          <p className="text-xs text-[color:var(--ink)] leading-relaxed font-[family-name:var(--font-ui)]">
                             {item.description}
                           </p>
                         </div>
@@ -343,19 +315,19 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
         </div>
 
         {/* Footer Action Bar */}
-        <div className="p-3.5 sm:p-4 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="p-3.5 sm:p-4 bg-[color:var(--paper)] border-t border-[color:var(--line)] flex items-center justify-between gap-3 shrink-0">
           <div>
             {activeTab === 'all' ? (
               <button
                 onClick={() => setActiveTab('current')}
-                className="text-xs font-bold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer flex items-center gap-1 font-title"
+                className="text-xs font-bold text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] transition-colors cursor-pointer flex items-center gap-1 font-[family-name:var(--font-ui)]"
               >
                 ← Înapoi la Noutăți
               </button>
             ) : (
               <button
                 onClick={() => setActiveTab('all')}
-                className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline transition-colors cursor-pointer flex items-center gap-1 font-title"
+                className="text-xs font-bold text-[color:var(--ok)] hover:underline transition-colors cursor-pointer flex items-center gap-1 font-[family-name:var(--font-ui)]"
               >
                 <History size={13} /> Istoric complet
               </button>
@@ -364,7 +336,7 @@ export const UpdateLogModal: React.FC<UpdateLogModalProps> = ({
 
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-[2px] bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold font-title tracking-wide transition-all shadow-sm hover:shadow cursor-pointer flex items-center gap-1.5"
+            className="px-5 py-2 rounded-[4px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] text-xs sm:text-sm font-bold font-[family-name:var(--font-ui)] transition-colors shadow-xs hover:shadow cursor-pointer flex items-center gap-1.5"
           >
             <CheckCircle2 size={15} />
             <span>Am înțeles & Continuă</span>

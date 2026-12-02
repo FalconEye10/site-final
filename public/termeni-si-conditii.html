@@ -3,129 +3,140 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
     <title>Termeni și Condiții — Interact Camena Piatra-Neamț</title>
     <meta name="description" content="Termenii și condițiile oficiale de utilizare a platformei digitale Interact Camena Piatra-Neamț.">
     <link rel="icon" type="image/png" href="/logo.png">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        brand_signature: { baby_blue: '#A0D8EF', taupe: '#475569', brown: '#101D34', cream: '#F9EBD1' },
-                        surface: { background: '#FFFFFF' },
-                        text: { executive_dark: '#101D34' }
-                    },
-                    fontFamily: {
-                        display: ['"Playfair Display"', 'serif'],
-                        headings: ['"Inter"', 'sans-serif']
-                    }
-                }
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600;6..72,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/ornaments.css">
+    <style>
+        /* Paginile legale nu au comutator de temă: urmează preferința sistemului.
+           Valorile sunt cele din .dark din ornaments.css. */
+        :root { --field-border: color-mix(in srgb, var(--ink) 55%, var(--paper-card)); }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ink: #EDE7D8;
+                --ink-soft: #B6BDCB;
+                --paper: #0D1526;
+                --paper-card: #141E33;
+                --rotary-blue: #8DB4F0;
+                --line: rgba(237, 231, 216, 0.16);
             }
         }
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700&display=swap" rel="stylesheet">
+        html { color-scheme: light dark; }
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: var(--font-ui);
+        }
+        h1, h2, h3 { font-family: var(--font-display); }
+        h3 { font-family: var(--font-ui); }
+        ::selection { background: var(--rotary-gold); color: #101D34; }
+        .doc a { text-underline-offset: 2px; }
+        @media (prefers-reduced-motion: reduce) {
+            *, ::before, ::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+        }
+    </style>
 </head>
-<body class="bg-surface-background text-text-executive_dark font-headings leading-relaxed antialiased">
-    <div class="max-w-4xl mx-auto px-6 py-12 lg:py-20">
-        
-        <!-- PROMINENT NAVIGATION BUTTON -->
-        <div class="mb-10">
-            <a href="/" class="inline-flex items-center gap-3 bg-brand_signature-brown hover:bg-slate-800 text-white font-bold text-sm uppercase tracking-wider px-6 py-3.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 transform hover:-translate-y-0.5">
-                <svg class="w-5 h-5 stroke-[2.5]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
-                Înapoi la Pagina Principală
-            </a>
-        </div>
+<body class="leading-relaxed antialiased">
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[4px] focus:bg-[color:var(--ink)] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[color:var(--paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Sari la conținut</a>
+    <div class="mx-auto max-w-[46rem] px-5 py-8 sm:px-6 lg:py-14">
 
-        <header class="border-b border-gray-200 pb-8 mb-12">
-            <h1 class="font-display text-3xl lg:text-4xl font-bold text-text-executive_dark">Termeni și Condiții de Utilizare</h1>
-            <p class="text-sm text-brand_signature-taupe mt-2 font-medium">Ultima actualizare: 13 august 2026 | Versiunea 2.1 (Conformă GDPR & Reglementărilor de Voluntariat)</p>
-        </header>
+        <a href="/" class="inline-flex min-h-[44px] items-center gap-2 rounded-[4px] border border-[color:var(--field-border)] px-4 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">
+            <svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            Înapoi la Pagina Principală
+        </a>
 
-        <div class="space-y-10 text-[15px] text-gray-800">
-            <section class="bg-blue-50/60 p-6 rounded-2xl border border-blue-100 shadow-sm">
-                <h2 class="font-bold text-lg text-text-executive_dark mb-2">1. Preambul & Identificarea Organizației</h2>
-                <p>Prezentul document reglementează condițiile de utilizare a platformei digitale <strong>Interact Camena Piatra-Neamț</strong> ("Platforma"). Platforma este administrată de <strong>Clubul Interact Camena Piatra-Neamț</strong>, organizație de voluntariat de tineret (dedicată elevilor și tinerilor cu vârste între 12 și 18 ani), afiliată și sponsorizată de <strong>Rotary Club Camena Piatra-Neamț</strong>, parte din rețeaua internațională <strong>Rotary International District 2241 (România și Republica Moldova)</strong>.</p>
-            </section>
+        <main id="main" tabindex="-1" class="mt-8 focus:outline-none">
+        <article class="doc o-paper px-6 pb-10 pt-12 sm:px-10">
+            <span class="o-staple" aria-hidden="true"></span>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">2. Acceptarea Termenilor</h2>
-                <p>Prin accesarea, înregistrarea sau utilizarea Platformei (atât ca vizitator al secțiunilor comunitare, cât și ca membru autentificat în tabloul de bord), vă exprimați acordul deplin și necondiționat față de acești Termeni și Condiții. Dacă nu sunteți de acord cu oricare dintre prevederi, vă rugăm să nu continuați utilizarea Platformei.</p>
-            </section>
+            <header class="mb-8 border-b border-[color:var(--line)] pb-6">
+                <h1 class="text-[1.75rem] font-semibold leading-[1.1] text-[color:var(--ink)] sm:text-[2.5rem]">Termeni și Condiții de Utilizare</h1>
+                <p class="mt-3 text-sm text-[color:var(--ink-soft)]">Ultima actualizare: <time datetime="2026-08-13">13 august 2026</time> | Versiunea 2.1 (Conformă GDPR &amp; Reglementărilor de Voluntariat)</p>
+            </header>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">3. Scopul Platformei & Serviciile Oferite</h2>
-                <p class="mb-3">Platforma este un instrument digital intern și comunitar destinat organizării activităților de voluntariat și guvernanței Clubului. Serviciile oferite includ:</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Gestiunea voluntariatului:</strong> Evidența prezenței la întâlniri/evenimente, motivarea absențelor, contorizarea orelor de voluntariat și acordarea de recunoașteri interne.</li>
-                    <li><strong>Transparență financiară internă:</strong> Evidența cotizațiilor lunare ale membrilor, eliberarea de chitanțe oficiale în format PDF și administrarea bugetelor de proiect.</li>
-                    <li><strong>Democrație internă & Comunitate:</strong> Votarea propunerilor de proiecte, consultarea sondajelor interne, accesul la forumul membrilor și noutăți.</li>
-                    <li><strong>Propuneri comunitare (Pitches):</strong> Preluarea de idei de proiecte caritabile sau civice transmise de cetățeni prin formularul public.</li>
-                </ul>
-            </section>
+            <div class="space-y-8 text-base leading-[1.7] text-[color:var(--ink)]">
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">1. Preambul &amp; Identificarea Organizației</h2>
+                    <p>Prezentul document reglementează condițiile de utilizare a platformei digitale Interact Camena Piatra-Neamț („Platforma”). Platforma este administrată de Clubul Interact Camena Piatra-Neamț, organizație de voluntariat de tineret (dedicată elevilor și tinerilor cu vârste între 12 și 18 ani), afiliată și sponsorizată de Rotary Club Camena Piatra-Neamț, parte din rețeaua internațională Rotary International District 2241 (România și Republica Moldova).</p>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">4. Protecția Voluntarilor Minori & Acordul Parental</h2>
-                <p class="mb-3">Întrucât majoritatea voluntarilor Clubului Interact Camena Piatra-Neamț sunt minori (sub 18 ani), se aplică următoarele norme speciale legale:</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Acordul Părinților / Tutorilor Legali:</strong> Înscrierea în club și crearea contului de membru necesită acordul prealabil (scris sau digital) al părintelui sau tutorilor legali ai minorului, conform Legii Voluntariatului (Legea nr. 78/2014) și Codului Civil Român.</li>
-                    <li><strong>Protecția datelor minorilor:</strong> Datele personale ale voluntarilor minori sunt prelucrate cu un nivel ridicat de confidențialitate, exclusiv în scopul desfășurării activităților comunitare non-profit ale Clubului.</li>
-                </ul>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">2. Acceptarea Termenilor</h2>
+                    <p>Prin accesarea, înregistrarea sau utilizarea Platformei (atât ca vizitator al secțiunilor comunitare, cât și ca membru autentificat în tabloul de bord), vă exprimați acordul deplin și necondiționat față de acești Termeni și Condiții. Dacă nu sunteți de acord cu oricare dintre prevederi, vă rugăm să nu continuați utilizarea Platformei.</p>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">5. Dreptul la Imagine & Materialele Foto-Video</h2>
-                <p class="mb-3">În cadrul evenimentelor, proiectelor și întâlnirilor organizate de Clubul Interact Camena Piatra-Neamț, pot fi realizate fotografii și înregistrări video:</p>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Utilizarea imaginilor:</strong> Fotografiile de grup și materialele din timpul acțiunilor de voluntariat pot fi publicate pe Platformă, pe rețelele sociale ale Clubului sau ale Rotary Club Camena Piatra-Neamț, exclusiv pentru promovarea non-profit a proiectelor caritabile.</li>
-                    <li><strong>Retragerea acordului:</strong> Orice membru (sau părinte/tutor legal al unui minor) poate solicita în orice moment retragerea sau eliminarea unei imagini specifice, prin trimiterea unui e-mail la <a href="mailto:interact.camena@gmail.com" class="font-semibold text-blue-600 underline">interact.camena@gmail.com</a>.</li>
-                </ul>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">3. Scopul Platformei &amp; Serviciile Oferite</h2>
+                    <p class="mb-3">Platforma este un instrument digital intern și comunitar destinat organizării activităților de voluntariat și guvernanței Clubului. Serviciile oferite includ:</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Gestiunea voluntariatului:</strong> Evidența prezenței la întâlniri/evenimente, motivarea absențelor, contorizarea orelor de voluntariat și acordarea de recunoașteri interne.</li>
+                        <li><strong>Transparență financiară internă:</strong> Evidența cotizațiilor lunare ale membrilor, eliberarea de chitanțe oficiale în format PDF și administrarea bugetelor de proiect.</li>
+                        <li><strong>Democrație internă &amp; Comunitate:</strong> Votarea propunerilor de proiecte, consultarea sondajelor interne, accesul la forumul membrilor și noutăți.</li>
+                        <li><strong>Propuneri comunitare (Pitches):</strong> Preluarea de idei de proiecte caritabile sau civice transmise de cetățeni prin formularul public.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">6. Înregistrare, Autentificare și Securitate</h2>
-                <ul class="list-disc pl-6 space-y-2">
-                    <li><strong>Acces securizat:</strong> Accesul în zona administrativă este permis exclusiv pe baza credențialelor individuale acordate de conducerea executivă a Clubului.</li>
-                    <li><strong>Securitate criptografică:</strong> Autentificarea se realizează prin token-uri JWT verificate în mod securizat. Parolele nu sunt stocate în text clar.</li>
-                    <li><strong>Suspendarea contului:</strong> Clubul își rezervă dreptul de a suspenda sau revoca accesul unui membru la Platformă în caz de abatere disciplinară sau încetare a calității de membru.</li>
-                </ul>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">4. Protecția Voluntarilor Minori &amp; Acordul Parental</h2>
+                    <p class="mb-3">Întrucât majoritatea voluntarilor Clubului Interact Camena Piatra-Neamț sunt minori (sub 18 ani), se aplică următoarele norme speciale legale:</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Acordul Părinților / Tutorilor Legali:</strong> Înscrierea în club și crearea contului de membru necesită acordul prealabil (scris sau digital) al părintelui sau tutorilor legali ai minorului, conform Legii Voluntariatului (Legea nr.&nbsp;78/2014) și Codului Civil Român.</li>
+                        <li><strong>Protecția datelor minorilor:</strong> Datele personale ale voluntarilor minori sunt prelucrate cu un nivel ridicat de confidențialitate, exclusiv în scopul desfășurării activităților comunitare non-profit ale Clubului.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">7. Reguli de Conduită</h2>
-                <p>Utilizatorii se obligă să folosească Platforma cu bună-credință. Sunt interzise: introducerea de date false, încercările de acces neautorizat, comentariile defăimătoare pe forum sau falsificarea prezențelor/scorurilor.</p>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">5. Dreptul la Imagine &amp; Materialele Foto-Video</h2>
+                    <p class="mb-3">În cadrul evenimentelor, proiectelor și întâlnirilor organizate de Clubul Interact Camena Piatra-Neamț, pot fi realizate fotografii și înregistrări video:</p>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Utilizarea imaginilor:</strong> Fotografiile de grup și materialele din timpul acțiunilor de voluntariat pot fi publicate pe Platformă, pe rețelele sociale ale Clubului sau ale Rotary Club Camena Piatra-Neamț, exclusiv pentru promovarea non-profit a proiectelor caritabile.</li>
+                        <li><strong>Retragerea acordului:</strong> Orice membru (sau părinte/tutore legal al unui minor) poate solicita în orice moment retragerea sau eliminarea unei imagini specifice, prin trimiterea unui e-mail la <a href="mailto:interact.camena@gmail.com" class="rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">interact.camena@gmail.com</a>.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">8. Protecția Datelor cu Caracter Personal</h2>
-                <p>Prelucrarea datelor cu caracter personal este descrisă în detaliu în <a href="/politica-de-confidentialitate.html" class="font-semibold text-blue-600 underline hover:text-blue-800">Politica de Confidențialitate</a>, parte integrantă din acești Termeni.</p>
-            </section>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">6. Înregistrare, Autentificare și Securitate</h2>
+                    <ul class="list-disc space-y-2 pl-6 marker:text-[color:var(--ink-soft)]">
+                        <li><strong>Acces securizat:</strong> Accesul în zona administrativă este permis exclusiv pe baza credențialelor individuale acordate de conducerea executivă a Clubului.</li>
+                        <li><strong>Securitate criptografică:</strong> Autentificarea se realizează prin token-uri JWT verificate în mod securizat. Parolele nu sunt stocate în text clar.</li>
+                        <li><strong>Suspendarea contului:</strong> Clubul își rezervă dreptul de a suspenda sau revoca accesul unui membru la Platformă în caz de abatere disciplinară sau încetare a calității de membru.</li>
+                    </ul>
+                </section>
 
-            <section>
-                <h2 class="font-bold text-lg text-text-executive_dark mb-3">9. Legea Aplicabilă și Contact</h2>
-                <p class="mb-4">Acești Termeni sunt guvernați de legislația din România.</p>
-                <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
-                    <h3 class="font-bold text-base text-text-executive_dark mb-2">Contact oficial & Asistență:</h3>
-                    <p class="text-sm">Pentru orice întrebări legată de acești Termeni sau de activitatea clubului, ne puteți contacta la:</p>
-                    <p class="font-bold text-brand_signature-taupe text-base mt-2">📩 <a href="mailto:interact.camena@gmail.com" class="underline hover:text-text-executive_dark">interact.camena@gmail.com</a></p>
-                    <p class="text-xs text-gray-500 mt-2">Clubul Interact Camena Piatra-Neamț — Afiliat Rotary Club Camena Piatra-Neamț</p>
-                </div>
-            </section>
-        </div>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">7. Reguli de Conduită</h2>
+                    <p>Utilizatorii se obligă să folosească Platforma cu bună-credință. Sunt interzise: introducerea de date false, încercările de acces neautorizat, comentariile defăimătoare pe forum sau falsificarea prezențelor/scorurilor.</p>
+                </section>
 
-        <!-- PROMINENT FOOTER NAVIGATION BUTTONS -->
-        <footer class="mt-16 pt-8 border-t border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6">
-            <p class="text-xs text-brand_signature-taupe">&copy; 2026 Interact Camena Piatra-Neamț. Toate drepturile rezervate.</p>
-            <div class="flex flex-wrap gap-4 justify-center">
-                <a href="/termeni-si-conditii.html" class="inline-flex items-center gap-2 bg-text-executive_dark text-white font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl shadow-sm hover:bg-slate-800 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    Termeni și Condiții
-                </a>
-                <a href="/politica-de-confidentialitate.html" class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-text-executive_dark font-bold text-xs uppercase tracking-wider px-5 py-3 rounded-xl border border-gray-300 transition-all">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
-                    Politica de Confidențialitate
-                </a>
+                <section>
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">8. Protecția Datelor cu Caracter Personal</h2>
+                    <p>Prelucrarea datelor cu caracter personal este descrisă în detaliu în <a href="/politica-de-confidentialitate.html" class="rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">Politica de Confidențialitate</a>, parte integrantă din acești Termeni.</p>
+                </section>
+
+                <section class="border-t border-[color:var(--line)] pt-6">
+                    <h2 class="mb-2 text-xl font-semibold leading-snug">9. Legea Aplicabilă și Contact</h2>
+                    <p class="mb-4">Acești Termeni sunt guvernați de legislația din România.</p>
+                    <h3 class="mb-1 text-base font-semibold">Contact oficial &amp; Asistență</h3>
+                    <p>Pentru orice întrebări legată de acești Termeni sau de activitatea clubului, ne puteți contacta la:</p>
+                    <p class="mt-1"><a href="mailto:interact.camena@gmail.com" class="inline-flex min-h-[40px] items-center rounded-[2px] font-semibold text-[color:var(--rotary-blue)] underline hover:text-[color:var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper-card)]">interact.camena@gmail.com</a></p>
+                    <p class="mt-2 text-sm text-[color:var(--ink-soft)]">Clubul Interact Camena Piatra-Neamț — Afiliat Rotary Club Camena Piatra-Neamț</p>
+                </section>
             </div>
+        </article>
+        </main>
+
+        <footer class="mt-10 flex flex-col gap-4 border-t border-[color:var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm text-[color:var(--ink-soft)]">&copy; 2026 Interact Camena Piatra-Neamț</p>
+            <nav aria-label="Legal" class="flex flex-wrap gap-3">
+                <a aria-current="page" href="/termeni-si-conditii.html" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[color:var(--rotary-blue)] bg-[color:var(--rotary-blue)] px-4 text-sm font-semibold text-[color:var(--paper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Termeni și Condiții</a>
+                <a href="/politica-de-confidentialitate.html" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[color:var(--field-border)] px-4 text-sm font-semibold text-[color:var(--ink)] transition-colors hover:bg-[color:var(--paper-card)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--rotary-blue)] focus-visible:ring-offset-2 focus-visible:ring-offset-[color:var(--paper)]">Politica de Confidențialitate</a>
+            </nav>
         </footer>
     </div>
 </body>

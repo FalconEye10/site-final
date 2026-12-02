@@ -4,21 +4,20 @@
 
 export function isSuperAdmin(user: any): boolean {
   if (!user) return false;
-  const boardPos = (user.boardPosition || '').toLowerCase().trim();
-  const username = (user.username || '').toLowerCase().trim();
-  const name = (user.name || '').toLowerCase().trim();
-  const isPresedinte = !boardPos.includes('vice') && (
-    boardPos.includes('presedinte') ||
-    boardPos.includes('președinte') ||
-    boardPos.includes('president')
-  );
+  // Normalizare fără diacritice (ș/ş/ț/ţ etc.) ca să nu depindă de felul în care e scris
+  const norm = (v: unknown) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const boardPos = norm(user.boardPosition);
+  const username = norm(user.username);
+  const name = norm(user.name).replace(/\s+/g, ' ');
+  // Funcția trebuie să ÎNCEAPĂ cu "presedinte"/"president" (exclude "vicepresedinte", "secretar al presedintelui")
+  const isPresedinte = /^(presedinte|president)(\b|$)/.test(boardPos) && !boardPos.includes('vice');
 
   return (
     isPresedinte ||
     username === 'admin' ||
     username === 'stan.stefan' ||
-    name.includes('stefan stan') ||
-    name.includes('stan stefan')
+    name === 'stefan stan' ||
+    name === 'stan stefan'
   );
 }
 

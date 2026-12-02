@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../../../supabase';
 import { subscribeToTable } from '../../../utils/supabaseService';
-import { Megaphone, Trash2, ExternalLink, Plus, Send } from 'lucide-react';
+import { Megaphone, Trash2, ExternalLink, Plus, Send, ThumbsUp, Heart, ThumbsDown } from 'lucide-react';
 import { NewsAdminForm } from './NewsAdminForm';
 import { EmptyState } from '../../ui/EmptyState';
 import { Skeleton, SkeletonCard } from '../../ui/Skeleton';
 import { toast } from '../../ui/Toast';
 import { formatRomaniaDateTime } from '../../../utils/romaniaTime';
+import { safeHref } from '../../../utils/safeUrl';
 
 interface NewsComment {
   id: string;
@@ -35,9 +36,9 @@ interface NewsViewProps {
 }
 
 const REACTION_CONFIG = [
-  { key: 'like', label: '👍' },
-  { key: 'love', label: '❤️' },
-  { key: 'dislike', label: '👎' },
+  { key: 'like', label: 'Îmi place', Icon: ThumbsUp },
+  { key: 'love', label: 'Apreciez', Icon: Heart },
+  { key: 'dislike', label: 'Nu-mi place', Icon: ThumbsDown },
 ];
 
 export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, currentUsername }) => {
@@ -109,7 +110,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
         .eq('id', newsId);
 
       if (error) throw error;
-      toast.success('Comentariul a fost adăugat!');
+      toast.success('Comentariu adăugat.');
       setCommentText(prev => ({ ...prev, [newsId]: '' }));
     } catch (err: any) {
       console.error('Error adding comment:', err);
@@ -144,7 +145,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
 
   if (loading) {
     return (
-      <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto font-anthropic">
+      <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto font-[family-name:var(--font-ui)]">
         <div className="space-y-2">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-4 w-72" />
@@ -156,12 +157,12 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
 
   if (showCreateForm && isAdmin) {
     return (
-      <div className="p-4 sm:p-6 space-y-4 max-w-7xl mx-auto font-anthropic">
+      <div className="p-4 sm:p-6 space-y-4 max-w-7xl mx-auto font-[family-name:var(--font-ui)]">
         <button
           onClick={() => setShowCreateForm(false)}
-          className="px-3.5 py-1.5 btn-civic-secondary text-xs font-title uppercase tracking-wider"
+          className="px-3.5 py-1.5 btn-civic-secondary text-xs font-[family-name:var(--font-ui)]"
         >
-          ← Înapoi la Știri
+          ← Înapoi la știri
         </button>
         <NewsAdminForm isAdmin={isAdmin} currentUserId={currentUserId} onClose={() => setShowCreateForm(false)} />
       </div>
@@ -169,19 +170,19 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto font-anthropic">
+    <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto font-[family-name:var(--font-ui)]">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold font-anthropicSerif text-slate-900 dark:text-slate-100">Jurnal & Anunțuri</h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 font-anthropic">Noutăți oficiale, comunicate și evenimente comunitare</p>
+          <h1 className="text-2xl md:text-3xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Anunțuri</h1>
+          <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-1 font-[family-name:var(--font-ui)]">Comunicatele oficiale ale clubului</p>
         </div>
         {isAdmin && (
           <button
             onClick={() => setShowCreateForm(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 btn-civic-primary text-xs font-title font-bold uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 btn-civic-primary text-xs font-[family-name:var(--font-ui)] font-bold cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            Știre Nouă
+            Știre nouă
           </button>
         )}
       </div>
@@ -189,9 +190,9 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
       {news.length === 0 ? (
         <EmptyState
           icon={Megaphone}
-          title="Niciun anunț publicat momentan"
-          description="Aici vor fi publicate noutățile oficiale ale clubului, comunicatele consiliului și rezumatele proiectelor."
-          actionLabel={isAdmin ? "Adaugă Prima Știre" : undefined}
+          title="Niciun anunț publicat"
+          description="Comunicatele Board-ului și noutățile despre proiecte apar aici."
+          actionLabel={isAdmin ? "Adaugă prima știre" : undefined}
           onAction={isAdmin ? () => setShowCreateForm(true) : undefined}
           actionIcon={Plus}
         />
@@ -201,17 +202,18 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
             const embedUrl = item.videoUrl ? getYouTubeEmbedUrl(item.videoUrl) : null;
 
             return (
-              <div key={item.id} className="bg-white dark:bg-[#161B22] rounded-[2px] shadow-xs border border-slate-200 dark:border-slate-800 overflow-hidden group hover:border-slate-300 dark:hover:border-slate-700 transition-all font-anthropic">
+              <article key={item.id} className="o-paper overflow-hidden font-[family-name:var(--font-ui)]">
+                <span className="o-staple" aria-hidden="true" />
                 {/* Image */}
                 {item.imageUrl && (
-                  <div className="w-full h-64 bg-slate-100 dark:bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">
+                  <div className="w-full h-64 bg-[color:var(--paper)] overflow-hidden border-b border-[color:var(--line)]">
                     <img src={item.imageUrl} alt={item.title} loading="lazy" className="w-full h-full object-cover" />
                   </div>
                 )}
 
                 {/* Video embed */}
                 {embedUrl && (
-                  <div className="w-full aspect-video bg-black">
+                  <div className="w-full aspect-video bg-[#101D34]">
                     <iframe
                       src={embedUrl}
                       title={item.title}
@@ -225,37 +227,38 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
                 <div className="p-5 sm:p-6">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
-                      <h2 className="text-xl sm:text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-slate-100 mb-1">{item.title}</h2>
-                      <span className="text-xs sm:text-sm font-data text-slate-500 dark:text-slate-400">
+                      <h2 className="text-xl sm:text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-1">{item.title}</h2>
+                      <span className="text-xs sm:text-sm font-[family-name:var(--font-ui)] tabular-nums text-[color:var(--ink-soft)]">
                         {item.createdAt ? formatRomaniaDateTime(item.createdAt, { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
                       </span>
                     </div>
                     {isAdmin && (
                       <button
                         onClick={() => handleDeleteNews(item.id)}
-                        className="p-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-[2px] transition-all text-slate-400 hover:text-rose-600 cursor-pointer"
-                        title="Șterge știre"
+                        className="p-2.5 hover:bg-[color:var(--paper)] rounded-[4px] transition-colors text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] cursor-pointer"
+                        title="Șterge știrea"
+                        aria-label="Șterge știrea"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     )}
                   </div>
 
-                  <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 whitespace-pre-wrap leading-relaxed mb-4 font-anthropic">{item.content}</p>
+                  <p className="text-sm sm:text-base text-[color:var(--ink)] whitespace-pre-wrap leading-relaxed mb-4 font-[family-name:var(--font-ui)]">{item.content}</p>
 
                   {item.linkUrl && (
                     <a
-                      href={item.linkUrl}
+                      href={safeHref(item.linkUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-blue-600 dark:text-blue-400 font-title font-bold hover:underline mb-4"
+                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] font-bold hover:underline mb-4"
                     >
                       <ExternalLink className="w-4 h-4" /> Citește mai mult
                     </a>
                   )}
 
                   {/* Reactions */}
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 mb-4 flex-wrap">
+                  <div className="pt-3 border-t border-[color:var(--line)] flex items-center gap-2 mb-4 flex-wrap">
                     {REACTION_CONFIG.map(reaction => {
                       const list: string[] = (item.reactions || {})[reaction.key] || [];
                       const hasReacted = list.includes(currentUserId);
@@ -263,13 +266,16 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
                         <button
                           key={reaction.key}
                           onClick={() => handleToggleReaction(item.id, reaction.key)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs sm:text-sm font-medium border transition-all cursor-pointer font-data ${
+                          title={reaction.label}
+                          aria-label={reaction.label}
+                          aria-pressed={hasReacted}
+                          className={`flex items-center gap-1.5 px-3 py-2 min-h-[40px] rounded-[4px] text-xs sm:text-sm font-medium border transition-colors cursor-pointer font-[family-name:var(--font-ui)] tabular-nums ${
                             hasReacted
-                              ? 'bg-blue-50 dark:bg-blue-950/50 border-blue-300 dark:border-blue-700 text-blue-800 dark:text-blue-300'
-                              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-100'
+                              ? 'bg-[color:var(--paper)] border-[color:var(--rotary-blue)] text-[color:var(--rotary-blue)]'
+                              : 'bg-[color:var(--paper-card)] border-[color:var(--line)] text-[color:var(--ink-soft)] hover:bg-[color:var(--paper)]'
                           }`}
                         >
-                          {reaction.label}
+                          <reaction.Icon className="w-4 h-4" aria-hidden="true" />
                           {list.length > 0 && <span className="font-bold">{list.length}</span>}
                         </button>
                       );
@@ -280,17 +286,17 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
                   <div className="space-y-3.5">
                     {(item.comments || []).map(comment => (
                       <div key={comment.id} className="flex gap-3">
-                        <div className="w-8 h-8 rounded-[2px] bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 font-title border border-slate-300 dark:border-slate-700">
+                        <div className="w-8 h-8 rounded-[4px] bg-[color:var(--line)] text-[color:var(--ink)] flex items-center justify-center text-xs sm:text-sm font-bold shrink-0 font-[family-name:var(--font-ui)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
                           {comment.authorName?.charAt(0)?.toUpperCase() || '?'}
                         </div>
-                        <div className="bg-slate-50 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 flex-1">
+                        <div className="bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] px-3.5 py-2.5 flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200 font-title">{comment.authorName}</span>
-                            <span className="text-xs text-slate-400 font-data">
+                            <span className="text-xs sm:text-sm font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">{comment.authorName}</span>
+                            <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                               {formatRomaniaDateTime(comment.createdAt, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
                             </span>
                           </div>
-                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 font-anthropic leading-relaxed">{comment.text}</p>
+                          <p className="text-xs sm:text-sm text-[color:var(--ink)] font-[family-name:var(--font-ui)] leading-relaxed">{comment.text}</p>
                         </div>
                       </div>
                     ))}
@@ -302,13 +308,13 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
                         value={commentText[item.id] || ''}
                         onChange={e => setCommentText(prev => ({ ...prev, [item.id]: e.target.value }))}
                         onKeyDown={e => { if (e.key === 'Enter') handleAddComment(item.id); }}
-                        placeholder="Scrie un comentariu..."
-                        className="flex-1 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs sm:text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 font-anthropic"
+                        placeholder="Scrie un comentariu"
+                        className="flex-1 rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] px-3.5 py-2 text-xs sm:text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                       />
                       <button
                         onClick={() => handleAddComment(item.id)}
                         disabled={!commentText[item.id]?.trim()}
-                        className="px-4 py-2 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 btn-civic-primary text-xs sm:text-sm font-[family-name:var(--font-ui)] disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Send className="w-4 h-4" />
                         <span>Trimite</span>
@@ -316,7 +322,7 @@ export const NewsView: React.FC<NewsViewProps> = ({ isAdmin, currentUserId, curr
                     </div>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

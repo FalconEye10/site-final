@@ -48,7 +48,7 @@ export const PushNotificationToggle: React.FC<PushNotificationToggleProps> = ({
       const res = await subscribeUserToPush(memberId);
       if (res.success) {
         setSubscribed(true);
-        setStatusMessage('Notificările Push au fost activate cu succes!');
+        setStatusMessage('Notificările Push au fost activate.');
       } else {
         setStatusMessage(res.message);
       }
@@ -59,16 +59,16 @@ export const PushNotificationToggle: React.FC<PushNotificationToggleProps> = ({
 
   const handleTestNotification = async () => {
     setTestLoading(true);
-    setStatusMessage('Se declanșează notificarea de test pe acest dispozitiv...');
+    setStatusMessage('Se trimite notificarea de test…');
     try {
       const shown = await sendLocalTestPushNotification();
       if (shown) {
-        setStatusMessage('Notificare de test afișată local pe acest dispozitiv!');
-        toast.success('Notificarea push de test a fost afișată local pe acest dispozitiv!');
+        setStatusMessage('Notificarea de test a fost afișată.');
+        toast.success('Notificarea de test a fost afișată.');
       } else {
         if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
           setStatusMessage('Permisiunea pentru notificări nu a fost acordată.');
-          toast.info('Te rugăm să permiți notificările în browser mai întâi.');
+          toast.info('Permite mai întâi notificările în browser.');
         } else {
           setStatusMessage('Notificare de test declanșată pe acest dispozitiv.');
           toast.info('Notificare de test declanșată.');
@@ -84,21 +84,21 @@ export const PushNotificationToggle: React.FC<PushNotificationToggleProps> = ({
 
   if (!supported) {
     return (
-      <div className="text-xs font-bold text-slate-700 dark:text-slate-200 p-2">
-        Notificările Push nu sunt suportate pe acest browser/dispozitiv.
+      <div className="text-xs font-bold text-[color:var(--ink)] p-2">
+        Acest browser sau dispozitiv nu suportă notificări push.
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2.5 p-3.5 rounded-[2px] bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 font-anthropic">
-      <div className="flex flex-wrap items-center gap-2 font-title">
+    <div className="flex flex-col gap-2.5 p-3.5 rounded-[4px] bg-[color:var(--paper)] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
+      <div className="flex flex-wrap items-center gap-2 font-[family-name:var(--font-ui)]">
         <button
           onClick={handleToggle}
           disabled={loading}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] font-bold text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[4px] font-bold text-xs transition-colors duration-200 cursor-pointer ${
             subscribed
-              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] hover:opacity-90'
               : 'btn-civic-primary'
           }`}
         >
@@ -106,13 +106,13 @@ export const PushNotificationToggle: React.FC<PushNotificationToggleProps> = ({
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : subscribed ? (
             <>
-              <Check className="w-3.5 h-3.5 text-white" />
-              Push Active
+              <Check className="w-3.5 h-3.5" />
+              Notificări active
             </>
           ) : (
             <>
               <Bell className="w-3.5 h-3.5" />
-              Activează Notificări
+              Activează notificările
             </>
           )}
         </button>
@@ -121,20 +121,20 @@ export const PushNotificationToggle: React.FC<PushNotificationToggleProps> = ({
           <button
             onClick={handleTestNotification}
             disabled={testLoading}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[2px] btn-civic-secondary text-xs uppercase tracking-wider font-bold transition-all cursor-pointer"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[4px] btn-civic-secondary text-xs font-bold transition-colors cursor-pointer"
           >
             {testLoading ? (
               <Loader2 className="w-3 h-3 animate-spin" />
             ) : (
-              <Send className="w-3 h-3 text-slate-500 dark:text-slate-400" />
+              <Send className="w-3 h-3 text-[color:var(--ink-soft)]" />
             )}
-            Test Push
+            Trimite un test
           </button>
         )}
       </div>
 
       {statusMessage && (
-        <div className="text-[11px] font-medium text-slate-600 dark:text-slate-300 font-data">
+        <div className="text-[11px] font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
           {statusMessage}
         </div>
       )}

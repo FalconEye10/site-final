@@ -20,17 +20,17 @@ export const Panel: React.FC<{
   bodyClassName?: string;
   children: React.ReactNode;
 }> = ({ title, subtitle, actions, className = '', bodyClassName = '', children }) => (
-  <section className={`bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] shadow-xs ${className}`}>
+  <section className={`bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] shadow-xs ${className}`}>
     {(title || actions) && (
-      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+      <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[color:var(--line)]">
         <div>
           {title && (
-            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider font-title text-slate-800 dark:text-slate-200">
+            <h3 className="text-base sm:text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
               {title}
             </h3>
           )}
           {subtitle && (
-            <p className="mt-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 font-anthropic">
+            <p className="mt-1 text-xs sm:text-sm font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
               {subtitle}
             </p>
           )}
@@ -53,38 +53,32 @@ export const KpiCard: React.FC<{
   icon?: React.ReactNode;
   emphasis?: boolean;
 }> = ({ label, value, unit = 'RON', hint, accent, icon, emphasis }) => (
-  <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] p-5 shadow-xs relative overflow-hidden flex flex-col justify-between">
-    {accent && (
-      <span
-        className="absolute left-0 top-0 bottom-0 w-1"
-        style={{ background: accent }}
-      />
-    )}
+  <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-5 shadow-xs flex flex-col justify-between">
     <div>
       <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title">
+        <span className="text-[11px] sm:text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
           {label}
         </span>
-        {icon && <span style={{ color: accent || 'var(--civic-primary)' }}>{icon}</span>}
+        {icon && <span className="text-[color:var(--ink-soft)]">{icon}</span>}
       </div>
 
       <div className="flex items-baseline gap-1.5 mt-1">
         <span
-          className={`text-2xl sm:text-3xl font-black font-data leading-none ${
-            emphasis ? 'text-slate-900 dark:text-white' : 'text-slate-900 dark:text-white'
+          className={`text-2xl sm:text-3xl font-semibold font-[family-name:var(--font-display)] tabular-nums leading-none ${
+            emphasis ? 'text-[color:var(--ink)]' : 'text-[color:var(--ink)]'
           }`}
           style={emphasis && accent ? { color: accent } : undefined}
         >
           {value}
         </span>
-        <span className="text-xs font-bold text-slate-400 dark:text-slate-500 font-data">
+        <span className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
           {unit}
         </span>
       </div>
     </div>
 
     {hint && (
-      <p className="mt-3 pt-2 text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400 border-t border-slate-100 dark:border-slate-800/80 font-anthropic leading-relaxed">
+      <p className="mt-3 pt-2 text-[11px] sm:text-xs font-medium text-[color:var(--ink-soft)] border-t border-[color:var(--line)] font-[family-name:var(--font-ui)] leading-relaxed">
         {hint}
       </p>
     )}
@@ -100,12 +94,12 @@ export const Badge: React.FC<{
   icon?: React.ReactNode;
 }> = ({ label, color, bg, icon }) => (
   <span
-    className="inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 text-xs font-bold uppercase tracking-[0.08em]"
+    className="inline-flex items-center gap-1.5 whitespace-nowrap px-2 py-0.5 text-xs font-bold"
     style={{
-      borderRadius: 2,
+      borderRadius: 4,
       color,
-      background: bg ?? `color-mix(in srgb, ${color} 14%, transparent)`,
-      border: `1px solid color-mix(in srgb, ${color} 34%, transparent)`,
+      background: bg ?? 'transparent',
+      border: '1px solid var(--line)',
     }}
   >
     {icon}
@@ -216,11 +210,11 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
           required={required}
           disabled={disabled}
           autoFocus={autoFocus}
-          className={`${CONTROL_CLASS} pr-12 font-data font-bold ${className}`}
+          className={`${CONTROL_CLASS} pr-12 font-[family-name:var(--font-ui)] tabular-nums font-bold ${className}`}
           style={{ ...CONTROL_STYLE }}
         />
         <span
-          className="pointer-events-none absolute right-3 text-xs font-bold font-title select-none"
+          className="pointer-events-none absolute right-3 text-xs font-bold font-[family-name:var(--font-ui)] select-none"
           style={{ color: 'var(--adm-ink-faint)' }}
         >
           RON
@@ -231,7 +225,7 @@ export const MoneyInput: React.FC<MoneyInputProps> = ({
           className="text-[11px] font-semibold flex items-center gap-1"
           style={{ color: 'var(--adm-acc-amber)' }}
         >
-          <span>ℹ️</span> Rotunjit automat la cel mai apropiat întreg:{' '}
+          Rotunjit automat la cel mai apropiat întreg:{' '}
           <strong className="underline underline-offset-2">{rounded.toLocaleString('ro-RO')} RON</strong>
         </span>
       )}
@@ -276,21 +270,21 @@ export const Modal: React.FC<{
 
   // Portalled into body, so it escapes any transformed/scrolling ancestor.
   return createPortal(
-    <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-4 sm:p-6 bg-slate-950/60 backdrop-blur-xs font-anthropic">
+    <div className="fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto p-4 sm:p-6 bg-[#101D34]/60 font-[family-name:var(--font-ui)]">
       <div className="fixed inset-0" onClick={onClose} />
       <div
-        className={`bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] shadow-2xl relative z-10 w-full ${width} overflow-hidden`}
+        className={`bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] relative z-10 w-full ${width} overflow-hidden`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
       >
-        <header className="flex items-start justify-between gap-4 px-6 py-5 border-b border-slate-200 dark:border-slate-800">
+        <header className="flex items-start justify-between gap-4 px-6 py-5 border-b border-[color:var(--line)]">
           <div>
-            <h2 className="text-base sm:text-lg font-bold font-title text-slate-900 dark:text-white">
+            <h2 className="text-base sm:text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
               {title}
             </h2>
             {subtitle && (
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-medium">
+              <p className="mt-1 text-xs text-[color:var(--ink-soft)] font-medium">
                 {subtitle}
               </p>
             )}
@@ -298,7 +292,7 @@ export const Modal: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-[2px] text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-1.5 rounded-[4px] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper)] transition-colors cursor-pointer"
             aria-label="Închide"
           >
             <X className="h-4 w-4" />
@@ -308,7 +302,7 @@ export const Modal: React.FC<{
         <div className="px-6 py-5 max-h-[75vh] overflow-y-auto">{children}</div>
 
         {footer && (
-          <footer className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40">
+          <footer className="flex flex-wrap items-center justify-end gap-3 px-6 py-4 border-t border-[color:var(--line)] bg-[color:var(--paper)]">
             {footer}
           </footer>
         )}
@@ -324,7 +318,7 @@ export const TableWrap: React.FC<{ children: React.ReactNode; className?: string
   children,
   className = '',
 }) => (
-  <div className={`overflow-x-auto rounded-[2px] border border-slate-200 dark:border-slate-800 ${className}`}>
+  <div className={`overflow-x-auto rounded-[4px] border border-[color:var(--line)] ${className}`}>
     <table className="w-full min-w-[720px] border-collapse text-sm">{children}</table>
   </div>
 );
@@ -335,7 +329,7 @@ export const Th: React.FC<{
   className?: string;
 }> = ({ children, align = 'left', className = '' }) => (
   <th
-    className={`whitespace-nowrap px-4 py-3.5 text-xs font-bold uppercase tracking-wider font-title bg-slate-50 dark:bg-slate-900/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 ${className}`}
+    className={`whitespace-nowrap px-4 py-3.5 text-xs font-bold uppercase tracking-wide font-[family-name:var(--font-ui)] bg-[color:var(--paper)] text-[color:var(--ink-soft)] border-b border-[color:var(--line)] ${className}`}
     style={{ textAlign: align }}
   >
     {children}
@@ -356,9 +350,9 @@ export const Td: React.FC<{
     title={title}
     colSpan={colSpan}
     onClick={onClick}
-    className={`px-4 py-3 text-xs sm:text-sm border-b border-slate-200 dark:border-slate-800/80 text-slate-800 dark:text-slate-200 ${
-      numeric ? 'font-data tabular-nums' : ''
-    } ${onClick ? 'cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40' : ''} ${className}`}
+    className={`px-4 py-3 text-xs sm:text-sm border-b border-[color:var(--line)] text-[color:var(--ink)] ${
+      numeric ? 'font-[family-name:var(--font-ui)] tabular-nums' : ''
+    } ${onClick ? 'cursor-pointer hover:bg-[color:var(--paper)]' : ''} ${className}`}
     style={{ textAlign: align, ...style }}
   >
     {children}
@@ -401,7 +395,7 @@ export const EmptyState: React.FC<{
 export const MiniBar: React.FC<{ ratio: number; color: string }> = ({ ratio, color }) => (
   <div className="h-1.5 w-full overflow-hidden" style={{ background: 'var(--adm-surface)', borderRadius: 2 }}>
     <div
-      className="h-full transition-[width] duration-500"
+      className="h-full transition-[width] duration-150"
       style={{ width: `${Math.min(Math.max(ratio, 0), 1) * 100}%`, background: color, borderRadius: 2 }}
     />
   </div>

@@ -16,6 +16,7 @@ import { toast } from '../../ui/Toast';
 import { triggerEventPushNotification, triggerEventUpdatePushNotification, triggerAdminAbsenceRequestNotification } from '../../../utils/pushNotifications';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { normalizeDiacritics } from '../../../utils/text';
+import { fallbackAvatar } from '../../../utils/avatar';
 
 const easeOut: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
@@ -130,7 +131,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
     setFormShifts(prev => [...prev, {
       id: newId,
       name: `Tura ${shiftCount}`,
-      date: date || new Date().toISOString().split('T')[0],
+      date: date || getRomaniaTodayString(),
       startTime: `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`,
       endTime: `${endHour.padStart(2, '0')}:${endMinute.padStart(2, '0')}`,
       hours: computePlannedDurationHours(),
@@ -304,7 +305,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
           toast.error('Eroare la ștergerea evenimentului.');
           return;
         }
-        toast.success('Evenimentul a fost șters cu succes!');
+        toast.success('Evenimentul a fost șters.');
         loadEvents();
       } catch (err) {
         toast.error('Eroare la ștergerea evenimentului.');
@@ -313,10 +314,15 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
   };
 
   const handleFinalize = async (event: EventData) => {
+    if (event.attendanceClosed) {
+      toast.info('Prezența pentru acest eveniment a fost deja finalizată.');
+      return;
+    }
+
     if (event.type === 'meeting') {
-      // Meetings: duration is time elapsed since the scheduled start (capped safely if finalized days later)
-      const eventStart = new Date(`${event.date}T${event.time}`).getTime();
-      const rawElapsedHours = (Date.now() - eventStart) / (1000 * 60 * 60);
+      // Meetings: duration is time elapsed since the scheduled start in Romania time (capped safely)
+      const eventStart = getRomaniaDateTimeMs(event.date, event.time);
+      const rawElapsedHours = Number.isFinite(eventStart) ? (Date.now() - eventStart) / (1000 * 60 * 60) : 0;
       const durationHours = (rawElapsedHours > 0 && rawElapsedHours <= 4)
         ? Math.max(1.0, Math.min(4.0, Math.round(rawElapsedHours * 10) / 10))
         : (event.durationHours && event.durationHours > 0 ? event.durationHours : 1.5);
@@ -328,24 +334,39 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       try {
         const affectedMembers = members.filter(member => member.role !== 'admin' && (event.rsvps?.[member.id] || 'none') === 'present');
 
+        const updates: Array<{ id: string; payload: any; memberObj: any }> = [];
         for (const member of affectedMembers) {
           const currentStats = member.stats || {};
+          const newHours = Math.max(0, (Number(currentStats.hours ?? member.hours) || 0) + durationHours);
           const updatedStats = {
             ...currentStats,
-            hours: Math.max(0, (Number(currentStats.hours) || 0) + durationHours),
+            hours: newHours,
           };
 
-          const updatedMember = {
-            ...member,
+          const payload = {
+            hours: newHours,
             stats: updatedStats
           };
 
-          await updateMemberFields(member.id, { stats: updatedStats });
-          if (onUpdateMember) onUpdateMember(updatedMember);
+          updates.push({
+            id: member.id,
+            payload,
+            memberObj: { ...member, ...payload }
+          });
         }
 
-        await saveEvent({ ...event, attendanceClosed: true });
-        toast.success('Prezența a fost finalizată cu succes!');
+        const BATCH_SIZE = 10;
+        for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+          const chunk = updates.slice(i, i + BATCH_SIZE);
+          await Promise.all(chunk.map(u => updateMemberFields(u.id, u.payload)));
+        }
+
+        if (onUpdateMember) {
+          updates.forEach(u => onUpdateMember(u.memberObj));
+        }
+
+        await saveEvent({ ...event, attendanceClosed: true, durationHours });
+        toast.success('Prezența a fost finalizată.');
         loadEvents();
       } catch (err) {
         console.error(err);
@@ -358,11 +379,15 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       // Projects: each department (committee) has its own hours — a member's
       // credit is the sum of the hours of every committee they belong to,
       // not one uniform duration for the whole project.
-      const committees = event.committees ? Object.values(event.committees) : [];
-      const fallbackHours = event.endDate && event.endTime
-        ? Math.max(1, Math.round(
-            ((new Date(`${event.endDate}T${event.endTime}`).getTime() - new Date(`${event.date}T${event.time}`).getTime()) / (1000 * 60 * 60)) * 10
-          ) / 10)
+      const committees = event.committees
+        ? Object.entries(event.committees)
+            .filter(([id, c]) => id !== '__shiftsMeta' && c && typeof c === 'object')
+            .map(([, c]) => c)
+        : [];
+      const fallbackStartMs = getRomaniaDateTimeMs(event.date, event.time);
+      const fallbackEndMs = event.endDate && event.endTime ? getRomaniaDateTimeMs(event.endDate, event.endTime) : NaN;
+      const fallbackHours = Number.isFinite(fallbackStartMs) && Number.isFinite(fallbackEndMs) && fallbackEndMs > fallbackStartMs
+        ? Math.max(1, Math.round(((fallbackEndMs - fallbackStartMs) / (1000 * 60 * 60)) * 10) / 10)
         : 1;
 
       // A member can sit in more than one committee — collect one credit line
@@ -407,30 +432,43 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       try {
         const affectedMembers = members.filter(member => member.role !== 'admin' && creditsByMember.has(member.id));
 
+        const updates: Array<{ id: string; payload: any; memberObj: any }> = [];
         for (const member of affectedMembers) {
           const credits = creditsByMember.get(member.id) || [];
           const totalHours = credits.reduce((sum, c) => sum + c.hours, 0);
 
           const currentStats = member.stats || {};
+          const newHours = Math.max(0, (Number(currentStats.hours ?? member.hours) || 0) + totalHours);
           const updatedStats = {
             ...currentStats,
-            hours: Math.max(0, (Number(currentStats.hours) || 0) + totalHours),
+            hours: newHours,
             projects: (Number(currentStats.projects) || 0) + 1
           };
 
-          const updatedMember = {
-            ...member,
+          const payload = {
+            hours: newHours,
             stats: updatedStats
           };
 
-          await updateMemberFields(member.id, { stats: updatedStats });
-          if (onUpdateMember) {
-            onUpdateMember(updatedMember);
-          }
+          updates.push({
+            id: member.id,
+            payload,
+            memberObj: { ...member, ...payload }
+          });
         }
 
-        await saveEvent({ ...event, attendanceClosed: true });
-        toast.success('Prezența și activitatea au fost finalizate cu succes!');
+        const BATCH_SIZE = 10;
+        for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+          const chunk = updates.slice(i, i + BATCH_SIZE);
+          await Promise.all(chunk.map(u => updateMemberFields(u.id, u.payload)));
+        }
+
+        if (onUpdateMember) {
+          updates.forEach(u => onUpdateMember(u.memberObj));
+        }
+
+        await saveEvent({ ...event, attendanceClosed: true, durationHours: fallbackHours });
+        toast.success('Prezența și activitatea au fost finalizate.');
         loadEvents();
       } catch (err) {
         console.error(err);
@@ -456,7 +494,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
         timestamp: new Date().toISOString()
       });
       triggerAdminAbsenceRequestNotification(memberName, absenceReason.trim());
-      toast.success('Cererea de învoire a fost trimisă cu succes!');
+      toast.success('Cererea de învoire a fost trimisă.');
       setRequestingAbsenceFor(null);
       setAbsenceReason('');
     } catch (err) {
@@ -556,7 +594,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       } else {
         triggerEventUpdatePushNotification(newEvent);
       }
-      toast.success(editingEvent ? 'Eveniment actualizat cu succes!' : 'Eveniment creat cu succes!');
+      toast.success(editingEvent ? 'Eveniment actualizat.' : 'Eveniment creat.');
       setIsModalOpen(false);
       loadEvents();
     } catch (err) {
@@ -614,10 +652,10 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
   const getTypeColor = (t: string) => {
     switch (t) {
-      case 'meeting': return 'bg-amber-400';
-      case 'project': return 'bg-sky-400';
-      case 'social': return 'bg-rose-400';
-      default: return 'bg-slate-600';
+      case 'meeting': return 'text-[color:var(--warn)]';
+      case 'project': return 'text-[color:var(--rotary-blue)]';
+      case 'social': return 'text-[color:var(--bad)]';
+      default: return 'text-[color:var(--ink-soft)]';
     }
   };
   
@@ -631,18 +669,18 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
   };
 
   return (
-    <div className="space-y-6 relative font-anthropic">
+    <div className="space-y-6 relative font-[family-name:var(--font-ui)]">
       {/* Action Bar & Next Action Widget */}
-      <div className="flex flex-col lg:flex-row gap-5 items-stretch font-anthropic">
+      <div className="flex flex-col lg:flex-row gap-5 items-stretch font-[family-name:var(--font-ui)]">
         
         {/* Next Action Widget */}
-        <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between font-anthropic">
-          <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-slate-100 dark:border-slate-800 font-title">
-            <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 flex items-center gap-2">
-              <Clock size={16} className="text-indigo-600 dark:text-indigo-400" /> Proxima Acțiune
+        <div className="flex-1 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-5 sm:p-6 shadow-xs relative overflow-hidden flex flex-col justify-between font-[family-name:var(--font-ui)]">
+          <div className="flex items-center justify-between pb-3.5 mb-3.5 border-b border-[color:var(--line)] font-[family-name:var(--font-ui)]">
+            <h3 className="text-xs sm:text-sm font-bold text-[color:var(--ink-soft)] flex items-center gap-2">
+              <Clock size={16} className="text-[color:var(--rotary-blue)]" /> Următorul eveniment
             </h3>
             {nextEvent && (
-              <span className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider ${getTypeColor(nextEvent.type)} text-slate-900 font-title`}>
+              <span className={`px-2.5 py-1 rounded-[4px] text-xs font-bold border border-[color:var(--line)] ${getTypeColor(nextEvent.type)} font-[family-name:var(--font-ui)]`}>
                 {getTypeText(nextEvent.type)}
               </span>
             )}
@@ -651,24 +689,24 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
           <div>
             {nextEvent ? (
               <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-                <div className="text-center sm:text-left bg-slate-50 dark:bg-slate-800/80 p-4 rounded-[2px] border border-slate-200/70 dark:border-slate-700/60 min-w-[110px] shrink-0">
-                  <div className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-none mb-1 font-data">
+                <div className="text-center sm:text-left bg-[color:var(--paper)] p-4 rounded-[4px] border border-[color:var(--line)] min-w-[110px] shrink-0">
+                  <div className="text-4xl sm:text-5xl font-semibold tracking-tight text-[color:var(--ink)] leading-none mb-1 font-[family-name:var(--font-display)] tabular-nums">
                     {nextEventDaysRemaining}
                   </div>
-                  <div className="text-xs font-bold uppercase text-indigo-600 dark:text-indigo-400 font-title">Zile Rămase</div>
+                  <div className="text-xs font-bold text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]">zile rămase</div>
                 </div>
                 
-                <div className="space-y-1.5 flex-1 font-anthropic">
-                  <h4 className="text-lg sm:text-xl font-bold font-title text-slate-900 dark:text-white leading-snug">{nextEvent.title}</h4>
-                  <div className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                    <span className="flex items-center gap-1.5"><Calendar size={14} className="text-slate-400 shrink-0" /> {formatRomaniaDate(nextEvent.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
-                    <span className="flex items-center gap-1.5"><Clock size={14} className="text-slate-400 shrink-0" /> {nextEvent.time}</span>
-                    {nextEvent.location && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-slate-400 shrink-0" /> {nextEvent.location}</span>}
+                <div className="space-y-1.5 flex-1 font-[family-name:var(--font-ui)]">
+                  <h4 className="text-lg sm:text-xl font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)] leading-snug">{nextEvent.title}</h4>
+                  <div className="text-xs sm:text-sm font-medium text-[color:var(--ink-soft)] flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                    <span className="flex items-center gap-1.5"><Calendar size={14} className="text-[color:var(--ink-soft)] shrink-0" /> {formatRomaniaDate(nextEvent.date, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                    <span className="flex items-center gap-1.5"><Clock size={14} className="text-[color:var(--ink-soft)] shrink-0" /> {nextEvent.time}</span>
+                    {nextEvent.location && <span className="flex items-center gap-1.5"><MapPin size={14} className="text-[color:var(--ink-soft)] shrink-0" /> {nextEvent.location}</span>}
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="text-slate-400 font-medium py-3 text-center text-sm">Nu există evenimente viitoare programate.</div>
+              <div className="text-[color:var(--ink-soft)] font-medium py-3 text-center text-sm">Niciun eveniment programat.</div>
             )}
           </div>
         </div>
@@ -678,23 +716,23 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
           <div className="flex items-center shrink-0">
             <button 
               onClick={openAddModal}
-              className="btn-civic-primary px-3.5 py-2 text-xs font-bold font-title uppercase tracking-wider flex items-center gap-1.5 w-full lg:w-auto justify-center shadow-xs cursor-pointer"
+              className="btn-civic-primary px-3.5 py-2 text-xs font-bold font-[family-name:var(--font-ui)] flex items-center gap-1.5 w-full lg:w-auto justify-center shadow-xs cursor-pointer"
             >
-              <Plus size={15} /> Creează Eveniment Nou
+              <Plus size={15} /> Eveniment nou
             </button>
           </div>
         )}
       </div>
 
       {/* View Tabs */}
-      <div className="flex gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 font-title">
+      <div className="flex gap-2 border-b border-[color:var(--line)] pb-2 font-[family-name:var(--font-ui)]">
         <button 
           type="button"
           onClick={() => setActiveViewTab('upcoming')}
-          className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-xs ${
+          className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer shadow-xs ${
             activeViewTab === 'upcoming' 
-              ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 border border-slate-900 dark:border-sky-500' 
-              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] border border-[color:var(--ink)]' 
+              : 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
           }`}
         >
           Evenimente Planificate
@@ -702,10 +740,10 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
         <button 
           type="button"
           onClick={() => setActiveViewTab('history')}
-          className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer shadow-xs ${
+          className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer shadow-xs ${
             activeViewTab === 'history' 
-              ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 border border-slate-900 dark:border-sky-500' 
-              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] border border-[color:var(--ink)]' 
+              : 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
           }`}
         >
           Istoric / Arhivă
@@ -715,27 +753,27 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       {/* Events List Grouped by Month */}
       {loading ? (
         <div className="flex justify-center p-12">
-          <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-[2px] animate-spin"></div>
+          <div className="w-8 h-8 border-3 border-[color:var(--rotary-blue)] border-t-transparent rounded-[4px] animate-spin"></div>
         </div>
       ) : events.length === 0 ? (
-        <div className="text-center p-10 bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-xs text-slate-400 font-medium text-sm font-anthropic">
+        <div className="text-center p-10 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] shadow-xs text-[color:var(--ink-soft)] font-medium text-sm font-[family-name:var(--font-ui)]">
           Niciun eveniment înregistrat în această secțiune.
         </div>
       ) : (
-        <div className="space-y-8 font-anthropic">
+        <div className="space-y-8 font-[family-name:var(--font-ui)]">
           {Object.entries(groupedEvents).map(([monthYear, monthEvents]) => (
             <div key={monthYear} className="space-y-4">
-              <div className="flex items-center gap-3 font-title">
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-3.5 py-1.5 rounded-[2px] border border-slate-200/80 dark:border-slate-700 flex items-center gap-1.5">
-                  <Calendar size={14} className="text-slate-400 shrink-0" />
+              <div className="flex items-center gap-3 font-[family-name:var(--font-ui)]">
+                <span className="text-xs sm:text-sm font-bold text-[color:var(--ink-soft)] bg-[color:var(--paper)] px-3.5 py-1.5 rounded-[4px] border border-[color:var(--line)] flex items-center gap-1.5">
+                  <Calendar size={14} className="text-[color:var(--ink-soft)] shrink-0" />
                   <span>{monthYear}</span>
                 </span>
-                <div className="flex-1 h-px bg-slate-200 dark:border-slate-800" />
+                <div className="flex-1 h-px bg-[color:var(--line)] border-[color:var(--ink)]" />
               </div>
               
               <div className="space-y-4">
                 {monthEvents.length === 0 ? (
-                  <div className="bg-white dark:bg-slate-900 rounded-[2px] border border-dashed border-slate-200 dark:border-slate-800 p-5 text-slate-600 dark:text-slate-300 text-center font-medium text-sm font-anthropic">
+                  <div className="bg-[color:var(--paper-card)] rounded-[6px] border border-dashed border-[color:var(--line)] p-5 text-[color:var(--ink-soft)] text-center font-medium text-sm font-[family-name:var(--font-ui)]">
                     Nu sunt evenimente planificate în această lună.
                   </div>
                 ) : (
@@ -743,42 +781,42 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                     return (
                       <div 
                         key={event.id}
-                        className="bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-xs hover:shadow-sm transition-all space-y-4 font-anthropic"
+                        className="bg-[color:var(--paper-card)] rounded-[6px] border border-[color:var(--line)] p-5 sm:p-6 shadow-xs transition-colors space-y-4 font-[family-name:var(--font-ui)]"
                       >
                         {/* Event Header Row */}
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
+                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-[color:var(--line)]">
                           <div className="flex items-start gap-3.5">
                             {/* Date Badge Box */}
-                            <div className="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 p-3 rounded-[2px] text-center min-w-[85px] shrink-0 font-title">
-                              <div className="text-xs font-bold uppercase text-slate-600 dark:text-slate-300 mb-0.5">
+                            <div className="bg-[color:var(--paper)] border border-[color:var(--line)] p-3 rounded-[4px] text-center min-w-[85px] shrink-0 font-[family-name:var(--font-ui)]">
+                              <div className="text-xs font-bold text-[color:var(--ink-soft)] mb-0.5">
                                 {formatRomaniaDate(event.date, { weekday: 'short' })}
                               </div>
-                              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-none font-data">
+                              <div className="text-2xl sm:text-3xl font-semibold text-[color:var(--ink)] leading-none font-[family-name:var(--font-display)] tabular-nums">
                                 {getRomaniaDateParts(event.date).day}
                               </div>
-                              <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400 mt-1 font-data">
+                              <div className="text-xs font-bold text-[color:var(--rotary-blue)] mt-1 font-[family-name:var(--font-ui)] tabular-nums">
                                 {event.time}
                               </div>
                             </div>
 
                             {/* Title & Metadata */}
                             <div className="space-y-1.5">
-                              <div className="flex flex-wrap items-center gap-2 font-title">
-                                <span className={`px-2.5 py-0.5 rounded-[2px] text-xs font-bold uppercase tracking-wider ${getTypeColor(event.type)} text-slate-900`}>
+                              <div className="flex flex-wrap items-center gap-2 font-[family-name:var(--font-ui)]">
+                                <span className={`px-2.5 py-0.5 rounded-[4px] text-xs font-bold border border-[color:var(--line)] ${getTypeColor(event.type)}`}>
                                   {getTypeText(event.type)}
                                 </span>
                                 {event.isShiftBased && (
-                                  <span className="px-2.5 py-0.5 rounded-[2px] text-xs font-bold uppercase tracking-wider bg-purple-100 text-purple-900 border border-purple-200 font-data">
+                                  <span className="px-2.5 py-0.5 rounded-[4px] text-xs font-bold bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] font-[family-name:var(--font-ui)] tabular-nums">
                                     Pe Ture ({event.shifts?.length || 0})
                                   </span>
                                 )}
                               </div>
-                              <h4 className="text-base sm:text-lg font-bold font-title text-slate-900 dark:text-white">{event.title}</h4>
-                              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 font-anthropic">
-                                {event.location && <span className="flex items-center gap-1"><MapPin size={14} className="text-slate-400" /> {event.location}</span>}
+                              <h4 className="text-base sm:text-lg font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">{event.title}</h4>
+                              <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs sm:text-sm font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+                                {event.location && <span className="flex items-center gap-1"><MapPin size={14} className="text-[color:var(--ink-soft)]" /> {event.location}</span>}
                                 {event.type === 'project' && event.endDate && event.endTime && (
-                                  <span className="flex items-center gap-1 font-data">
-                                    <Clock size={14} className="text-slate-400" /> Până la {formatRomaniaDate(event.endDate, { day: '2-digit', month: 'short' })}, {event.endTime}
+                                  <span className="flex items-center gap-1 font-[family-name:var(--font-ui)] tabular-nums">
+                                    <Clock size={14} className="text-[color:var(--ink-soft)]" /> Până la {formatRomaniaDate(event.endDate, { day: '2-digit', month: 'short' })}, {event.endTime}
                                   </span>
                                 )}
                               </div>
@@ -786,25 +824,25 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                           </div>
 
                           {/* Action Controls */}
-                          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 font-title">
+                          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 font-[family-name:var(--font-ui)]">
                             {isAdmin && (
                               <>
                                 {event.attendanceClosed ? (
-                                  <span className="px-3 py-1.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 text-xs font-bold flex items-center gap-1.5">
+                                  <span className="px-3 py-1.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ink-soft)] border border-[color:var(--line)] text-xs font-bold flex items-center gap-1.5">
                                     <Lock size={14} /> Sesiune Închisă
                                   </span>
                                 ) : (
                                   <>
                                     <button 
                                       onClick={() => onNavigateToAttendance ? onNavigateToAttendance(event.id) : null}
-                                      className="px-3.5 py-1.5 rounded-[2px] bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 font-bold text-xs transition-colors border border-sky-300 dark:border-sky-700/60 flex items-center gap-1.5 shadow-xs cursor-pointer uppercase tracking-wider"
+                                      className="px-3.5 py-1.5 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--rotary-blue)] font-bold text-xs transition-colors border border-[color:var(--line)] flex items-center gap-1.5 shadow-xs cursor-pointer"
                                       title="Catalog Prezență"
                                     >
                                       <UserCheck size={14} /> Prezență
                                     </button>
                                     <button 
                                       onClick={() => handleFinalize(event)}
-                                      className="px-3.5 py-1.5 rounded-[2px] bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition-colors border border-rose-200 flex items-center gap-1.5 shadow-xs cursor-pointer uppercase tracking-wider"
+                                      className="px-3.5 py-1.5 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--bad)] font-bold text-xs transition-colors border border-[color:var(--line)] flex items-center gap-1.5 shadow-xs cursor-pointer"
                                       title="Finalizează prezența"
                                     >
                                       <Lock size={14} /> Finalizează
@@ -813,14 +851,14 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                 )}
                                 <button 
                                   onClick={() => openEditModal(event)}
-                                  className="p-2 rounded-[2px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer"
+                                  className="p-2 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--ink)] transition-colors cursor-pointer"
                                   title="Editează"
                                 >
                                   <Edit2 size={15} />
                                 </button>
                                 <button 
                                   onClick={() => handleDelete(event.id)}
-                                  className="p-2 rounded-[2px] bg-rose-50 hover:bg-rose-500 hover:text-white text-rose-600 transition-all cursor-pointer"
+                                  className="p-2 rounded-[4px] bg-[color:var(--paper)] hover:opacity-90 text-[color:var(--bad)] transition-colors cursor-pointer"
                                   title="Șterge"
                                 >
                                   <Trash2 size={15} />
@@ -831,7 +869,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                             {!isAdmin && event.type === 'meeting' && !event.attendanceClosed && currentUserId && new Date(`${event.date}T${event.time}`).getTime() > Date.now() && (
                               <button
                                 onClick={() => setRequestingAbsenceFor(event)}
-                                className="px-3.5 py-1.5 rounded-[2px] bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs border border-amber-200 shadow-xs transition-colors cursor-pointer uppercase tracking-wider"
+                                className="px-3.5 py-1.5 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--warn)] font-bold text-xs border border-[color:var(--line)] shadow-xs transition-colors cursor-pointer"
                               >
                                 Cere Învoire
                               </button>
@@ -841,27 +879,27 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                         {/* Event Description if any */}
                         {event.description && (
-                          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-anthropic whitespace-pre-line bg-slate-50/60 dark:bg-slate-800/40 p-3.5 rounded-[2px] border border-slate-100 dark:border-slate-800">
+                          <p className="text-xs sm:text-sm text-[color:var(--ink)] leading-relaxed font-[family-name:var(--font-ui)] whitespace-pre-line bg-[color:var(--paper)] p-3.5 rounded-[4px] border border-[color:var(--line)]">
                             {event.description}
                           </p>
                         )}
 
                         {/* Shifts Section for Multi-Shift Projects/Events */}
                         {event.isShiftBased && event.shifts && event.shifts.length > 0 && (
-                          <div className="bg-purple-50/50 dark:bg-purple-950/20 border border-purple-100 dark:border-purple-900/40 rounded-[2px] p-4 sm:p-5 space-y-3.5 font-anthropic">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-purple-200/50 dark:border-purple-800/40 font-title">
+                          <div className="bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] p-4 sm:p-5 space-y-3.5 font-[family-name:var(--font-ui)]">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pb-2.5 border-b border-[color:var(--line)] font-[family-name:var(--font-ui)]">
                               <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-[2px] bg-purple-600" />
-                                <h5 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-purple-950 dark:text-purple-200">
+                                <span className="w-2.5 h-2.5 rounded-[4px] bg-[color:var(--rotary-blue)]" />
+                                <h5 className="text-xs sm:text-sm font-bold text-[color:var(--rotary-blue)]">
                                   Ture de Voluntariat ({event.shifts.length} Ture Configurate)
                                 </h5>
                               </div>
-                              <span className="text-xs font-medium text-purple-800 dark:text-purple-300">
+                              <span className="text-xs font-medium text-[color:var(--rotary-blue)]">
                                 Înscrie-te la tura în care ești disponibil
                               </span>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 font-anthropic">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 font-[family-name:var(--font-ui)]">
                               {event.shifts.map((shift) => {
                                 const isAssigned = currentUserId && shift.assignedMembers?.includes(currentUserId);
                                 const enrolledCount = shift.assignedMembers?.length || 0;
@@ -872,28 +910,28 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                 return (
                                   <div
                                     key={shift.id}
-                                    className={`p-4 rounded-[2px] border transition-all space-y-3 ${
+                                    className={`p-4 rounded-[4px] border transition-colors space-y-3 ${
                                       isAssigned
-                                        ? 'bg-white dark:bg-purple-950/40 border-purple-400 dark:border-purple-600 shadow-xs'
-                                        : 'bg-white dark:bg-slate-900 border-purple-200/70 dark:border-purple-900/40 hover:border-purple-300 shadow-xs'
+                                        ? 'bg-[color:var(--paper-card)] border-[color:var(--rotary-blue)] shadow-xs'
+                                        : 'bg-[color:var(--paper-card)] border-[color:var(--line)] hover:border-[color:var(--line)] shadow-xs'
                                     }`}
                                   >
-                                    <div className="flex items-start justify-between gap-3 font-anthropic">
+                                    <div className="flex items-start justify-between gap-3 font-[family-name:var(--font-ui)]">
                                       <div>
-                                        <div className="flex items-center gap-2 font-title">
-                                          <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">{shift.name}</span>
+                                        <div className="flex items-center gap-2 font-[family-name:var(--font-ui)]">
+                                          <span className="font-bold text-sm sm:text-base text-[color:var(--ink)]">{shift.name}</span>
                                           {isAssigned && (
-                                            <span className="px-2 py-0.5 rounded-[2px] bg-purple-600 text-white font-bold text-[10px] uppercase tracking-wider">
+                                            <span className="px-2 py-0.5 rounded-[4px] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] font-bold text-[10px]">
                                               Tura Ta
                                             </span>
                                           )}
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-slate-600 dark:text-slate-300 mt-1 font-data">
-                                          <span>📅 {formatRomaniaDate(shift.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-[color:var(--ink-soft)] mt-1 font-[family-name:var(--font-ui)] tabular-nums">
+                                          <span>{formatRomaniaDate(shift.date, { weekday: 'short', day: 'numeric', month: 'short' })}</span>
                                           <span>·</span>
-                                          <span>⏰ {shift.startTime} - {shift.endTime}</span>
+                                          <span>{shift.startTime} - {shift.endTime}</span>
                                           <span>·</span>
-                                          <span className="font-bold text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-900/50 px-2 py-0.5 rounded-[2px]">
+                                          <span className="font-bold text-[color:var(--rotary-blue)] bg-[color:var(--paper)] px-2 py-0.5 rounded-[4px]">
                                             +{shift.hours} ore
                                           </span>
                                         </div>
@@ -904,12 +942,12 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                         <button
                                           type="button"
                                           onClick={() => handleVolunteerShiftSignUp(event, shift.id)}
-                                          className={`px-3.5 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all shadow-xs cursor-pointer shrink-0 font-title ${
+                                          className={`px-3.5 py-1.5 rounded-[4px] text-xs font-bold transition-colors shadow-xs cursor-pointer shrink-0 font-[family-name:var(--font-ui)] ${
                                             isAssigned
-                                              ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                                              ? 'bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--bad)] border border-[color:var(--line)]'
                                               : isFull
-                                              ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                                              : 'bg-purple-600 hover:bg-purple-700 text-white'
+                                              ? 'bg-[color:var(--paper)] text-[color:var(--ink-soft)] cursor-not-allowed border border-[color:var(--line)]'
+                                              : 'bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)]'
                                           }`}
                                           disabled={!isAssigned && isFull}
                                         >
@@ -919,17 +957,17 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     </div>
 
                                     {/* Capacity Meter */}
-                                    <div className="space-y-1.5 pt-0.5 font-anthropic">
-                                      <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-400 font-data">
+                                    <div className="space-y-1.5 pt-0.5 font-[family-name:var(--font-ui)]">
+                                      <div className="flex items-center justify-between text-xs font-medium text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                                         <span>Grad ocupare:</span>
-                                        <span className={`font-bold ${isFull ? 'text-rose-600' : 'text-slate-800 dark:text-slate-200'}`}>
+                                        <span className={`font-bold ${isFull ? 'text-[color:var(--bad)]' : 'text-[color:var(--ink)]'}`}>
                                           {enrolledCount} / {maxCount} voluntari
                                         </span>
                                       </div>
-                                      <div className="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-[2px] overflow-hidden">
+                                      <div className="w-full bg-[color:var(--paper)] h-2 rounded-[4px] overflow-hidden">
                                         <div
-                                          className={`h-full rounded-[2px] transition-all ${
-                                            isFull ? 'bg-rose-500' : capacityPercent > 70 ? 'bg-amber-500' : 'bg-purple-600'
+                                          className={`h-full rounded-[4px] transition-all ${
+                                            isFull ? 'bg-[color:var(--bad)]' : capacityPercent > 70 ? 'bg-[color:var(--warn)]' : 'bg-[color:var(--rotary-blue)]'
                                           }`}
                                           style={{ width: `${capacityPercent}%` }}
                                         />
@@ -937,27 +975,27 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     </div>
 
                                     {/* Assigned Volunteers Chips */}
-                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5 font-title">
-                                      <span className="text-xs font-bold uppercase text-slate-400 mr-0.5">Echipa:</span>
+                                    <div className="pt-2 border-t border-[color:var(--line)] flex flex-wrap items-center gap-1.5 font-[family-name:var(--font-ui)]">
+                                      <span className="text-xs font-bold text-[color:var(--ink-soft)] mr-0.5">Echipa:</span>
                                       {shift.assignedMembers && shift.assignedMembers.length > 0 ? (
                                         shift.assignedMembers.map(mId => {
                                           const mObj = members?.find(m => m.id === mId);
                                           return (
                                             <div
                                               key={mId}
-                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-200"
+                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[color:var(--paper)] border border-[color:var(--line)] text-xs font-medium text-[color:var(--ink)]"
                                             >
                                               <img
-                                                src={mObj?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mObj?.name || 'User')}`}
+                                                src={mObj?.avatar || fallbackAvatar(mObj?.name || 'User')}
                                                 alt={mObj?.name || 'User'}
-                                                className="w-4 h-4 rounded-[2px] object-cover"
+                                                className="w-4 h-4 rounded-[4px] object-cover"
                                               />
                                               <span>{mObj?.name?.split(' ')[0] || mId}</span>
                                             </div>
                                           );
                                         })
                                       ) : (
-                                        <span className="text-xs text-slate-400 italic">0 voluntari înscriși</span>
+                                        <span className="text-xs text-[color:var(--ink-soft)] italic">0 voluntari înscriși</span>
                                       )}
                                     </div>
                                   </div>
@@ -969,45 +1007,45 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                         {/* Working Committees section */}
                         {event.committees && Object.keys(event.committees).length > 0 && (
-                          <div className="bg-slate-50/60 dark:bg-slate-800/30 border border-slate-200/80 dark:border-slate-800 rounded-[2px] p-4 sm:p-5 space-y-3.5 font-anthropic">
-                            <h5 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 pb-2 border-b border-slate-200/60 dark:border-slate-800 font-title">
+                          <div className="bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] p-4 sm:p-5 space-y-3.5 font-[family-name:var(--font-ui)]">
+                            <h5 className="text-xs sm:text-sm font-bold text-[color:var(--ink-soft)] pb-2 border-b border-[color:var(--line)] font-[family-name:var(--font-ui)]">
                               Comitete de Lucru
                             </h5>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-anthropic">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 font-[family-name:var(--font-ui)]">
                               {Object.entries(event.committees).map(([comId, com]) => {
                                 const isMyCommittee = currentUserId && com.members?.includes(currentUserId);
                                 return (
                                   <div 
                                     key={comId}
-                                    className={`p-4 rounded-[2px] border transition-all space-y-3 ${
+                                    className={`p-4 rounded-[4px] border transition-colors space-y-3 ${
                                       isMyCommittee 
-                                        ? 'border-indigo-400 bg-indigo-50/30 dark:bg-indigo-950/30 shadow-xs' 
-                                        : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs'
+                                        ? 'border-[color:var(--rotary-blue)] bg-[color:var(--paper)] shadow-xs' 
+                                        : 'border-[color:var(--line)] bg-[color:var(--paper-card)] shadow-xs'
                                     }`}
                                   >
-                                    <div className="flex items-start justify-between gap-2 font-title">
+                                    <div className="flex items-start justify-between gap-2 font-[family-name:var(--font-ui)]">
                                       <div>
                                         <div className="flex items-center gap-2">
-                                          <span className="font-bold text-sm sm:text-base text-slate-900 dark:text-white">{com.name}</span>
+                                          <span className="font-bold text-sm sm:text-base text-[color:var(--ink)]">{com.name}</span>
                                           {isMyCommittee && (
-                                            <span className="px-2 py-0.5 rounded-[2px] bg-indigo-600 text-white font-bold text-[10px] uppercase tracking-wider">
+                                            <span className="px-2 py-0.5 rounded-[4px] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] font-bold text-[10px]">
                                               Comitetul Tău
                                             </span>
                                           )}
                                         </div>
-                                        <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-data">
+                                        <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                                           +{com.hours} ore / membru
                                         </span>
                                       </div>
                                     </div>
 
                                     {com.description && (
-                                      <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-anthropic italic">{com.description}</p>
+                                      <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] italic">{com.description}</p>
                                     )}
 
                                     {/* Committee Members */}
-                                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-1.5 font-title">
-                                      <span className="text-xs font-bold uppercase text-slate-400 mr-0.5">Echipa:</span>
+                                    <div className="pt-2 border-t border-[color:var(--line)] flex flex-wrap items-center gap-1.5 font-[family-name:var(--font-ui)]">
+                                      <span className="text-xs font-bold text-[color:var(--ink-soft)] mr-0.5">Echipa:</span>
                                       {com.members && com.members.length > 0 ? (
                                         com.members.map(mId => {
                                           const mObj = members?.find(m => m.id === mId);
@@ -1015,20 +1053,20 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                           return (
                                             <div
                                               key={mId}
-                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-medium bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] text-xs font-medium bg-[color:var(--paper)] border border-[color:var(--line)]"
                                             >
                                               <img
-                                                src={mObj?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(mObj?.name || 'User')}`}
+                                                src={mObj?.avatar || fallbackAvatar(mObj?.name || 'User')}
                                                 alt={mObj?.name || 'User'}
-                                                className="w-4 h-4 rounded-[2px] object-cover"
+                                                className="w-4 h-4 rounded-[4px] object-cover"
                                               />
                                               <span>{mObj?.name?.split(' ')[0] || mId}</span>
-                                              {isCoord && <span className="bg-amber-100 text-amber-900 font-bold text-[9px] uppercase px-1.5 py-0.5 rounded-[2px]">Coord</span>}
+                                              {isCoord && <span className="bg-[color:var(--paper)] text-[color:var(--warn)] font-bold text-[9px] px-1.5 py-0.5 rounded-[4px]">Coord</span>}
                                             </div>
                                           );
                                         })
                                       ) : (
-                                        <span className="text-xs text-slate-400 italic">0 membri</span>
+                                        <span className="text-xs text-[color:var(--ink-soft)] italic">0 membri</span>
                                       )}
                                     </div>
                                   </div>
@@ -1050,12 +1088,12 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       {/* Add / Edit Event Modal */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-2.5 sm:p-4 font-anthropic">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-2.5 sm:p-4 font-[family-name:var(--font-ui)]">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+              className="fixed inset-0 bg-[#101D34]/70"
               onClick={() => setIsModalOpen(false)}
             />
             <motion.div 
@@ -1063,21 +1101,21 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ duration: 0.2, ease: easeOut }}
-              className="relative w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2px] shadow-2xl p-4 sm:p-7 h-[90vh] max-h-[720px] flex flex-col font-anthropic z-10 overflow-hidden"
+              className="relative w-full max-w-lg bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] p-4 sm:p-7 h-[90vh] max-h-[720px] flex flex-col font-[family-name:var(--font-ui)] z-10 overflow-hidden"
             >
-              <div className="flex justify-between items-center mb-3 sm:mb-4 pb-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
-                <h2 className="text-lg sm:text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-white">
+              <div className="flex justify-between items-center mb-3 sm:mb-4 pb-3 border-b border-[color:var(--line)] shrink-0">
+                <h2 className="text-lg sm:text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
                   {editingEvent ? 'Editează Eveniment' : 'Eveniment Nou'}
                 </h2>
-                <button onClick={() => setIsModalOpen(false)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-[2px] transition-colors cursor-pointer">
+                <button onClick={() => setIsModalOpen(false)} className="p-1.5 hover:bg-[color:var(--paper)] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] rounded-[4px] transition-colors cursor-pointer">
                   <X size={20} />
                 </button>
               </div>
               
-              <form className="space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 scrollbar-thin touch-pan-y font-anthropic" style={{ WebkitOverflowScrolling: 'touch' }} onSubmit={handleSubmit}>
+              <form className="space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0 pr-1 -mr-1 scrollbar-thin touch-pan-y font-[family-name:var(--font-ui)]" style={{ WebkitOverflowScrolling: 'touch' }} onSubmit={handleSubmit}>
                 {/* Title */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Titlu Eveniment (Obligatoriu)
                   </label>
                   <input 
@@ -1085,7 +1123,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                     value={title}
                     onChange={e => setTitle(e.target.value)}
                     required
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-anthropic" 
+                    className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]" 
                     placeholder="Ex: Întâlnire Proiect Camena" 
                   />
                 </div>
@@ -1093,7 +1131,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Date */}
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Data (Obligatorie)
                     </label>
                     <input 
@@ -1107,33 +1145,33 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                         }
                       }}
                       required
-                      className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors font-anthropic" 
+                      className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]" 
                     />
                   </div>
 
                   {/* Time */}
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                    <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                       Ora (Format 24h)
                     </label>
-                    <div className="flex gap-2 font-data">
+                    <div className="flex gap-2 font-[family-name:var(--font-ui)] tabular-nums">
                       <select 
                         value={hour}
                         onChange={e => setHour(e.target.value)}
-                        className="flex-1 px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+                        className="flex-1 px-3 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors cursor-pointer"
                       >
                         {Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0')).map(h => (
-                          <option key={h} value={h} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{h}</option>
+                          <option key={h} value={h} className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">{h}</option>
                         ))}
                       </select>
-                      <span className="flex items-center font-bold text-slate-400 text-base">:</span>
+                      <span className="flex items-center font-bold text-[color:var(--ink-soft)] text-base">:</span>
                       <select 
                         value={minute}
                         onChange={e => setMinute(e.target.value)}
-                        className="flex-1 px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors cursor-pointer"
+                        className="flex-1 px-3 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors cursor-pointer"
                       >
                         {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(m => (
-                          <option key={m} value={m} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{m}</option>
+                          <option key={m} value={m} className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">{m}</option>
                         ))}
                       </select>
                     </div>
@@ -1142,47 +1180,47 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                 {/* Project planned window (De la - Până la) */}
                 {type === 'project' && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-4 bg-sky-50/60 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-[2px]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 p-4 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px]">
                     <div className="md:col-span-2">
-                      <span className="text-xs font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200 font-title">
+                      <span className="text-xs font-bold text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]">
                         Durata Proiectului · folosită pentru orele de voluntariat
                       </span>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Până la data</label>
+                      <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Până la data</label>
                       <input
                         type="date"
                         value={endDate}
                         onChange={e => setEndDate(e.target.value)}
                         required={type === 'project'}
-                        className="w-full px-3.5 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-anthropic"
+                        className="w-full px-3.5 py-2 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Până la ora</label>
-                      <div className="flex gap-2 font-data">
+                      <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Până la ora</label>
+                      <div className="flex gap-2 font-[family-name:var(--font-ui)] tabular-nums">
                         <select
                           value={endHour}
                           onChange={e => setEndHour(e.target.value)}
-                          className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                          className="flex-1 px-3 py-2 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
                         >
                           {Array.from({length: 24}, (_, i) => i.toString().padStart(2, '0')).map(h => (
-                            <option key={h} value={h} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{h}</option>
+                            <option key={h} value={h} className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">{h}</option>
                           ))}
                         </select>
-                        <span className="flex items-center font-bold text-slate-400 text-base">:</span>
+                        <span className="flex items-center font-bold text-[color:var(--ink-soft)] text-base">:</span>
                         <select
                           value={endMinute}
                           onChange={e => setEndMinute(e.target.value)}
-                          className="flex-1 px-3 py-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
+                          className="flex-1 px-3 py-2 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
                         >
                           {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map(m => (
-                            <option key={m} value={m} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">{m}</option>
+                            <option key={m} value={m} className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">{m}</option>
                           ))}
                         </select>
                       </div>
                     </div>
-                    <div className="md:col-span-2 text-xs font-bold text-sky-800 dark:text-sky-300 font-data">
+                    <div className="md:col-span-2 text-xs font-bold text-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] tabular-nums">
                       Durată totală planificată: {computePlannedDurationHours()} ore. Fiecare departament poate avea propriul număr de ore mai jos.
                     </div>
                   </div>
@@ -1190,70 +1228,70 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                 {/* Location */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Locație (Opțională)
                   </label>
                   <input 
                     type="text" 
                     value={location}
                     onChange={e => setLocation(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-anthropic" 
+                    className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]" 
                     placeholder="Ex: Sediul Central sau Online - Zoom" 
                   />
                 </div>
 
                 {/* Type */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Tip Eveniment
                   </label>
                   <select 
                     value={type}
                     onChange={e => setType(e.target.value as any)}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors font-anthropic cursor-pointer"
+                    className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                   >
-                    <option value="meeting" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Întâlnire</option>
-                    <option value="project" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Proiect / Acțiune</option>
-                    <option value="social" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Eveniment</option>
-                    <option value="other" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Altele</option>
+                    <option value="meeting" className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">Întâlnire</option>
+                    <option value="project" className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">Proiect / Acțiune</option>
+                    <option value="social" className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">Eveniment</option>
+                    <option value="other" className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">Altele</option>
                   </select>
                 </div>
 
                 {/* Description */}
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Descriere (Opțională)
                   </label>
                   <textarea 
                     value={description}
                     onChange={e => setDescription(e.target.value)}
                     rows={3}
-                    className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-anthropic resize-none" 
+                    className="w-full px-4 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] resize-none" 
                     placeholder="Detalii suplimentare, agenda discuției..." 
                   />
                 </div>
 
                 {/* Shifts Organization Section */}
-                <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3.5 font-anthropic">
-                  <div className={`p-4 rounded-[2px] border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                <div className="border-t border-[color:var(--line)] pt-4 space-y-3.5 font-[family-name:var(--font-ui)]">
+                  <div className={`p-4 rounded-[4px] border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     isShiftBased
-                      ? 'bg-emerald-50/90 dark:bg-emerald-950/40 border-emerald-500 dark:border-emerald-700 shadow-xs'
-                      : 'bg-slate-50 dark:bg-slate-800/60 border-slate-300 dark:border-slate-700'
+                      ? 'bg-[color:var(--paper)] border-[color:var(--ok)] shadow-xs'
+                      : 'bg-[color:var(--paper)] border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]'
                   }`}>
                     <div className="pr-2 space-y-1">
-                      <div className="flex items-center gap-2 font-title">
-                        <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white">
+                      <div className="flex items-center gap-2 font-[family-name:var(--font-ui)]">
+                        <span className="font-bold text-xs sm:text-sm text-[color:var(--ink)]">
                           Organizare pe Ture de Voluntariat (Shifts)
                         </span>
-                        <span className={`px-2 py-0.5 rounded-[2px] text-[10px] font-black uppercase tracking-wider shadow-xs ${
+                        <span className={`px-2 py-0.5 rounded-[4px] text-[10px] font-bold shadow-xs ${
                           isShiftBased
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-900 dark:bg-slate-700 text-white'
+                            ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                            : 'bg-[color:var(--line)] text-[color:var(--ink)]'
                         }`}>
-                          {isShiftBased ? 'ACTIVAT' : 'DEZACTIVAT'}
+                          {isShiftBased ? 'Activat' : 'Dezactivat'}
                         </span>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                      <p className="text-xs text-[color:var(--ink-soft)]">
                         Pentru acțiuni cu mai multe zile sau intervale orare diferite.
                       </p>
                     </div>
@@ -1267,14 +1305,14 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                           handleAddShift();
                         }
                       }}
-                      className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-[2px] border p-0.5 transition-colors duration-200 ease-in-out focus:outline-none shadow-xs ${
+                      className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-[4px] border p-0.5 transition-colors duration-200 ease-in-out focus:outline-none shadow-xs ${
                         isShiftBased
-                          ? 'bg-emerald-600 border-emerald-700'
-                          : 'bg-slate-900 dark:bg-slate-700 border-slate-950 dark:border-slate-600'
+                          ? 'bg-[color:var(--ok)] border-[color:var(--ok)]'
+                          : 'bg-[color:var(--ink)] border-[color:var(--ink)]'
                       }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-5.5 w-6 rounded-[2px] bg-white shadow-xs transform transition duration-200 ease-in-out ${
+                        className={`pointer-events-none inline-block h-5.5 w-6 rounded-[4px] bg-[color:var(--paper-card)] shadow-xs transform transition duration-200 ease-in-out ${
                           isShiftBased ? 'translate-x-7' : 'translate-x-0'
                         }`}
                       />
@@ -1282,37 +1320,37 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                   </div>
 
                   {isShiftBased && (
-                    <div className="space-y-3 pt-1.5 font-anthropic">
-                      <div className="flex items-center justify-between font-title">
-                        <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-[2px] bg-emerald-500" />
+                    <div className="space-y-3 pt-1.5 font-[family-name:var(--font-ui)]">
+                      <div className="flex items-center justify-between font-[family-name:var(--font-ui)]">
+                        <span className="text-xs sm:text-sm font-bold text-[color:var(--ink)] flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-[4px] bg-[color:var(--ok)]" />
                           Ture de Voluntariat Configurate ({formShifts.length})
                         </span>
                         <button
                           type="button"
                           onClick={handleAddShift}
-                          className="text-xs font-bold uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 px-3.5 py-1.5 rounded-[2px] transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+                          className="text-xs font-bold text-[color:var(--paper-card)] bg-[color:var(--rotary-blue)] hover:opacity-90 border border-[color:var(--ok)] px-3.5 py-1.5 rounded-[4px] transition-colors flex items-center gap-1 cursor-pointer shadow-xs"
                         >
                           <Plus size={14} /> + Adaugă Tură
                         </button>
                       </div>
 
                       {formShifts.length === 0 ? (
-                        <p className="text-xs sm:text-sm text-emerald-800 dark:text-emerald-300 italic py-3 text-center bg-emerald-50/50 dark:bg-emerald-950/30 rounded-[2px] border border-dashed border-emerald-300 dark:border-emerald-800">
+                        <p className="text-xs sm:text-sm text-[color:var(--ok)] italic py-3 text-center bg-[color:var(--paper)] rounded-[4px] border border-dashed border-[color:var(--line)]">
                           Apasă butonul <strong>"+ Adaugă Tură"</strong> de mai sus pentru a configura prima tură.
                         </p>
                       ) : (
                         <div className="space-y-3.5">
                           {formShifts.map((shift, sIdx) => (
-                            <div key={shift.id} className="p-4 bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-[2px] space-y-3.5 relative shadow-xs">
-                              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-700 pb-2.5 font-title">
-                                <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100 bg-slate-100 dark:bg-slate-700 px-2.5 py-1 rounded-[2px]">
+                            <div key={shift.id} className="p-4 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] space-y-3.5 relative shadow-xs">
+                              <div className="flex items-center justify-between border-b border-[color:var(--line)] pb-2.5 font-[family-name:var(--font-ui)]">
+                                <span className="text-xs font-bold text-[color:var(--ink)] bg-[color:var(--paper)] px-2.5 py-1 rounded-[4px]">
                                   Configurare Tură #{sIdx + 1}
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveShift(shift.id)}
-                                  className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 px-2.5 py-1 rounded-[2px] transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold uppercase tracking-wider"
+                                  className="text-[color:var(--bad)] hover:text-[color:var(--bad)] hover:bg-[color:var(--paper)] px-2.5 py-1 rounded-[4px] transition-colors cursor-pointer flex items-center gap-1 text-xs font-bold"
                                   title="Elimină Tura"
                                 >
                                   <Trash2 size={14} /> Elimină
@@ -1320,7 +1358,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                               </div>
 
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                   Nume Tură (Obligatoriu)
                                 </label>
                                 <input
@@ -1329,14 +1367,14 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                   onChange={e => handleUpdateShiftField(shift.id, 'name', e.target.value)}
                                   required={isShiftBased}
                                   placeholder="Ex: Tura 1 - Vineri După-amiază"
-                                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-anthropic"
+                                  className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                                 />
                               </div>
 
                               {/* Row 1: Data & Capacitate Maxima */}
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                 <div>
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                     Data Turei
                                   </label>
                                   <input
@@ -1344,11 +1382,11 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     value={shift.date}
                                     onChange={e => handleUpdateShiftField(shift.id, 'date', e.target.value)}
                                     required={isShiftBased}
-                                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-anthropic"
+                                    className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                     Capacitate Maximă (Voluntari)
                                   </label>
                                   <input
@@ -1357,7 +1395,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     max="100"
                                     value={shift.maxVolunteers}
                                     onChange={e => handleUpdateShiftField(shift.id, 'maxVolunteers', parseInt(e.target.value, 10) || 1)}
-                                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-data"
+                                    className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] tabular-nums"
                                   />
                                 </div>
                               </div>
@@ -1365,53 +1403,53 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                               {/* Row 2: Interval Orar (De la -> Pana la) */}
                               <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                                 <div>
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                     De la Ora (Început Tură)
                                   </label>
                                   <input
                                     type="time"
                                     value={shift.startTime}
                                     onChange={e => handleUpdateShiftField(shift.id, 'startTime', e.target.value)}
-                                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-data"
+                                    className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] tabular-nums"
                                   />
                                 </div>
                                 <div>
-                                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                     Până la Ora (Sfârșit Tură)
                                   </label>
                                   <input
                                     type="time"
                                     value={shift.endTime}
                                     onChange={e => handleUpdateShiftField(shift.id, 'endTime', e.target.value)}
-                                    className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 font-data"
+                                    className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] tabular-nums"
                                   />
                                 </div>
                               </div>
 
-                              <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-900 p-3 rounded-[2px] border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-anthropic">
-                                <span>Durată calculată: <strong className="text-emerald-600 dark:text-emerald-400 font-data">{shift.hours} ore</strong> de voluntariat / membru</span>
-                                <span>Voluntari înscriși: <strong className="text-emerald-600 dark:text-emerald-400 font-data">{shift.assignedMembers.length}</strong> / {shift.maxVolunteers}</span>
+                              <div className="text-xs sm:text-sm font-bold text-[color:var(--ink)] bg-[color:var(--paper)] p-3 rounded-[4px] border border-[color:var(--line)] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 font-[family-name:var(--font-ui)]">
+                                <span>Durată calculată: <strong className="text-[color:var(--ok)] font-[family-name:var(--font-ui)] tabular-nums">{shift.hours} ore</strong> de voluntariat / membru</span>
+                                <span>Voluntari înscriși: <strong className="text-[color:var(--ok)] font-[family-name:var(--font-ui)] tabular-nums">{shift.assignedMembers.length}</strong> / {shift.maxVolunteers}</span>
                               </div>
 
                               {/* Member Assignment checklist */}
-                              <div className="space-y-1.5 font-anthropic">
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 font-title">
+                              <div className="space-y-1.5 font-[family-name:var(--font-ui)]">
+                                <label className="block text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
                                   Repartizare Membri (Opțional - voluntarii se pot înscrie și direct din lista de evenimente)
                                 </label>
-                                <div className="border border-slate-200 dark:border-slate-700 rounded-[2px] p-3 bg-slate-50/50 dark:bg-slate-900/50 space-y-2.5">
-                                  <div className="flex flex-wrap gap-1.5 font-title">
+                                <div className="border border-[color:var(--line)] rounded-[4px] p-3 bg-[color:var(--paper)] space-y-2.5">
+                                  <div className="flex flex-wrap gap-1.5 font-[family-name:var(--font-ui)]">
                                     {shift.assignedMembers.length === 0 ? (
-                                      <span className="text-xs text-slate-400 dark:text-slate-500 italic">Niciun voluntar selectat manual</span>
+                                      <span className="text-xs text-[color:var(--ink-soft)] italic">Niciun voluntar selectat manual</span>
                                     ) : (
                                       shift.assignedMembers.map(mId => {
                                         const mObj = members?.find(m => m.id === mId);
                                         return (
-                                          <span key={mId} className="inline-flex items-center gap-1.5 bg-purple-100 dark:bg-purple-950/60 text-purple-950 dark:text-purple-200 text-xs font-bold px-2.5 py-1 rounded-[2px] border border-purple-200 dark:border-purple-800 shadow-xs">
+                                          <span key={mId} className="inline-flex items-center gap-1.5 bg-[color:var(--paper)] text-[color:var(--rotary-blue)] text-xs font-bold px-2.5 py-1 rounded-[4px] border border-[color:var(--line)] shadow-xs">
                                             {mObj?.name || mId}
                                             <button
                                               type="button"
                                               onClick={() => handleToggleShiftMember(shift.id, mId)}
-                                              className="hover:text-red-600 dark:hover:text-red-400 font-bold ml-1 cursor-pointer text-sm"
+                                              className="hover:text-[color:var(--bad)] font-bold ml-1 cursor-pointer text-sm"
                                             >
                                               ×
                                             </button>
@@ -1426,10 +1464,10 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     placeholder="Caută voluntar pentru această tură..."
                                     value={shiftSearchQueries[shift.id] || ''}
                                     onChange={e => setShiftSearchQueries(prev => ({ ...prev, [shift.id]: e.target.value }))}
-                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 font-anthropic"
+                                    className="w-full px-3 py-2 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] text-xs sm:text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                                   />
 
-                                  <div className="max-h-36 overflow-y-auto border-t border-slate-200 dark:border-slate-700 pt-2 space-y-1 scrollbar-thin">
+                                  <div className="max-h-36 overflow-y-auto border-t border-[color:var(--line)] pt-2 space-y-1 scrollbar-thin">
                                     {members
                                       ?.filter(m => m.role !== 'admin')
                                       .filter(m => {
@@ -1443,24 +1481,24 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                             key={m.id}
                                             type="button"
                                             onClick={() => handleToggleShiftMember(shift.id, m.id)}
-                                            className={`w-full flex items-center justify-between p-2 rounded-[2px] text-xs sm:text-sm font-medium transition-colors cursor-pointer font-anthropic ${
+                                            className={`w-full flex items-center justify-between p-2 rounded-[4px] text-xs sm:text-sm font-medium transition-colors cursor-pointer font-[family-name:var(--font-ui)] ${
                                               isSelected
-                                                ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-950 dark:text-purple-200 border border-purple-300 dark:border-purple-800'
-                                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                                ? 'bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)]'
+                                                : 'hover:bg-[color:var(--paper)] text-[color:var(--ink)]'
                                             }`}
                                           >
                                             <span className="flex items-center gap-2">
                                               <img
-                                                src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}`}
+                                                src={m.avatar || fallbackAvatar(m.name)}
                                                 alt=""
-                                                className="w-4 h-4 rounded-[2px]"
+                                                className="w-4 h-4 rounded-[4px]"
                                               />
                                               {m.name}
                                             </span>
                                             {isSelected ? (
-                                              <span className="text-purple-700 dark:text-purple-300 font-bold font-title text-xs">✓ Înscris</span>
+                                              <span className="text-[color:var(--rotary-blue)] font-bold font-[family-name:var(--font-ui)] text-xs">Înscris</span>
                                             ) : (
-                                              <span className="text-slate-400 dark:text-slate-500 font-medium font-title text-xs">+ Înscrie</span>
+                                              <span className="text-[color:var(--ink-soft)] font-medium font-[family-name:var(--font-ui)] text-xs">+ Înscrie</span>
                                             )}
                                           </button>
                                         );
@@ -1478,30 +1516,30 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                 {/* Working Committees Section */}
                 {type === 'project' && (
-                  <div className="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3.5 font-anthropic">
-                    <div className="flex items-center justify-between font-title">
-                      <h3 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-white">Comitete de Lucru</h3>
+                  <div className="border-t border-[color:var(--line)] pt-4 space-y-3.5 font-[family-name:var(--font-ui)]">
+                    <div className="flex items-center justify-between font-[family-name:var(--font-ui)]">
+                      <h3 className="text-xs sm:text-sm font-bold text-[color:var(--ink)]">Comitete de Lucru</h3>
                       <button
                         type="button"
                         onClick={handleAddCommittee}
-                        className="text-xs font-bold uppercase tracking-wider text-white bg-indigo-600 hover:bg-indigo-700 border border-indigo-700 px-3.5 py-1.5 rounded-[2px] transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+                        className="text-xs font-bold text-[color:var(--paper-card)] bg-[color:var(--rotary-blue)] hover:opacity-90 border border-[color:var(--rotary-blue)] px-3.5 py-1.5 rounded-[4px] transition-colors flex items-center gap-1 cursor-pointer shadow-xs"
                       >
                         <Plus size={14} /> Adaugă Comitet
                       </button>
                     </div>
 
                     {formCommittees.length === 0 ? (
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 italic py-3 text-center bg-slate-50 dark:bg-slate-800/60 rounded-[2px] border border-dashed border-slate-300 dark:border-slate-700">
+                      <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] italic py-3 text-center bg-[color:var(--paper)] rounded-[4px] border border-dashed border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
                         Nu a fost adăugat niciun comitet. Apasă butonul de mai sus pentru a crea unul.
                       </p>
                     ) : (
-                      <div className="space-y-3.5 font-anthropic">
+                      <div className="space-y-3.5 font-[family-name:var(--font-ui)]">
                         {formCommittees.map((c) => (
-                          <div key={c.id} className="relative p-4 bg-white dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 rounded-[2px] space-y-3.5 shadow-xs">
+                          <div key={c.id} className="relative p-4 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] space-y-3.5 shadow-xs">
                             <button
                               type="button"
                               onClick={() => handleRemoveCommittee(c.id)}
-                              className="absolute top-3.5 right-3.5 text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 p-1.5 rounded-[2px] transition-colors cursor-pointer"
+                              className="absolute top-3.5 right-3.5 text-[color:var(--bad)] hover:text-[color:var(--bad)] hover:bg-[color:var(--paper)] p-1.5 rounded-[4px] transition-colors cursor-pointer"
                               title="Elimină Comitet"
                             >
                               <Trash2 size={16} />
@@ -1510,32 +1548,32 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                             <div className="pr-6 space-y-3.5">
                               {/* Committee Name */}
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Nume Comitet (Obligatoriu)</label>
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Nume Comitet (Obligatoriu)</label>
                                 <input
                                   type="text"
                                   value={c.name}
                                   onChange={e => handleUpdateCommitteeField(c.id, 'name', e.target.value)}
                                   required
                                   placeholder="Ex: Logistică, Decor, Sponsori..."
-                                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-anthropic"
+                                  className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)]"
                                 />
                               </div>
 
                               {/* Committee Description */}
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Descriere Comitet (Opțională)</label>
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Descriere Comitet (Opțională)</label>
                                 <textarea
                                   value={c.description}
                                   onChange={e => handleUpdateCommitteeField(c.id, 'description', e.target.value)}
                                   rows={2}
                                   placeholder="Sarcini specifice, agenda..."
-                                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors resize-none font-anthropic"
+                                  className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors resize-none font-[family-name:var(--font-ui)]"
                                 />
                               </div>
 
                               {/* Committee Hours */}
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                   Ore Voluntariat (acest departament)
                                 </label>
                                 <input
@@ -1546,26 +1584,26 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                   onChange={e => handleUpdateCommitteeField(c.id, 'hours', parseFloat(e.target.value) || 0)}
                                   required
                                   placeholder="Ex: 4"
-                                  className="w-full px-3.5 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-bold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition-colors font-data"
+                                  className="w-full px-3.5 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-bold text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] tabular-nums"
                                 />
-                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-1">
+                                <p className="text-xs font-medium text-[color:var(--ink-soft)] mt-1">
                                   Fiecare membru din acest comitet primește exact aceste ore la finalizare.
                                 </p>
                               </div>
 
                               {/* Committee Members Multi-Select Dropdown */}
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Membri Comitet</label>
-                                <div className="border border-slate-200 dark:border-slate-700 rounded-[2px] p-3 bg-slate-50/50 dark:bg-slate-900/50 space-y-2.5 font-anthropic">
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Membri Comitet</label>
+                                <div className="border border-[color:var(--line)] rounded-[4px] p-3 bg-[color:var(--paper)] space-y-2.5 font-[family-name:var(--font-ui)]">
                                   {/* Selected members badges */}
-                                  <div className="flex flex-wrap gap-1.5 font-title">
+                                  <div className="flex flex-wrap gap-1.5 font-[family-name:var(--font-ui)]">
                                     {c.members.length === 0 ? (
-                                      <span className="text-xs text-slate-400 dark:text-slate-500 italic">Niciun membru selectat</span>
+                                      <span className="text-xs text-[color:var(--ink-soft)] italic">Niciun membru selectat</span>
                                     ) : (
                                       c.members.map(memberId => {
                                         const mObj = members?.find(m => m.id === memberId);
                                         return (
-                                          <span key={memberId} className="inline-flex items-center gap-1.5 bg-indigo-100 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-200 text-xs font-bold px-2.5 py-1 rounded-[2px] border border-indigo-200 dark:border-indigo-800 shadow-xs">
+                                          <span key={memberId} className="inline-flex items-center gap-1.5 bg-[color:var(--paper)] text-[color:var(--rotary-blue)] text-xs font-bold px-2.5 py-1 rounded-[4px] border border-[color:var(--line)] shadow-xs">
                                             {mObj?.name || memberId}
                                             <button
                                               type="button"
@@ -1573,7 +1611,7 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                                 const updatedMembers = c.members.filter(id => id !== memberId);
                                                 handleUpdateCommitteeField(c.id, 'members', updatedMembers);
                                               }}
-                                              className="hover:text-red-600 dark:hover:text-red-400 font-bold ml-1 text-sm cursor-pointer"
+                                              className="hover:text-[color:var(--bad)] font-bold ml-1 text-sm cursor-pointer"
                                             >
                                               ×
                                             </button>
@@ -1588,11 +1626,11 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                     placeholder="Caută membru..."
                                     value={memberSearchQueries[c.id] || ''}
                                     onChange={e => setMemberSearchQueries(prev => ({ ...prev, [c.id]: e.target.value }))}
-                                    className="w-full px-3 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs sm:text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 font-anthropic"
+                                    className="w-full px-3 py-2 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] text-xs sm:text-sm font-medium text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                                   />
 
                                   {/* Scrollable checklist of members */}
-                                  <div className="max-h-36 overflow-y-auto border-t border-slate-200 dark:border-slate-700 pt-2 space-y-1 scrollbar-thin">
+                                  <div className="max-h-36 overflow-y-auto border-t border-[color:var(--line)] pt-2 space-y-1 scrollbar-thin">
                                     {members
                                       ?.filter(m => {
                                         const q = normalizeDiacritics(memberSearchQueries[c.id]);
@@ -1610,21 +1648,21 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                                                 : [...c.members, m.id];
                                               handleUpdateCommitteeField(c.id, 'members', updatedMembers);
                                             }}
-                                            className={`w-full flex items-center justify-between p-2 rounded-[2px] text-xs sm:text-sm font-medium transition-all cursor-pointer font-anthropic ${
+                                            className={`w-full flex items-center justify-between p-2 rounded-[4px] text-xs sm:text-sm font-medium transition-all cursor-pointer font-[family-name:var(--font-ui)] ${
                                               isSelected
-                                                ? 'bg-indigo-100 dark:bg-indigo-950/60 border border-indigo-300 dark:border-indigo-800 text-indigo-950 dark:text-indigo-200'
-                                                : 'hover:bg-slate-100 dark:hover:bg-slate-800 border border-transparent text-slate-700 dark:text-slate-300'
+                                                ? 'bg-[color:var(--paper)] border border-[color:var(--line)] text-[color:var(--rotary-blue)]'
+                                                : 'hover:bg-[color:var(--paper)] border border-transparent text-[color:var(--ink)]'
                                             }`}
                                           >
                                             <div className="flex items-center gap-2">
                                               <img
-                                                src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}`}
+                                                src={m.avatar || fallbackAvatar(m.name)}
                                                 alt={m.name}
-                                                className="w-4 h-4 rounded-[2px]"
+                                                className="w-4 h-4 rounded-[4px]"
                                               />
                                               <span>{m.name}</span>
                                             </div>
-                                            {isSelected && <span className="text-indigo-600 dark:text-indigo-400 font-bold font-title text-xs">✓</span>}
+                                            {isSelected && <span className="text-[color:var(--rotary-blue)] font-bold font-[family-name:var(--font-ui)] text-xs">✓</span>}
                                           </button>
                                         );
                                       })}
@@ -1634,20 +1672,20 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
 
                               {/* Coordinator Selector */}
                               <div>
-                                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">
+                                <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">
                                   Coordonator (Șef Comitet) - Opțional
                                 </label>
-                                <div className="relative font-anthropic">
+                                <div className="relative font-[family-name:var(--font-ui)]">
                                   <select
                                     value={c.coordinatorId || ''}
                                     onChange={e => handleUpdateCommitteeField(c.id, 'coordinatorId', e.target.value || null)}
-                                    className="w-full px-3.5 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:border-indigo-500 transition-colors font-anthropic cursor-pointer"
+                                    className="w-full px-3.5 py-2 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm font-medium text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] transition-colors font-[family-name:var(--font-ui)] cursor-pointer"
                                   >
-                                    <option value="" className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">Niciunul / Fără Coordonator</option>
+                                    <option value="" className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">Niciunul / Fără Coordonator</option>
                                     {c.members.map(memberId => {
                                       const mObj = members?.find(m => m.id === memberId);
                                       return (
-                                        <option key={memberId} value={memberId} className="bg-white dark:bg-slate-800 text-slate-900 dark:text-white">
+                                        <option key={memberId} value={memberId} className="bg-[color:var(--paper-card)] text-[color:var(--ink)]">
                                           {mObj?.name || memberId}
                                         </option>
                                       );
@@ -1663,8 +1701,8 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
                   </div>
                 )}
 
-                <div className="pt-3 pb-1 sticky bottom-0 bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 z-10 font-title shrink-0">
-                  <button type="submit" className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-[2px] font-bold uppercase tracking-wider text-xs shadow-xs cursor-pointer">
+                <div className="pt-3 pb-1 sticky bottom-0 bg-[color:var(--paper-card)] border-t border-[color:var(--line)] z-10 font-[family-name:var(--font-ui)] shrink-0">
+                  <button type="submit" className="w-full py-2.5 bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] rounded-[4px] font-bold text-xs shadow-xs cursor-pointer">
                     {editingEvent ? 'Salvează Modificările' : 'Creează Eveniment'}
                   </button>
                 </div>
@@ -1677,40 +1715,40 @@ export function EventsView({ isAdmin, members = [], currentUserId, onUpdateMembe
       {/* Request Absence Member Modal */}
       <AnimatePresence>
         {requestingAbsenceFor && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 font-anthropic">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
             <motion.div 
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+              className="fixed inset-0 bg-[#101D34]/70"
               onClick={() => setRequestingAbsenceFor(null)}
             />
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-sm bg-white dark:bg-slate-900 rounded-[2px] shadow-2xl p-5 sm:p-6 font-anthropic border border-slate-200 dark:border-slate-800 z-10 max-h-[calc(100dvh-2rem)] sm:max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y"
+              className="relative w-full max-w-sm bg-[color:var(--paper-card)] rounded-[6px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] p-5 sm:p-6 font-[family-name:var(--font-ui)] border border-[color:var(--line)] z-10 max-h-[calc(100dvh-2rem)] sm:max-h-[90dvh] overflow-y-auto overscroll-contain touch-pan-y"
               style={{ WebkitOverflowScrolling: 'touch' }}
             >
-              <div className="flex justify-between items-start mb-3.5 font-title">
-                <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Cere Învoire</h3>
-                <button onClick={() => setRequestingAbsenceFor(null)} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-[2px] cursor-pointer">
+              <div className="flex justify-between items-start mb-3.5 font-[family-name:var(--font-ui)]">
+                <h3 className="text-base sm:text-lg font-bold text-[color:var(--ink)]">Cere Învoire</h3>
+                <button onClick={() => setRequestingAbsenceFor(null)} className="p-1.5 hover:bg-[color:var(--paper)] text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] rounded-[4px] cursor-pointer">
                   <X size={18} />
                 </button>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 font-medium mb-4 font-anthropic leading-relaxed">
-                Te rugăm să motivezi absența pentru <span className="font-bold text-slate-900 dark:text-white">{requestingAbsenceFor.title}</span>. Cererea va fi analizată de administratori.
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-medium mb-4 font-[family-name:var(--font-ui)] leading-relaxed">
+                Te rugăm să motivezi absența pentru <span className="font-bold text-[color:var(--ink)]">{requestingAbsenceFor.title}</span>. Cererea va fi analizată de administratori.
               </p>
               
-              <form onSubmit={handleAbsenceSubmit} className="space-y-3.5 font-anthropic">
+              <form onSubmit={handleAbsenceSubmit} className="space-y-3.5 font-[family-name:var(--font-ui)]">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 font-title">Motiv Învoire</label>
+                  <label className="block text-xs font-bold text-[color:var(--ink)] mb-1.5 font-[family-name:var(--font-ui)]">Motiv Învoire</label>
                   <textarea 
                     required
                     rows={4}
                     value={absenceReason}
                     onChange={e => setAbsenceReason(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm focus:outline-none focus:border-indigo-500 resize-none text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 font-anthropic"
+                    className="w-full px-3.5 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm focus:outline-none focus:border-[color:var(--rotary-blue)] resize-none text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]"
                     placeholder="Scrie aici motivul absenței..."
                   />
                 </div>
-                <button type="submit" className="w-full py-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold rounded-[2px] text-xs sm:text-sm uppercase tracking-wider transition-all shadow-xs cursor-pointer font-title">
+                <button type="submit" className="w-full py-3 bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] font-bold rounded-[4px] text-xs sm:text-sm transition-all shadow-xs cursor-pointer font-[family-name:var(--font-ui)]">
                   Trimite Cererea
                 </button>
               </form>

@@ -17,6 +17,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { getRomaniaDateTimeMs } from '../../../utils/romaniaTime';
 import { normalizeDiacritics } from '../../../utils/text';
+import { calculateQualification } from '../../../utils/finance';
+import { fallbackAvatar } from '../../../utils/avatar';
 
 interface AttendanceViewProps {
   members: any[];
@@ -33,20 +35,6 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
   const [reason, setReason] = useState('');
   const [loading, setLoading] = useState(true);
 
-  if (member?.role === 'admin') {
-    return (
-      <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] p-5 sm:p-6 shadow-sm space-y-6 font-anthropic">
-        <h2 className="text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-white">Situație Prezențe</h2>
-        <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-[2px] text-amber-900 dark:text-amber-200 shadow-xs flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-0.5 rounded-[2px] bg-amber-200 dark:bg-amber-900 text-amber-950 dark:text-amber-200 font-bold text-xs uppercase font-title">Board / Admin</span>
-            <span className="font-bold text-xs sm:text-sm font-title">Statut exonerat de la evidența orelor și prezențelor de voluntariat.</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   useEffect(() => {
     if (preselectedEventId) {
       setSelectedEventId(preselectedEventId);
@@ -54,6 +42,10 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
   }, [preselectedEventId]);
 
   useEffect(() => {
+    if (member?.role === 'admin' || !currentUserId) {
+      setLoading(false);
+      return;
+    }
     async function load() {
       try {
         const allReqs = await fetchAbsenceRequests();
@@ -65,7 +57,21 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
       }
     }
     load();
-  }, [currentUserId]);
+  }, [currentUserId, member?.role]);
+
+  if (member?.role === 'admin') {
+    return (
+      <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-5 sm:p-6 shadow-xs space-y-6 font-[family-name:var(--font-ui)]">
+        <h2 className="text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Situație Prezențe</h2>
+        <div className="p-4 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-[color:var(--warn)] shadow-xs flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--warn)] font-bold text-xs font-[family-name:var(--font-ui)]">Board / Admin</span>
+            <span className="font-bold text-xs sm:text-sm font-[family-name:var(--font-ui)]">Statut exonerat de la evidența orelor și prezențelor de voluntariat.</span>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,7 +92,7 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
       setRequests(prev => [newReq, ...prev]);
       setSelectedEventId('');
       setReason('');
-      toast.success('Cererea a fost trimisă cu succes!');
+      toast.success('Cererea a fost trimisă.');
     } catch (err) {
       toast.error('Eroare la trimiterea cererii.');
     }
@@ -108,34 +114,34 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
   });
 
   return (
-    <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] p-5 sm:p-6 shadow-sm font-anthropic">
-      <h2 className="text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-white mb-6">Situație Prezențe</h2>
+    <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-5 sm:p-6 shadow-xs font-[family-name:var(--font-ui)]">
+      <h2 className="text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-6">Situație Prezențe</h2>
       
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        <div className="p-4 bg-sky-50 dark:bg-sky-950/40 rounded-[2px] border border-sky-200 dark:border-sky-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1 font-title">Prezențe</div>
-          <div className="text-2xl font-bold font-data text-sky-800 dark:text-sky-300">{member?.presences || 0}</div>
+        <div className="p-4 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
+          <div className="text-xs text-[color:var(--ink-soft)] font-bold mb-1 font-[family-name:var(--font-ui)]">Prezențe</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--rotary-blue)]">{member?.presences || 0}</div>
         </div>
-        <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-[2px] border border-emerald-200 dark:border-emerald-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1 font-title">Învoiri</div>
-          <div className="text-2xl font-bold font-data text-emerald-800 dark:text-emerald-300">{member?.excusedAbsences || 0}</div>
+        <div className="p-4 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
+          <div className="text-xs text-[color:var(--ink-soft)] font-bold mb-1 font-[family-name:var(--font-ui)]">Învoiri</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--ok)]">{member?.excusedAbsences || 0}</div>
         </div>
-        <div className="p-4 bg-rose-50 dark:bg-rose-950/40 rounded-[2px] border border-rose-200 dark:border-rose-800">
-          <div className="text-xs text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider mb-1 font-title">Absențe Nemotivate</div>
-          <div className="text-2xl font-bold font-data text-rose-800 dark:text-rose-300">{member?.unexcusedAbsences || 0}</div>
+        <div className="p-4 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)]">
+          <div className="text-xs text-[color:var(--ink-soft)] font-bold mb-1 font-[family-name:var(--font-ui)]">Absențe Nemotivate</div>
+          <div className="text-2xl font-semibold font-[family-name:var(--font-display)] tabular-nums text-[color:var(--bad)]">{member?.unexcusedAbsences || 0}</div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <div>
-          <h3 className="text-base font-bold font-anthropicSerif text-slate-900 dark:text-slate-100 mb-4">Trimite Cerere de Învoire</h3>
-          <form onSubmit={handleSubmitRequest} className="space-y-4 font-anthropic">
+          <h3 className="text-base font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-4">Trimite Cerere de Învoire</h3>
+          <form onSubmit={handleSubmitRequest} className="space-y-4 font-[family-name:var(--font-ui)]">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1 font-title">Alege Evenimentul</label>
+              <label className="block text-xs font-bold text-[color:var(--ink)] mb-1 font-[family-name:var(--font-ui)]">Alege Evenimentul</label>
               <select 
                 value={selectedEventId}
                 onChange={e => setSelectedEventId(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 font-anthropic cursor-pointer"
+                className="w-full px-3.5 py-2 rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)] cursor-pointer"
                 required
               >
                 <option value="">-- Selectează Eveniment Activ --</option>
@@ -145,60 +151,60 @@ const MemberAttendanceView = ({ member, events, currentUserId, preselectedEventI
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1 font-title">Motivul Absenței</label>
+              <label className="block text-xs font-bold text-[color:var(--ink)] mb-1 font-[family-name:var(--font-ui)]">Motivul Absenței</label>
               <textarea 
                 value={reason}
                 onChange={e => setReason(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-600 h-24 resize-none font-anthropic"
+                className="w-full px-3.5 py-2 rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] h-24 resize-none font-[family-name:var(--font-ui)]"
                 placeholder="Ex: Sunt plecat din localitate pentru un concurs școlar..."
                 required
               />
             </div>
-            <button type="submit" className="w-full py-2.5 btn-civic-primary text-xs font-title uppercase tracking-wider cursor-pointer">
+            <button type="submit" className="w-full py-2.5 btn-civic-primary text-xs font-[family-name:var(--font-ui)] cursor-pointer">
               Trimite Cererea Oficială
             </button>
           </form>
         </div>
 
         <div>
-          <h3 className="text-base font-bold font-anthropicSerif text-slate-900 dark:text-slate-100 mb-4">Istoric Cereri</h3>
+          <h3 className="text-base font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-4">Istoric Cereri</h3>
           {loading ? (
-            <p className="text-xs text-slate-500 font-anthropic">Se încarcă...</p>
+            <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Se încarcă...</p>
           ) : requests.length === 0 ? (
-            <p className="text-xs text-slate-500 italic font-anthropic">Nu ai trimis nicio cerere.</p>
+            <p className="text-xs text-[color:var(--ink-soft)] italic font-[family-name:var(--font-ui)]">Nu ai trimis nicio cerere.</p>
           ) : (
             <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2">
               {requests.map(req => {
                 const ev = events.find(e => e.id === req.eventId);
                 return (
-                  <div key={req.id} className="p-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 rounded-[2px] font-anthropic">
+                  <div key={req.id} className="p-4 border border-[color:var(--line)] bg-[color:var(--paper-card)] rounded-[6px] font-[family-name:var(--font-ui)]">
                     <div className="flex justify-between items-start mb-2">
-                      <div className="font-bold text-xs text-slate-900 dark:text-slate-100 font-title">{ev?.title || 'Eveniment Necunoscut'}</div>
+                      <div className="font-bold text-xs text-[color:var(--ink)] font-[family-name:var(--font-ui)]">{ev?.title || 'Eveniment Necunoscut'}</div>
                       <Badge 
                         variant={req.status === 'approved' ? 'success' : req.status === 'rejected' ? 'danger' : 'warning'}
                       >
                         {req.status === 'approved' ? 'Aprobat' : req.status === 'rejected' ? 'Respins' : 'În Așteptare'}
                       </Badge>
                     </div>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-[2px] font-anthropic">{req.reason}</p>
+                    <p className="text-xs text-[color:var(--ink-soft)] bg-[color:var(--paper)] p-2.5 rounded-[4px] font-[family-name:var(--font-ui)]">{req.reason}</p>
                     {req.status === 'rejected' && req.rejectReason && (
-                      <div className="mt-2.5 p-2.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-[2px]">
-                        <p className="text-[11px] font-bold text-rose-800 dark:text-rose-300 mb-0.5 font-title">Motiv Respingere:</p>
-                        <p className="text-xs text-rose-700 dark:text-rose-400 italic font-anthropic">{req.rejectReason}</p>
+                      <div className="mt-2.5 p-2.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px]">
+                        <p className="text-[11px] font-bold text-[color:var(--bad)] mb-0.5 font-[family-name:var(--font-ui)]">Motiv Respingere:</p>
+                        <p className="text-xs text-[color:var(--bad)] italic font-[family-name:var(--font-ui)]">{req.rejectReason}</p>
                       </div>
                     )}
-                    <div className="flex justify-between items-center text-[11px] text-slate-400 mt-2 font-data">
+                    <div className="flex justify-between items-center text-[11px] text-[color:var(--ink-soft)] mt-2 font-[family-name:var(--font-ui)] tabular-nums">
                       <span>Trimis: {new Date(req.timestamp).toLocaleDateString('ro-RO')}</span>
                       {req.reviewedBy && (
-                        <span className="text-slate-500 dark:text-slate-400 font-semibold font-title">
+                        <span className="text-[color:var(--ink-soft)] font-semibold font-[family-name:var(--font-ui)]">
                           {req.status === 'approved' ? 'Aprobat de: ' : 'Gestionat de: '}
-                          <strong className="text-slate-800 dark:text-slate-200">{req.reviewedBy}</strong>
+                          <strong className="text-[color:var(--ink)]">{req.reviewedBy}</strong>
                         </span>
                       )}
                       {req.status === 'pending' && (
                         <button
                           onClick={() => handleCancelPendingRequest(req.id)}
-                          className="text-rose-600 dark:text-rose-400 hover:underline font-bold flex items-center gap-1 cursor-pointer font-title"
+                          className="text-[color:var(--bad)] hover:underline font-bold flex items-center gap-1 cursor-pointer font-[family-name:var(--font-ui)]"
                         >
                           <RotateCcw size={12} /> Anulează Cererea
                         </button>
@@ -386,20 +392,26 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       let newExcused = member.excusedAbsences || 0;
       let newUnexcused = member.unexcusedAbsences || 0;
 
-      if (selectedEvent.type === 'meeting') {
-        if (currentPresence === 'present') newPresences = Math.max(0, newPresences - 1);
-        if (currentPresence === 'excused') newExcused = Math.max(0, newExcused - 1);
-        if (currentPresence === 'unexcused' || currentPresence === 'absent') newUnexcused = Math.max(0, newUnexcused - 1);
-        newExcused += 1;
-      }
+      if (currentPresence === 'present') newPresences = Math.max(0, newPresences - 1);
+      if (currentPresence === 'excused') newExcused = Math.max(0, newExcused - 1);
+      if (currentPresence === 'unexcused' || currentPresence === 'absent') newUnexcused = Math.max(0, newUnexcused - 1);
+      newExcused += 1;
 
-      const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+      const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+      const updatedStats = { 
+        presences: newPresences, 
+        excusedAbsences: newExcused, 
+        unexcusedAbsences: newUnexcused,
+        attendanceRate: qual.rate,
+        qualification: qual.qualification
+      };
       const deltas = {
         presencesDelta: newPresences - (member.presences || 0),
         excusedDelta: newExcused - (member.excusedAbsences || 0),
         unexcusedDelta: newUnexcused - (member.unexcusedAbsences || 0),
       };
       await recordAttendance(selectedEvent.id, member.id, 'excused', deltas);
+      await updateMemberFields(member.id, { attendanceRate: qual.rate, qualification: qual.qualification });
 
       await logScoreAudit({
         id: `audit_${whatsappReq.id}`,
@@ -418,7 +430,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       onUpdateMember({ ...member, ...updatedStats });
 
       triggerAbsencePushNotification('approved', member.id, `Motivat direct via WhatsApp de către ${adminActorName}`);
-      toast.success(`✅ Absența lui ${member.name} a fost motivată via WhatsApp de ${adminActorName}!`);
+      toast.success(`Absența lui ${member.name} a fost motivată prin WhatsApp de ${adminActorName}.`);
     } catch (err) {
       console.error(err);
       toast.error('Eroare la motivarea prin WhatsApp.');
@@ -479,75 +491,131 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       }
 
       const presentMembers = activeMembers.filter(m => updatedRsvps[m.id] === 'present');
-      const committees = selectedEvent.committees ? Object.values(selectedEvent.committees) : [];
+      const committees = selectedEvent.committees
+        ? Object.entries(selectedEvent.committees)
+            .filter(([id, c]) => id !== '__shiftsMeta' && c && typeof c === 'object')
+            .map(([, c]) => c)
+        : [];
+
+      // Orele/proiectele DEJA creditate fiecărui membru pentru acest eveniment sunt memorate în
+      // committees.__shiftsMeta.credited și NU se șterg la redeschidere. Astfel, o nouă finalizare adaugă doar diferența
+      // (înainte, redeschiderea ștergea semnalul "deja închis" și orele se adăugau a doua oară).
+      const existingMeta: any = (selectedEvent.committees as any)?.__shiftsMeta || {};
+      const hasCreditMap = existingMeta && typeof existingMeta.credited === 'object' && existingMeta.credited !== null;
+      const creditedMap: Record<string, { hours: number; project: number }> = hasCreditMap ? { ...existingMeta.credited } : {};
+      // Evenimente închise înainte de această corecție (fără hartă): presupunem creditul legacy din starea curentă
+      const legacyClosed = !hasCreditMap && Boolean(selectedEvent.attendanceClosed);
+      const prevDuration = Number(selectedEvent.durationHours) || 0;
+
+      const membersToUpdateInDb: Array<{ id: string; payload: Record<string, any>; updatedMemberObj: any }> = [];
 
       for (const member of activeMembers) {
         const rsvp = updatedRsvps[member.id];
+        const prevRsvp = selectedEvent.rsvps?.[member.id] || 'none';
         const currentStats = member.stats || {};
         
-        let p = member.presences || 0;
-        let exc = member.excusedAbsences || 0;
+        const p = member.presences || 0;
+        const exc = member.excusedAbsences || 0;
         let unexc = member.unexcusedAbsences || 0;
 
-        // If member was unspecified before, now unexcused
-        if ((selectedEvent.rsvps?.[member.id] || 'none') === 'none') {
+        let hasChanged = false;
+
+        // If member was unspecified before, now marked unexcused
+        if (prevRsvp === 'none' && rsvp === 'unexcused') {
           unexc += 1;
+          hasChanged = true;
         }
 
         let addedHours = 0;
         let addedProject = 0;
 
-        if (rsvp === 'present') {
-          const memberCommittees = committees.filter(c => c.members?.includes(member.id));
-          if (memberCommittees.length > 0) {
-            addedHours = memberCommittees.reduce((sum, c) => sum + (Number(c.hours) > 0 ? Number(c.hours) : fallbackHours), 0);
-          } else {
-            addedHours = fallbackHours;
-          }
-
-          if (selectedEvent.type === 'project') {
-            addedProject = 1;
-          }
+        // Cât a primit deja acest membru pentru eveniment
+        let prevCredit = creditedMap[member.id] || { hours: 0, project: 0 };
+        if (legacyClosed && prevRsvp === 'present') {
+          prevCredit = { hours: prevDuration, project: selectedEvent.type === 'project' ? 1 : 0 };
         }
 
-        const updatedStats = {
-          ...currentStats,
-          hours: Math.max(0, (Number(currentStats.hours) || 0) + addedHours),
-          ...(addedProject > 0 ? { projects: (Number(currentStats.projects) || 0) + addedProject } : {})
-        };
+        let targetHours = 0;
+        let targetProject = 0;
+        if (rsvp === 'present') {
+          const memberCommittees = committees.filter((c: any) => c.members?.includes(member.id));
+          targetHours = memberCommittees.length > 0
+            ? memberCommittees.reduce((sum: number, c: any) => sum + (Number(c.hours) > 0 ? Number(c.hours) : fallbackHours), 0)
+            : fallbackHours;
+          targetProject = selectedEvent.type === 'project' ? 1 : 0;
+        }
 
-        const updatedMember = {
-          ...member,
-          presences: p,
-          excusedAbsences: exc,
-          unexcusedAbsences: unexc,
-          stats: updatedStats
-        };
+        // Diferența față de ce a primit deja (poate fi negativă dacă a fost mutat din prezent în absent)
+        addedHours = targetHours - prevCredit.hours;
+        addedProject = targetProject - prevCredit.project;
+        if (addedHours !== 0 || addedProject !== 0) {
+          hasChanged = true;
+        }
+        creditedMap[member.id] = { hours: targetHours, project: targetProject };
 
-        await updateMemberFields(member.id, { 
-          presences: p, 
-          excusedAbsences: exc, 
-          unexcusedAbsences: unexc, 
-          stats: updatedStats 
-        });
+        if (hasChanged) {
+          const newHours = Math.max(0, (Number(currentStats.hours ?? member.hours) || 0) + addedHours);
+          const updatedStats = {
+            ...currentStats,
+            hours: newHours,
+            ...(addedProject !== 0 ? { projects: Math.max(0, (Number(currentStats.projects) || 0) + addedProject) } : {})
+          };
 
-        if (onUpdateMember) {
-          onUpdateMember(updatedMember);
+          const qual = calculateQualification(p, exc, unexc, member.status, member.role);
+
+          const payload = {
+            presences: p,
+            excusedAbsences: exc,
+            unexcusedAbsences: unexc,
+            hours: newHours,
+            stats: updatedStats,
+            attendanceRate: qual.rate,
+            qualification: qual.qualification
+          };
+
+          const updatedMemberObj = {
+            ...member,
+            ...payload
+          };
+
+          membersToUpdateInDb.push({
+            id: member.id,
+            payload,
+            updatedMemberObj
+          });
         }
       }
 
-      const updatedEvent = { 
+      // Execute updates in parallel batches of 10 to guarantee fast execution without overloading Supabase
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < membersToUpdateInDb.length; i += BATCH_SIZE) {
+        const chunk = membersToUpdateInDb.slice(i, i + BATCH_SIZE);
+        await Promise.all(
+          chunk.map(item => updateMemberFields(item.id, item.payload))
+        );
+      }
+
+      // Update parent React state
+      if (onUpdateMember) {
+        membersToUpdateInDb.forEach(item => onUpdateMember(item.updatedMemberObj));
+      }
+
+      const updatedEvent: EventData = { 
         ...selectedEvent, 
         rsvps: updatedRsvps,
         attendanceClosed: true,
-        durationHours: fallbackHours 
+        durationHours: fallbackHours,
+        committees: {
+          ...(selectedEvent.committees || {}),
+          __shiftsMeta: { ...existingMeta, credited: creditedMap },
+        } as any,
       };
       await saveEvent(updatedEvent);
       setSelectedEvent(updatedEvent);
       setEvents(prev => prev.map(e => e.id === updatedEvent.id ? updatedEvent : e));
       setShowFinalizeModal(false);
       setViewMode('archive');
-      toast.success(`✅ Prezență finalizată și salvată în Arhivă! S-au înregistrat orele de voluntariat pentru cei ${presentMembers.length} membri prezenți.`);
+      toast.success(`Prezența a fost finalizată și arhivată. Orele de voluntariat au fost înregistrate pentru ${presentMembers.length} membri prezenți.`);
     } catch (err) {
       console.error(err);
       toast.error('Eroare la finalizarea prezenței și adăugarea orelor.');
@@ -586,22 +654,26 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           let newExcused = member.excusedAbsences || 0;
           let newUnexcused = member.unexcusedAbsences || 0;
 
-          if (selectedEvent.type === 'meeting') {
-            if (currentPresence === 'present') newPresences = Math.max(0, newPresences - 1);
-            if (currentPresence === 'excused') newExcused = Math.max(0, newExcused - 1);
-            if (currentPresence === 'unexcused' || currentPresence === 'absent') newUnexcused = Math.max(0, newUnexcused - 1);
-            newExcused += 1;
-          } else {
-            if (currentPresence === 'present') newPresences = Math.max(0, newPresences - 1);
-          }
+          if (currentPresence === 'present') newPresences = Math.max(0, newPresences - 1);
+          if (currentPresence === 'excused') newExcused = Math.max(0, newExcused - 1);
+          if (currentPresence === 'unexcused' || currentPresence === 'absent') newUnexcused = Math.max(0, newUnexcused - 1);
+          newExcused += 1;
 
-          const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+          const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+          const updatedStats = { 
+            presences: newPresences, 
+            excusedAbsences: newExcused, 
+            unexcusedAbsences: newUnexcused,
+            attendanceRate: qual.rate,
+            qualification: qual.qualification
+          };
           const deltas = {
             presencesDelta: newPresences - (member.presences || 0),
             excusedDelta: newExcused - (member.excusedAbsences || 0),
             unexcusedDelta: newUnexcused - (member.unexcusedAbsences || 0),
           };
           await recordAttendance(selectedEvent.id, member.id, 'excused', deltas);
+          await updateMemberFields(member.id, { attendanceRate: qual.rate, qualification: qual.qualification });
           
           const updatedEvent = { ...selectedEvent, rsvps: { ...selectedEvent.rsvps, [member.id]: 'excused' } };
           setSelectedEvent(updatedEvent);
@@ -666,17 +738,23 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           let newExcused = member.excusedAbsences || 0;
           const newUnexcused = member.unexcusedAbsences || 0;
 
-          if (selectedEvent.type === 'meeting') {
-            newExcused = Math.max(0, newExcused - 1);
-          }
+          newExcused = Math.max(0, newExcused - 1);
 
-          const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+          const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+          const updatedStats = { 
+            presences: newPresences, 
+            excusedAbsences: newExcused, 
+            unexcusedAbsences: newUnexcused,
+            attendanceRate: qual.rate,
+            qualification: qual.qualification
+          };
           const deltas = {
             presencesDelta: newPresences - (member.presences || 0),
             excusedDelta: newExcused - (member.excusedAbsences || 0),
             unexcusedDelta: newUnexcused - (member.unexcusedAbsences || 0),
           };
           await recordAttendance(selectedEvent.id, member.id, 'none', deltas);
+          await updateMemberFields(member.id, { attendanceRate: qual.rate, qualification: qual.qualification });
           
           const updatedEvent = { ...selectedEvent, rsvps: { ...selectedEvent.rsvps, [member.id]: 'none' } };
           setSelectedEvent(updatedEvent);
@@ -718,20 +796,24 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           const currentPresence = selectedEvent.rsvps?.[member.id] || 'none';
           if (currentPresence === 'excused') {
             const newPresences = member.presences || 0;
-            let newExcused = member.excusedAbsences || 0;
+            const newExcused = Math.max(0, (member.excusedAbsences || 0) - 1);
             const newUnexcused = member.unexcusedAbsences || 0;
 
-            if (selectedEvent.type === 'meeting') {
-              newExcused = Math.max(0, newExcused - 1);
-            }
-
-            const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+            const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+            const updatedStats = { 
+              presences: newPresences, 
+              excusedAbsences: newExcused, 
+              unexcusedAbsences: newUnexcused,
+              attendanceRate: qual.rate,
+              qualification: qual.qualification
+            };
             const deltas = {
               presencesDelta: 0,
               excusedDelta: newExcused - (member.excusedAbsences || 0),
               unexcusedDelta: 0,
             };
             await recordAttendance(selectedEvent.id, member.id, 'none', deltas);
+            await updateMemberFields(member.id, { attendanceRate: qual.rate, qualification: qual.qualification });
             
             const updatedEvent = { ...selectedEvent, rsvps: { ...selectedEvent.rsvps, [member.id]: 'none' } };
             setSelectedEvent(updatedEvent);
@@ -739,7 +821,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
             onUpdateMember({ ...member, ...updatedStats });
           }
         }
-        toast.success('Motivarea a fost anulată cu succes!');
+        toast.success('Motivarea a fost anulată.');
       } catch (err) {
         toast.error('Eroare la anularea motivării.');
       }
@@ -750,20 +832,24 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           const currentPresence = selectedEvent.rsvps?.[memberId] || 'none';
           if (currentPresence === 'excused') {
             const newPresences = member.presences || 0;
-            let newExcused = member.excusedAbsences || 0;
+            const newExcused = Math.max(0, (member.excusedAbsences || 0) - 1);
             const newUnexcused = member.unexcusedAbsences || 0;
 
-            if (selectedEvent.type === 'meeting') {
-              newExcused = Math.max(0, newExcused - 1);
-            }
-
-            const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+            const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+            const updatedStats = { 
+              presences: newPresences, 
+              excusedAbsences: newExcused, 
+              unexcusedAbsences: newUnexcused,
+              attendanceRate: qual.rate,
+              qualification: qual.qualification
+            };
             const deltas = {
               presencesDelta: 0,
               excusedDelta: newExcused - (member.excusedAbsences || 0),
               unexcusedDelta: 0,
             };
             await recordAttendance(selectedEvent.id, member.id, 'none', deltas);
+            await updateMemberFields(member.id, { attendanceRate: qual.rate, qualification: qual.qualification });
             
             const updatedEvent = { ...selectedEvent, rsvps: { ...selectedEvent.rsvps, [member.id]: 'none' } };
             setSelectedEvent(updatedEvent);
@@ -812,7 +898,14 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
     if (finalType === 'excused') newExcused += 1;
     if (finalType === 'absent' || finalType === 'unexcused') newUnexcused += 1;
 
-    const updatedStats = { presences: newPresences, excusedAbsences: newExcused, unexcusedAbsences: newUnexcused };
+    const qual = calculateQualification(newPresences, newExcused, newUnexcused, member.status, member.role);
+    const updatedStats = { 
+      presences: newPresences, 
+      excusedAbsences: newExcused, 
+      unexcusedAbsences: newUnexcused,
+      attendanceRate: qual.rate,
+      qualification: qual.qualification
+    };
     const deltas = {
       presencesDelta: newPresences - (member.presences || 0),
       excusedDelta: newExcused - (member.excusedAbsences || 0),
@@ -821,6 +914,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
     try {
       await recordAttendance(selectedEvent.id, memberId, finalType, deltas);
+      await updateMemberFields(memberId, { attendanceRate: qual.rate, qualification: qual.qualification });
       const updatedEvent = { ...selectedEvent, rsvps: { ...selectedEvent.rsvps, [memberId]: finalType } };
       setSelectedEvent(updatedEvent);
       setEvents(prev => prev.map(e => e.id === updatedEvent.id ? updatedEvent : e));
@@ -942,6 +1036,8 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       setSelectedEvent(updatedEvent);
       setEvents(prev => prev.map(e => e.id === updatedEvent.id ? updatedEvent : e));
 
+      const updates: Array<{ id: string; payload: any; memberObj: any }> = [];
+
       for (const m of targets) {
         const cur = selectedEvent.rsvps?.[m.id] || 'none';
         let p = m.presences || 0;
@@ -955,9 +1051,26 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
         if (targetType === 'present') p += 1;
         if (targetType === 'unexcused') unexc += 1;
 
-        const updatedStats = { presences: p, excusedAbsences: exc, unexcusedAbsences: unexc };
-        await updateMemberFields(m.id, updatedStats);
-        if (onUpdateMember) onUpdateMember({ ...m, ...updatedStats });
+        const qual = calculateQualification(p, exc, unexc, m.status, m.role);
+        const payload = { 
+          presences: p, 
+          excusedAbsences: exc, 
+          unexcusedAbsences: unexc,
+          attendanceRate: qual.rate,
+          qualification: qual.qualification
+        };
+        updates.push({ id: m.id, payload, memberObj: { ...m, ...payload } });
+      }
+
+      // Parallel updates in chunks of 10
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < updates.length; i += BATCH_SIZE) {
+        const chunk = updates.slice(i, i + BATCH_SIZE);
+        await Promise.all(chunk.map(u => updateMemberFields(u.id, u.payload)));
+      }
+
+      if (onUpdateMember) {
+        updates.forEach(u => onUpdateMember(u.memberObj));
       }
 
       toast.success(`Au fost actualizați ${targets.length} voluntari!`);
@@ -1026,34 +1139,34 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
   }
 
   return (
-    <div className="bg-white dark:bg-[#161B22] border border-slate-200 dark:border-slate-800 rounded-[2px] p-4 sm:p-6 shadow-sm flex flex-col h-full min-h-[500px] font-anthropic">
+    <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[6px] p-4 sm:p-6 shadow-xs flex flex-col h-full min-h-[500px] font-[family-name:var(--font-ui)]">
       
       {/* Top Header & Mode Navigation Toggle */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pb-5 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6 pb-5 border-b border-[color:var(--line)]">
         <div>
           <div className="flex items-center gap-2.5">
-            <h2 className="text-2xl font-bold font-anthropicSerif text-slate-900 dark:text-white">Gestionare Prezențe</h2>
-            <span className="px-2.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs uppercase font-title border border-slate-200 dark:border-slate-700">
+            <h2 className="text-2xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Gestionare Prezențe</h2>
+            <span className="px-2.5 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ink)] font-bold text-xs font-[family-name:var(--font-ui)] border border-[color:var(--line)]">
               {viewMode === 'active' ? 'Catalog Activ' : 'Arhivă Încheiate'}
             </span>
           </div>
         </div>
 
         {/* Section Switcher Tabs: Active vs Archive */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 font-title shrink-0 w-full sm:w-auto">
+        <div className="flex items-center gap-1.5 p-1 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)] shrink-0 w-full sm:w-auto">
           <button
             type="button"
             onClick={() => handleSwitchViewMode('active')}
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
               viewMode === 'active'
-                ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper)]'
             }`}
           >
             <Clock size={14} />
-            <span>Sesiuni Active</span>
-            <span className={`px-1.5 py-0.2 rounded-[2px] text-[11px] font-data font-bold ${
-              viewMode === 'active' ? 'bg-white/20 text-white dark:bg-black/50 dark:text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+            <span>Sesiuni active</span>
+            <span className={`px-1.5 py-0.2 rounded-[4px] text-[11px] font-[family-name:var(--font-ui)] tabular-nums font-bold ${
+              viewMode === 'active' ? 'bg-[color:var(--paper-card)] text-[color:var(--rotary-blue)]' : 'bg-[color:var(--line)] text-[color:var(--ink)]'
             }`}>
               {activeSessions.length}
             </span>
@@ -1062,16 +1175,16 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           <button
             type="button"
             onClick={() => handleSwitchViewMode('archive')}
-            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3.5 py-2 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
               viewMode === 'archive'
-                ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/60 dark:hover:bg-slate-800/60'
+                ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] hover:bg-[color:var(--paper)]'
             }`}
           >
             <Archive size={14} />
-            <span>Arhivă & Istoric</span>
-            <span className={`px-1.5 py-0.2 rounded-[2px] text-[11px] font-data font-bold ${
-              viewMode === 'archive' ? 'bg-white/20 text-white dark:bg-black/50 dark:text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+            <span>Arhivă</span>
+            <span className={`px-1.5 py-0.2 rounded-[4px] text-[11px] font-[family-name:var(--font-ui)] tabular-nums font-bold ${
+              viewMode === 'archive' ? 'bg-[color:var(--paper-card)] text-[color:var(--rotary-blue)]' : 'bg-[color:var(--line)] text-[color:var(--ink)]'
             }`}>
               {archivedSessions.length}
             </span>
@@ -1080,31 +1193,31 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       </div>
 
       {/* Event Selector for Current Mode */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 bg-slate-50 dark:bg-slate-900/60 p-3.5 sm:p-4 rounded-[2px] border border-slate-200 dark:border-slate-800 font-anthropic">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-6 bg-[color:var(--paper)] p-3.5 sm:p-4 rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 font-title uppercase tracking-wider mr-2">
+          <div className="flex items-center gap-2 text-xs font-bold text-[color:var(--ink)] font-[family-name:var(--font-ui)] mr-2">
             {viewMode === 'active' ? (
               <>
-                <Clock size={16} className="text-sky-600 dark:text-sky-400" />
+                <Clock size={16} className="text-[color:var(--rotary-blue)]" />
                 <span>Sesiune Activă:</span>
               </>
             ) : (
               <>
-                <Archive size={16} className="text-amber-600 dark:text-amber-400" />
+                <Archive size={16} className="text-[color:var(--warn)]" />
                 <span>Raport Arhivă:</span>
               </>
             )}
           </div>
 
           {/* Type Filter Pills (Toate / Ședințe / Proiecte) */}
-          <div className="flex items-center gap-1 bg-white dark:bg-slate-800 p-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 text-[11px] font-title font-bold">
+          <div className="flex items-center gap-1 bg-[color:var(--paper-card)] p-0.5 rounded-[4px] border border-[color:var(--line)] text-[11px] font-[family-name:var(--font-ui)] font-bold">
             <button
               type="button"
               onClick={() => setSessionTypeFilter('all')}
-              className={`px-2 py-1 rounded-[2px] transition-all cursor-pointer ${
+              className={`px-2 py-1 rounded-[4px] transition-colors cursor-pointer ${
                 sessionTypeFilter === 'all'
-                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
               }`}
             >
               Toate ({viewMode === 'active' ? activeSessions.length : archivedSessions.length})
@@ -1112,10 +1225,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
             <button
               type="button"
               onClick={() => setSessionTypeFilter('meeting')}
-              className={`px-2 py-1 rounded-[2px] transition-all cursor-pointer ${
+              className={`px-2 py-1 rounded-[4px] transition-colors cursor-pointer ${
                 sessionTypeFilter === 'meeting'
-                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
               }`}
             >
               Ședințe ({viewMode === 'active' ? activeMeetings.length : archivedMeetings.length})
@@ -1123,10 +1236,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
             <button
               type="button"
               onClick={() => setSessionTypeFilter('project')}
-              className={`px-2 py-1 rounded-[2px] transition-all cursor-pointer ${
+              className={`px-2 py-1 rounded-[4px] transition-colors cursor-pointer ${
                 sessionTypeFilter === 'project'
-                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
               }`}
             >
               Proiecte ({viewMode === 'active' ? activeSessions.filter(e => e.type === 'project').length : archivedSessions.filter(e => e.type === 'project').length})
@@ -1134,15 +1247,15 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
           </div>
         </div>
 
-        <div className="relative w-full md:w-96 shrink-0 font-anthropic">
+        <div className="relative w-full md:w-96 shrink-0 font-[family-name:var(--font-ui)]">
           {loadingEvents ? (
-            <div className="w-full p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2px] text-xs font-semibold opacity-50">
+            <div className="w-full p-2.5 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] text-xs font-semibold opacity-50">
               Se încarcă lista...
             </div>
           ) : (
             <>
               <select 
-                className="w-full px-3.5 py-2 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 appearance-none font-title cursor-pointer pr-9"
+                className="w-full px-3.5 py-2 rounded-[4px] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] bg-[color:var(--paper-card)] text-xs sm:text-sm font-bold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] appearance-none font-[family-name:var(--font-ui)] cursor-pointer pr-9"
                 onChange={(e) => {
                   const ev = events.find(x => x.id === e.target.value);
                   setSelectedEvent(ev || null);
@@ -1155,11 +1268,11 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                 </option>
                 {displayedSessions.map(e => (
                   <option key={e.id} value={e.id}>
-                    [{e.type === 'project' ? 'PROIECT' : e.type === 'meeting' ? 'ȘEDINȚĂ' : 'EVENIMENT'}] {e.title} ({new Date(e.date).toLocaleDateString('ro-RO')} · {e.time})
+                    [{e.type === 'project' ? 'Proiect' : e.type === 'meeting' ? 'Ședință' : 'Eveniment'}] {e.title} ({new Date(e.date).toLocaleDateString('ro-RO')} · {e.time})
                   </option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] pointer-events-none" size={16} />
             </>
           )}
         </div>
@@ -1171,29 +1284,27 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       {viewMode === 'active' && (
         <>
           {activeSessions.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[2px] p-8 sm:p-12 text-center bg-slate-50/50 dark:bg-slate-900/30 font-anthropic">
-              <div className="w-14 h-14 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3.5 border border-emerald-200 dark:border-emerald-800 shadow-xs">
-                <CheckCircle2 size={30} />
-              </div>
-              <h3 className="text-lg font-bold font-anthropicSerif text-slate-900 dark:text-white mb-1">Toate prezențele sunt la zi!</h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mb-5 font-anthropic">
-                Nu există nicio sesiune deschisă în acest moment. Toate prezențele anterioare au fost finalizate și arhivate.
+            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[color:var(--line)] rounded-[4px] p-8 sm:p-12 text-center bg-[color:var(--paper)] font-[family-name:var(--font-ui)]">
+              <CheckCircle2 size={30} className="text-[color:var(--ok)] mb-3" />
+              <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-1">Nicio prezență deschisă</h3>
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] max-w-md mb-5 font-[family-name:var(--font-ui)]">
+                Toate prezențele anterioare sunt finalizate și arhivate.
               </p>
               <button
                 type="button"
                 onClick={() => handleSwitchViewMode('archive')}
-                className="px-4 py-2.5 btn-civic-secondary text-xs font-title uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 btn-civic-secondary text-xs font-[family-name:var(--font-ui)] flex items-center gap-2 cursor-pointer"
               >
                 <Archive size={14} />
                 <span>Consultă Arhiva & Istoricul Prezențelor ({archivedSessions.length})</span>
               </button>
             </div>
           ) : !selectedEvent || selectedEvent.attendanceClosed ? (
-            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[2px] p-8 text-center bg-slate-50/50 dark:bg-slate-900/50">
-              <p className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs sm:text-sm font-title mb-2">
+            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[color:var(--line)] rounded-[4px] p-8 text-center bg-[color:var(--paper)]">
+              <p className="text-[color:var(--ink-soft)] font-bold text-xs sm:text-sm font-[family-name:var(--font-ui)] mb-2">
                 Alege o sesiune activă din meniul de mai sus
               </p>
-              <p className="text-xs text-slate-400 font-anthropic">Sunt disponibile {activeSessions.length} sesiuni deschise pentru marcare.</p>
+              <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">Sunt disponibile {activeSessions.length} sesiuni deschise pentru marcare.</p>
             </div>
           ) : (
             <motion.div 
@@ -1203,11 +1314,11 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
               className="flex flex-col flex-1"
             >
               {isTimeLocked && !isAdmin && (
-                <div className="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 p-4 rounded-[2px] mb-4 flex items-start gap-3 shrink-0 font-anthropic">
-                  <Clock className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" size={18} />
+                <div className="bg-[color:var(--paper)] border border-[color:var(--line)] text-[color:var(--warn)] p-4 rounded-[4px] mb-4 flex items-start gap-3 shrink-0 font-[family-name:var(--font-ui)]">
+                  <Clock className="mt-0.5 shrink-0 text-[color:var(--warn)]" size={18} />
                   <div>
-                    <p className="text-xs sm:text-sm font-bold uppercase tracking-wider font-title">Time Lock Activ</p>
-                    <p className="text-xs opacity-85 mt-0.5 font-anthropic">
+                    <p className="text-xs sm:text-sm font-bold font-[family-name:var(--font-ui)]">Time Lock Activ</p>
+                    <p className="text-xs opacity-85 mt-0.5 font-[family-name:var(--font-ui)]">
                       Evenimentul este programat pentru <strong>{new Date(selectedEvent.date).toLocaleDateString('ro-RO')} ora {selectedEvent.time}</strong>. Prezențele se pot marca după începerea sesiunii.
                     </p>
                   </div>
@@ -1215,15 +1326,15 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
               )}
 
               {/* Action Toolbar */}
-              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2.5 mb-4 shrink-0 border-b border-slate-200 dark:border-slate-800 pb-3 font-title">
+              <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-2.5 mb-4 shrink-0 border-b border-[color:var(--line)] pb-3 font-[family-name:var(--font-ui)]">
                 <div className="flex flex-wrap items-center gap-2">
                   <button 
                     type="button"
                     onClick={() => setActiveTab('attendance')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                       activeTab === 'attendance'
-                        ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
-                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                        ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                        : 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
                     }`}
                   >
                     Catalog Prezențe ({sessionStats.present}/{sessionStats.total})
@@ -1231,20 +1342,20 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                   <button 
                     type="button"
                     onClick={() => setActiveTab('requests')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'requests'
-                        ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950 shadow-xs'
-                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50'
+                        ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                        : 'bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
                     }`}
                   >
                     <span>Cereri Învoire</span>
                     {pendingRequestsCount > 0 && (
-                      <span className="bg-rose-600 text-white text-xs font-bold px-1.5 py-0.2 rounded-[2px] font-data">{pendingRequestsCount}</span>
+                      <span className="bg-[color:var(--bad)] text-[color:var(--paper-card)] text-xs font-bold px-1.5 py-0.2 rounded-[4px] font-[family-name:var(--font-ui)] tabular-nums">{pendingRequestsCount}</span>
                     )}
                   </button>
                   <button
                     onClick={() => { setWhatsappSearchTerm(''); setShowWhatsappModal(true); }}
-                    className="px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider bg-emerald-800 hover:bg-emerald-900 text-white flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                    className="px-3 py-1.5 rounded-[4px] text-xs font-bold bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer"
                   >
                     <MessageSquare size={13} /> Confirmat WhatsApp
                   </button>
@@ -1253,7 +1364,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                 <div className="flex items-center gap-2">
                   <button
                     onClick={handleOpenFinalizeModal}
-                    className="px-3.5 py-1.5 btn-civic-danger text-xs font-title uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="px-3.5 py-1.5 btn-civic-danger text-xs font-[family-name:var(--font-ui)] flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Lock size={13} /> Finalizează & Salvează
                   </button>
@@ -1261,31 +1372,31 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
               </div>
 
               {/* Attendance Table or Requests List */}
-              <div className="flex-1 bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col font-anthropic">
+              <div className="flex-1 bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] shadow-xs overflow-hidden flex flex-col font-[family-name:var(--font-ui)]">
                 {activeTab === 'attendance' && (
-                  <div className="flex flex-col h-full font-anthropic flex-1 overflow-hidden">
+                  <div className="flex flex-col h-full font-[family-name:var(--font-ui)] flex-1 overflow-hidden">
                     
                     {/* Active Session Info & Controls Header */}
-                    <div className="p-3 sm:p-4 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
+                    <div className="p-3 sm:p-4 bg-[color:var(--paper)] border-b border-[color:var(--line)] space-y-3 shrink-0">
                       
                       {/* Search and Batch Actions Row */}
                       <div className="flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
                         
                         {/* Quick Search */}
                         <div className="relative flex-1 max-w-md">
-                          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" />
                           <input
                             type="text"
                             value={volunteerSearch}
                             onChange={e => setVolunteerSearch(e.target.value)}
                             placeholder="Caută voluntar după nume sau nickname..."
-                            className="w-full pl-9 pr-8 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 font-anthropic"
+                            className="w-full pl-9 pr-8 py-1.5 bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                           />
                           {volunteerSearch && (
                             <button
                               type="button"
                               onClick={() => setVolunteerSearch('')}
-                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] hover:text-[color:var(--ink-soft)] cursor-pointer"
                             >
                               <X size={13} />
                             </button>
@@ -1293,11 +1404,11 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         </div>
 
                         {/* Batch Action Buttons */}
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-title font-bold">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-[family-name:var(--font-ui)] font-bold">
                           <button
                             type="button"
                             onClick={() => handleBatchMark('present')}
-                            className="px-2.5 py-1.5 rounded-[2px] bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
+                            className="px-2.5 py-1.5 rounded-[4px] bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
                             title="Setează toți voluntarii afișați ca Prezenți"
                           >
                             <Check size={12} /> Toți Prezenți
@@ -1305,15 +1416,15 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                           <button
                             type="button"
                             onClick={() => handleBatchMark('unexcused', true)}
-                            className="px-2.5 py-1.5 rounded-[2px] bg-rose-700 hover:bg-rose-800 text-white transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
+                            className="px-2.5 py-1.5 rounded-[4px] bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] transition-colors cursor-pointer flex items-center gap-1 shadow-xs"
                             title="Setează voluntarii nespecificați ca Absenți Nemotivați"
                           >
-                            <UserX size={12} /> Nespecificați ➔ Absenți Nemotivați
+                            <UserX size={12} /> Nespecificați: absenți nemotivați
                           </button>
                           <button
                             type="button"
                             onClick={() => handleBatchMark('none')}
-                            className="px-2.5 py-1.5 rounded-[2px] bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer flex items-center gap-1"
+                            className="px-2.5 py-1.5 rounded-[4px] bg-[color:var(--line)] hover:opacity-80 text-[color:var(--ink)] transition-colors cursor-pointer flex items-center gap-1"
                             title="Resetează statusul la Nespecificat pentru voluntarii afișați"
                           >
                             <RotateCcw size={12} /> Resetează
@@ -1324,14 +1435,14 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                       {/* Filter by Committee Pills (if project has committees) */}
                       {eventCommittees.length > 0 ? (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 font-title mr-1">Departamente:</span>
+                          <span className="text-[11px] font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] mr-1">Departamente:</span>
                           <button
                             type="button"
                             onClick={() => setSelectedCommitteeFilter('all')}
-                            className={`px-2.5 py-0.5 rounded-[2px] text-xs font-title font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                            className={`px-2.5 py-0.5 rounded-[4px] text-xs font-[family-name:var(--font-ui)] font-bold transition-colors cursor-pointer ${
                               selectedCommitteeFilter === 'all'
-                                ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                                ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                                : 'bg-[color:var(--paper-card)] text-[color:var(--ink-soft)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
                             }`}
                           >
                             Toți Voluntarii ({activeVolunteers.length})
@@ -1341,10 +1452,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                               key={c.id}
                               type="button"
                               onClick={() => setSelectedCommitteeFilter(c.id)}
-                              className={`px-2.5 py-0.5 rounded-[2px] text-xs font-title font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                              className={`px-2.5 py-0.5 rounded-[4px] text-xs font-[family-name:var(--font-ui)] font-bold transition-colors cursor-pointer ${
                                 selectedCommitteeFilter === c.id
-                                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                                  : 'bg-[color:var(--paper-card)] text-[color:var(--ink-soft)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
                               }`}
                             >
                               {c.name} ({c.members?.length || 0})
@@ -1354,10 +1465,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                             <button
                               type="button"
                               onClick={() => setSelectedCommitteeFilter('__unassigned__')}
-                              className={`px-2.5 py-0.5 rounded-[2px] text-xs font-title font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                              className={`px-2.5 py-0.5 rounded-[4px] text-xs font-[family-name:var(--font-ui)] font-bold transition-colors cursor-pointer ${
                                 selectedCommitteeFilter === '__unassigned__'
-                                  ? 'bg-slate-900 text-white dark:bg-sky-500 dark:text-slate-950'
-                                  : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                                  : 'bg-[color:var(--paper-card)] text-[color:var(--ink-soft)] border border-[color:var(--line)] hover:bg-[color:var(--paper)]'
                               }`}
                             >
                               Fără Departament ({unassignedVolunteersCount})
@@ -1365,22 +1476,22 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                           )}
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 font-anthropic">
-                          <Info size={13} className="text-sky-500 shrink-0" />
+                        <div className="flex items-center gap-1.5 text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+                          <Info size={13} className="text-[color:var(--rotary-blue)] shrink-0" />
                           <span>Catalog deschis pentru toți cei <strong>{activeVolunteers.length} voluntari</strong> din club. Poți marca prezența direct sau în masă.</span>
                         </div>
                       )}
 
                       {/* Status Filter Badges */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-200/60 dark:border-slate-700/60 text-xs font-title font-bold">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1">Status:</span>
+                      <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-[color:var(--line)] text-xs font-[family-name:var(--font-ui)] font-bold">
+                        <span className="text-[11px] font-bold text-[color:var(--ink-soft)] mr-1">Status:</span>
                         <button
                           type="button"
                           onClick={() => setMemberStatusFilter('all')}
-                          className={`px-2 py-0.5 rounded-[2px] uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer ${
                             memberStatusFilter === 'all'
-                              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900'
-                              : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                              : 'bg-[color:var(--paper-card)] text-[color:var(--ink-soft)] border border-[color:var(--line)]'
                           }`}
                         >
                           Toți ({sessionStats.total})
@@ -1388,10 +1499,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         <button
                           type="button"
                           onClick={() => setMemberStatusFilter('present')}
-                          className={`px-2 py-0.5 rounded-[2px] uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer ${
                             memberStatusFilter === 'present'
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]'
+                              : 'bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)]'
                           }`}
                         >
                           Prezenți ({sessionStats.present})
@@ -1399,10 +1510,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         <button
                           type="button"
                           onClick={() => setMemberStatusFilter('excused')}
-                          className={`px-2 py-0.5 rounded-[2px] uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer ${
                             memberStatusFilter === 'excused'
-                              ? 'bg-amber-500 text-slate-950'
-                              : 'bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-800'
+                              ? 'bg-[color:var(--warn)] text-[color:var(--ink)]'
+                              : 'bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)]'
                           }`}
                         >
                           Motivați ({sessionStats.excused})
@@ -1410,10 +1521,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         <button
                           type="button"
                           onClick={() => setMemberStatusFilter('unexcused')}
-                          className={`px-2 py-0.5 rounded-[2px] uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer ${
                             memberStatusFilter === 'unexcused'
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                              ? 'bg-[color:var(--bad)] text-[color:var(--paper-card)]'
+                              : 'bg-[color:var(--paper)] text-[color:var(--bad)] border border-[color:var(--line)]'
                           }`}
                         >
                           Absenți Nemotivați ({sessionStats.unexcused})
@@ -1421,10 +1532,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         <button
                           type="button"
                           onClick={() => setMemberStatusFilter('none')}
-                          className={`px-2 py-0.5 rounded-[2px] uppercase transition-colors cursor-pointer ${
+                          className={`px-2 py-0.5 rounded-[4px] transition-colors cursor-pointer ${
                             memberStatusFilter === 'none'
-                              ? 'bg-slate-600 text-white'
-                              : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                              ? 'bg-[color:var(--ink-soft)] text-[color:var(--paper-card)]'
+                              : 'bg-[color:var(--paper)] text-[color:var(--ink)] border border-[color:var(--line)]'
                           }`}
                         >
                           Nespecificați ({sessionStats.unspecified})
@@ -1433,26 +1544,26 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                     </div>
 
                     {/* Volunteer List Table */}
-                    <div className="overflow-y-auto scrollbar-thin p-3 sm:p-4 font-anthropic flex-1">
+                    <div className="overflow-y-auto scrollbar-thin p-3 sm:p-4 font-[family-name:var(--font-ui)] flex-1">
                       {filteredActiveVolunteers.length === 0 ? (
                         <div className="text-center py-12">
-                          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Nu a fost găsit niciun voluntar conform filtrelor selectate.</p>
+                          <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-medium">Nu a fost găsit niciun voluntar conform filtrelor selectate.</p>
                           <button
                             type="button"
                             onClick={() => { setVolunteerSearch(''); setSelectedCommitteeFilter('all'); setMemberStatusFilter('all'); }}
-                            className="mt-2 text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer uppercase tracking-wider"
+                            className="mt-2 text-xs font-bold text-[color:var(--rotary-blue)] hover:underline cursor-pointer"
                           >
                             Resetează filtrele
                           </button>
                         </div>
                       ) : (
                         <Table>
-                          <TableHeader className="sticky top-0 z-10 bg-slate-50/90 dark:bg-slate-800/90 backdrop-blur-sm font-title">
+                          <TableHeader className="sticky top-0 z-10 bg-[color:var(--paper)] font-[family-name:var(--font-ui)]">
                             <TableRow>
-                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wider">Membru Voluntar</TableHead>
-                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wider hidden md:table-cell">Comitet / Rol</TableHead>
-                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wider">Status Curent</TableHead>
-                              <TableHead className="py-2.5 px-3 text-right font-bold text-xs uppercase tracking-wider">Acțiuni Prezență</TableHead>
+                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wide">Membru Voluntar</TableHead>
+                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wide hidden md:table-cell">Comitet / Rol</TableHead>
+                              <TableHead className="py-2.5 px-3 font-bold text-xs uppercase tracking-wide">Status Curent</TableHead>
+                              <TableHead className="py-2.5 px-3 text-right font-bold text-xs uppercase tracking-wide">Acțiuni Prezență</TableHead>
                             </TableRow>
                           </TableHeader>
                           <TableBody>
@@ -1465,21 +1576,21 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                               const memberProjectCommittees = eventCommittees.filter(c => c.members?.includes(m.id));
 
                               return (
-                                <TableRow key={m.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                                <TableRow key={m.id} className="hover:bg-[color:var(--paper)]">
                                   
                                   {/* Member Info */}
                                   <TableCell className="py-2.5 px-3">
                                     <div className="flex items-center gap-3">
                                       <img 
-                                        src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}`} 
-                                        className="w-8 h-8 rounded-[2px] border border-slate-200 dark:border-white/10 shrink-0 object-cover" 
+                                        src={m.avatar || fallbackAvatar(m.name)} 
+                                        className="w-8 h-8 rounded-[4px] border border-[color:var(--line)] shrink-0 object-cover" 
                                         alt="" 
                                       />
                                       <div className="min-w-0">
-                                        <div className="font-bold text-xs sm:text-sm text-slate-900 dark:text-slate-100 font-title truncate">
+                                        <div className="font-bold text-xs sm:text-sm text-[color:var(--ink)] font-[family-name:var(--font-ui)] truncate">
                                           {m.name}
                                         </div>
-                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 font-data truncate">
+                                        <div className="text-[11px] text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums truncate">
                                           {m.nickname || m.username || 'Voluntar'}
                                           {m.committee ? ` • ${m.committee}` : ''}
                                         </div>
@@ -1492,13 +1603,13 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                                     {memberProjectCommittees.length > 0 ? (
                                       <div className="flex flex-wrap gap-1">
                                         {memberProjectCommittees.map(c => (
-                                          <span key={c.id} className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 font-title">
+                                          <span key={c.id} className="px-2 py-0.5 rounded-[4px] text-[10px] font-bold bg-[color:var(--paper)] text-[color:var(--rotary-blue)] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
                                             {c.name}
                                           </span>
                                         ))}
                                       </div>
                                     ) : (
-                                      <span className="text-[11px] text-slate-400 font-data">
+                                      <span className="text-[11px] text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                                         {m.committee || 'General'}
                                       </span>
                                     )}
@@ -1506,11 +1617,11 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
                                   {/* Current Status Badge */}
                                   <TableCell className="py-2.5 px-3">
-                                    <span className={`px-2 py-0.5 rounded-[2px] text-[11px] font-bold font-title uppercase tracking-wider inline-flex items-center gap-1 ${
-                                      status === 'present' ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' :
-                                      status === 'excused' ? 'bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800' :
-                                      status === 'unexcused' ? 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800' :
-                                      'bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700'
+                                    <span className={`px-2 py-0.5 rounded-[4px] text-[11px] font-bold font-[family-name:var(--font-ui)] inline-flex items-center gap-1 ${
+                                      status === 'present' ? 'bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)]' :
+                                      status === 'excused' ? 'bg-[color:var(--paper)] text-[color:var(--warn)] border border-[color:var(--line)]' :
+                                      status === 'unexcused' ? 'bg-[color:var(--paper)] text-[color:var(--bad)] border border-[color:var(--line)]' :
+                                      'bg-[color:var(--paper)] text-[color:var(--ink-soft)] border border-[color:var(--line)]'
                                     }`}>
                                       {status === 'present' && <Check size={11} />}
                                       {status === 'excused' && <Clock size={11} />}
@@ -1523,16 +1634,16 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
                                   {/* Action Buttons: Prezent / Motivat / Absent Nemotivat */}
                                   <TableCell className="py-2.5 px-3 text-right">
-                                    <div className="flex items-center justify-end gap-1.5 font-title">
+                                    <div className="flex items-center justify-end gap-1.5 font-[family-name:var(--font-ui)]">
                                       
                                       {/* Prezent Button */}
                                       <button 
                                         disabled={isButtonLocked}
                                         onClick={() => handleMarkAttendance(m.id, 'present')}
-                                        className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                                        className={`px-2.5 py-1 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                                           status === 'present' 
-                                            ? 'bg-emerald-600 text-white font-black shadow-xs ring-2 ring-emerald-700 border border-emerald-700' 
-                                            : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700/60'
+                                            ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] font-bold shadow-xs ring-2 ring-[color:var(--ok)] border border-[color:var(--ok)]' 
+                                            : 'bg-[color:var(--paper)] text-[color:var(--ok)] hover:bg-[color:var(--line)] border border-[color:var(--line)]'
                                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                                         title={status === 'present' ? 'Apasă din nou pentru a reseta' : 'Marchează ca Prezent'}
                                       >
@@ -1543,10 +1654,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                                       <button 
                                         disabled={isButtonLocked}
                                         onClick={() => handleMarkAttendance(m.id, 'excused')}
-                                        className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                                        className={`px-2.5 py-1 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                                           status === 'excused' 
-                                            ? 'bg-amber-500 text-slate-950 font-black shadow-xs ring-2 ring-amber-600 border border-amber-600' 
-                                            : 'bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-900/60 border border-amber-300 dark:border-amber-700/60'
+                                            ? 'bg-[color:var(--warn)] text-[color:var(--ink)] font-bold shadow-xs ring-2 ring-[color:var(--warn)] border border-[color:var(--warn)]' 
+                                            : 'bg-[color:var(--paper)] text-[color:var(--warn)] hover:bg-[color:var(--line)] border border-[color:var(--line)]'
                                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                                         title={status === 'excused' ? 'Apasă din nou pentru a reseta' : 'Marchează ca Motivat (Învoit)'}
                                       >
@@ -1557,10 +1668,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                                       <button 
                                         disabled={isButtonLocked}
                                         onClick={() => handleMarkAttendance(m.id, 'unexcused')}
-                                        className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                                        className={`px-2.5 py-1 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                                           status === 'unexcused' 
-                                            ? 'bg-rose-600 text-white font-black shadow-xs ring-2 ring-rose-700 border border-rose-700' 
-                                            : 'bg-rose-50 text-rose-800 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/60 border border-rose-300 dark:border-rose-700/60'
+                                            ? 'bg-[color:var(--bad)] text-[color:var(--paper-card)] font-bold shadow-xs ring-2 ring-[color:var(--bad)] border border-[color:var(--bad)]' 
+                                            : 'bg-[color:var(--paper)] text-[color:var(--bad)] hover:bg-[color:var(--line)] border border-[color:var(--line)]'
                                         } disabled:opacity-50 disabled:cursor-not-allowed`}
                                         title={status === 'unexcused' ? 'Apasă din nou pentru a reseta' : 'Marchează ca Absent Nemotivat'}
                                       >
@@ -1577,68 +1688,68 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                     </div>
 
                     {/* Table Footer Stats */}
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-data shrink-0">
+                    <div className="p-2.5 bg-[color:var(--paper)] border-t border-[color:var(--line)] flex items-center justify-between text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums shrink-0">
                       <div>Afișați: <strong>{filteredActiveVolunteers.length}</strong> din <strong>{activeVolunteers.length}</strong> voluntari</div>
-                      <div>Prezenți: <strong className="text-emerald-600 dark:text-emerald-400">{sessionStats.present}</strong> · Motivați: <strong className="text-amber-600 dark:text-amber-400">{sessionStats.excused}</strong> · Nemotivați: <strong className="text-rose-600 dark:text-rose-400">{sessionStats.unexcused}</strong> · Nespecificați: <strong>{sessionStats.unspecified}</strong></div>
+                      <div>Prezenți: <strong className="text-[color:var(--ok)]">{sessionStats.present}</strong> · Motivați: <strong className="text-[color:var(--warn)]">{sessionStats.excused}</strong> · Nemotivați: <strong className="text-[color:var(--bad)]">{sessionStats.unexcused}</strong> · Nespecificați: <strong>{sessionStats.unspecified}</strong></div>
                     </div>
                   </div>
                 )}
 
                 {activeTab === 'requests' && (
-                  <div className="overflow-y-auto scrollbar-thin p-4 sm:p-5 font-anthropic flex-1">
+                  <div className="overflow-y-auto scrollbar-thin p-4 sm:p-5 font-[family-name:var(--font-ui)] flex-1">
                     {loadingRequests ? (
                       <div className="flex items-center justify-center p-8 text-xs font-semibold opacity-60">
                         <Loader2 className="animate-spin mr-2" size={16} /> Se încarcă cererile...
                       </div>
                     ) : requests.length === 0 ? (
-                      <p className="text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400 py-10 font-anthropic">
+                      <p className="text-center text-xs sm:text-sm text-[color:var(--ink-soft)] py-10 font-[family-name:var(--font-ui)]">
                         Nu există nicio cerere de învoire depusă pentru această ședință.
                       </p>
                     ) : (
-                      <div className="space-y-3 font-anthropic">
+                      <div className="space-y-3 font-[family-name:var(--font-ui)]">
                         {requests.map(req => {
                           const member = members.find(m => m.id === req.memberId);
                           const memberName = member?.name || req.memberName || 'Membru';
                           return (
-                            <div key={req.id} className="p-4 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 rounded-[2px] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs font-anthropic">
+                            <div key={req.id} className="p-4 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 shadow-xs font-[family-name:var(--font-ui)]">
                               <div className="flex items-start gap-3.5">
-                                <img src={member?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(memberName)}`} className="w-10 h-10 rounded-[2px] border border-slate-200 dark:border-white/10 shrink-0" alt="" />
+                                <img src={member?.avatar || fallbackAvatar(memberName)} className="w-10 h-10 rounded-[4px] border border-[color:var(--line)] shrink-0" alt="" />
                                 <div>
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="font-bold text-slate-900 dark:text-white text-sm sm:text-base font-title">{memberName}</span>
-                                    <span className="text-xs text-slate-400 font-data">{req.timestamp ? new Date(req.timestamp).toLocaleDateString('ro-RO') : ''}</span>
+                                    <span className="font-bold text-[color:var(--ink)] text-sm sm:text-base font-[family-name:var(--font-ui)]">{memberName}</span>
+                                    <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">{req.timestamp ? new Date(req.timestamp).toLocaleDateString('ro-RO') : ''}</span>
                                   </div>
-                                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 font-anthropic"><strong>Motiv:</strong> {req.reason}</p>
+                                  <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mt-1 font-[family-name:var(--font-ui)]"><strong>Motiv:</strong> {req.reason}</p>
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center font-title">
+                              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center font-[family-name:var(--font-ui)]">
                                 {req.status === 'pending' ? (
                                   <>
                                     <button
                                       onClick={() => handleApproveRequest(req)}
-                                      className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[2px] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer"
+                                      className="px-3 py-1.5 bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] rounded-[4px] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                                     >
                                       <Check size={14} /> Aprobă
                                     </button>
                                     <button
                                       onClick={() => handleRejectRequest(req)}
-                                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-[2px] text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-xs cursor-pointer"
+                                      className="px-3 py-1.5 bg-[color:var(--bad)] hover:opacity-90 text-[color:var(--paper-card)] rounded-[4px] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
                                     >
                                       <X size={14} /> Respinge
                                     </button>
                                   </>
                                 ) : (
                                   <div className="flex flex-col items-end gap-0.5">
-                                    <span className={`px-2.5 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider ${
+                                    <span className={`px-2.5 py-1 rounded-[4px] text-xs font-bold ${
                                       req.status === 'approved' 
-                                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800' 
-                                        : 'bg-rose-100 text-rose-800 border border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800'
+                                        ? 'bg-[color:var(--paper)] text-[color:var(--ok)] border border-[color:var(--line)]' 
+                                        : 'bg-[color:var(--paper)] text-[color:var(--bad)] border border-[color:var(--line)]'
                                     }`}>
                                       {req.status === 'approved' ? 'Aprobat' : 'Respins'}
                                     </span>
                                     {req.reviewedBy && (
-                                      <span className="text-[10px] text-slate-500 dark:text-slate-400 font-data">
+                                      <span className="text-[10px] text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                                         de {req.reviewedBy}
                                       </span>
                                     )}
@@ -1664,29 +1775,27 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
       {viewMode === 'archive' && (
         <>
           {archivedSessions.length === 0 ? (
-            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[2px] p-8 sm:p-12 text-center bg-slate-50/50 dark:bg-slate-900/30 font-anthropic">
-              <div className="w-14 h-14 rounded-[2px] bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-3.5 border border-amber-200 dark:border-amber-800 shadow-xs">
-                <Archive size={30} />
-              </div>
-              <h3 className="text-lg font-bold font-anthropicSerif text-slate-900 dark:text-white mb-1">Arhiva este goală</h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md mb-5 font-anthropic">
-                Nu există încă nicio sesiune finalizată și salvată în arhivă. Când finalizezi o prezență din catalogul activ, raportul complet va fi salvat automat aici.
+            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[color:var(--line)] rounded-[4px] p-8 sm:p-12 text-center bg-[color:var(--paper)] font-[family-name:var(--font-ui)]">
+              <Archive size={30} className="text-[color:var(--ink-soft)] mb-3" />
+              <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-1">Arhiva este goală</h3>
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] max-w-md mb-5 font-[family-name:var(--font-ui)]">
+                Când finalizezi o prezență, raportul complet apare aici.
               </p>
               <button
                 type="button"
                 onClick={() => handleSwitchViewMode('active')}
-                className="px-4 py-2.5 btn-civic-primary text-xs font-title uppercase tracking-wider flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 btn-civic-primary text-xs font-[family-name:var(--font-ui)] flex items-center gap-2 cursor-pointer"
               >
                 <Clock size={14} />
                 <span>Mergi la Sesiuni Active</span>
               </button>
             </div>
           ) : !selectedEvent || !selectedEvent.attendanceClosed ? (
-            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[2px] p-8 text-center bg-slate-50/50 dark:bg-slate-900/50">
-              <p className="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-xs sm:text-sm font-title mb-2">
-                Selectează un raport încheiat din lista de mai sus
+            <div className="flex-1 flex flex-col items-center justify-center border border-dashed border-[color:var(--line)] rounded-[4px] p-8 text-center bg-[color:var(--paper)]">
+              <p className="text-[color:var(--ink-soft)] font-bold text-xs sm:text-sm font-[family-name:var(--font-ui)] mb-2">
+                Alege un raport încheiat din lista de mai sus
               </p>
-              <p className="text-xs text-slate-400 font-anthropic">Sunt disponibile {archivedSessions.length} sesiuni arhivate cu evidența completă.</p>
+              <p className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">{archivedSessions.length} sesiuni arhivate, cu evidența completă.</p>
             </div>
           ) : (
             <motion.div 
@@ -1696,109 +1805,107 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
               className="flex flex-col flex-1 space-y-6"
             >
               {/* Concluded Header Banner */}
-              <div className="bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 sm:p-5 rounded-[2px] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 font-anthropic">
+              <div className="bg-[color:var(--paper)] border border-[color:var(--line)] p-4 sm:p-5 rounded-[4px] shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 font-[family-name:var(--font-ui)]">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-11 h-11 bg-slate-900 dark:bg-slate-800 text-amber-400 rounded-[2px] flex items-center justify-center shrink-0 shadow-xs border border-slate-800 dark:border-slate-700">
-                    <Award size={24} />
-                  </div>
+                  <Award size={24} className="text-[color:var(--warn)] shrink-0 mt-0.5" />
                   <div>
                     <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <h3 className="text-lg sm:text-xl font-bold font-anthropicSerif text-slate-900 dark:text-white">
+                      <h3 className="text-lg sm:text-xl font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">
                         {selectedEvent.title}
                       </h3>
-                      <span className="px-2 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[11px] font-bold uppercase font-title border border-emerald-300 dark:border-emerald-800">
-                        Arhivată & Încheiată
+                      <span className="px-2 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ok)] text-[11px] font-bold font-[family-name:var(--font-ui)] border border-[color:var(--line)]">
+                        Arhivată
                       </span>
                     </div>
-                    <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-data flex-wrap">
+                    <div className="flex items-center gap-3 text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums flex-wrap">
                       <span className="flex items-center gap-1"><Calendar size={13} /> {new Date(selectedEvent.date).toLocaleDateString('ro-RO')}</span>
                       <span>•</span>
                       <span className="flex items-center gap-1"><Clock size={13} /> {selectedEvent.time}</span>
                       {selectedEvent.location && (
                         <>
                           <span>•</span>
-                          <span>📍 {selectedEvent.location}</span>
+                          <span>{selectedEvent.location}</span>
                         </>
                       )}
                       <span>•</span>
-                      <span className="font-bold text-slate-700 dark:text-slate-300">Durată: {selectedEvent.durationHours || 2} ore / membru</span>
+                      <span className="font-bold text-[color:var(--ink)]">Durată: {selectedEvent.durationHours || 2} ore / membru</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end md:self-center font-title">
+                <div className="flex items-center gap-2 self-end md:self-center font-[family-name:var(--font-ui)]">
                   <button
                     type="button"
                     onClick={handleReopenAttendance}
-                    className="px-3.5 py-2 rounded-[2px] text-xs font-bold uppercase tracking-wider bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                    className="px-3.5 py-2 rounded-[4px] text-xs font-bold bg-[color:var(--paper-card)] text-[color:var(--ink)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] hover:bg-[color:var(--paper)] flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
                     title="Redeschide sesiunea pentru modificări în caz de eroare"
                   >
-                    <Unlock size={14} className="text-amber-500" />
-                    <span>Redeschide Sesiunea</span>
+                    <Unlock size={14} className="text-[color:var(--warn)]" />
+                    <span>Redeschide sesiunea</span>
                   </button>
                 </div>
               </div>
 
               {/* Statistics Overview Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 font-anthropic">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-[2px] shadow-xs flex flex-col justify-between">
-                  <div className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 font-title mb-1">Rată Prezență</div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white font-data">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 font-[family-name:var(--font-ui)]">
+                <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] p-4 rounded-[6px] shadow-xs flex flex-col justify-between">
+                  <div className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] mb-1">Rată de prezență</div>
+                  <div className="text-2xl sm:text-3xl font-semibold text-[color:var(--ink)] font-[family-name:var(--font-display)] tabular-nums">
                     {archiveStats.rate}%
                   </div>
-                  <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-[2px] mt-2 overflow-hidden">
-                    <div className="bg-emerald-500 h-full transition-all duration-700" style={{ width: `${archiveStats.rate}%` }} />
+                  <div className="w-full bg-[color:var(--paper)] h-1.5 rounded-[4px] mt-2 overflow-hidden">
+                    <div className="bg-[color:var(--ok)] h-full transition-all duration-150" style={{ width: `${archiveStats.rate}%` }} />
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-900/40 p-4 rounded-[2px] shadow-xs flex flex-col justify-between bg-emerald-50/20 dark:bg-emerald-950/10">
-                  <div className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400 font-title mb-1 flex items-center gap-1.5">
+                <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] p-4 rounded-[6px] shadow-xs flex flex-col justify-between bg-[color:var(--paper)]">
+                  <div className="text-xs font-bold text-[color:var(--ok)] font-[family-name:var(--font-ui)] mb-1 flex items-center gap-1.5">
                     <UserCheck size={14} /> Prezenți
                   </div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 font-data">
-                    {archiveStats.present.length} <span className="text-xs text-slate-400 font-normal font-anthropic">/ {archiveStats.total}</span>
+                  <div className="text-2xl sm:text-3xl font-semibold text-[color:var(--ok)] font-[family-name:var(--font-display)] tabular-nums">
+                    {archiveStats.present.length} <span className="text-xs text-[color:var(--ink-soft)] font-normal font-[family-name:var(--font-ui)]">/ {archiveStats.total}</span>
                   </div>
-                  <div className="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1 font-data">
+                  <div className="text-[11px] text-[color:var(--ok)] mt-1 font-[family-name:var(--font-ui)] tabular-nums">
                     +{selectedEvent.durationHours || 2}h voluntariat acordate
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-900/40 p-4 rounded-[2px] shadow-xs flex flex-col justify-between bg-amber-50/20 dark:bg-amber-950/10">
-                  <div className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 font-title mb-1 flex items-center gap-1.5">
+                <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] p-4 rounded-[6px] shadow-xs flex flex-col justify-between bg-[color:var(--paper)]">
+                  <div className="text-xs font-bold text-[color:var(--warn)] font-[family-name:var(--font-ui)] mb-1 flex items-center gap-1.5">
                     <CheckCircle2 size={14} /> Învoiți (Motivați)
                   </div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-amber-500 font-data">
-                    {archiveStats.excused.length} <span className="text-xs text-slate-400 font-normal font-anthropic">membri</span>
+                  <div className="text-2xl sm:text-3xl font-semibold text-[color:var(--warn)] font-[family-name:var(--font-display)] tabular-nums">
+                    {archiveStats.excused.length} <span className="text-xs text-[color:var(--ink-soft)] font-normal font-[family-name:var(--font-ui)]">membri</span>
                   </div>
-                  <div className="text-[11px] text-amber-700 dark:text-amber-400 mt-1 font-data">
+                  <div className="text-[11px] text-[color:var(--warn)] mt-1 font-[family-name:var(--font-ui)] tabular-nums">
                     Învoiri justificate & validate
                   </div>
                 </div>
 
-                <div className="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/40 p-4 rounded-[2px] shadow-xs flex flex-col justify-between bg-rose-50/20 dark:bg-rose-950/10">
-                  <div className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-400 font-title mb-1 flex items-center gap-1.5">
+                <div className="bg-[color:var(--paper-card)] border border-[color:var(--line)] p-4 rounded-[6px] shadow-xs flex flex-col justify-between bg-[color:var(--paper)]">
+                  <div className="text-xs font-bold text-[color:var(--bad)] font-[family-name:var(--font-ui)] mb-1 flex items-center gap-1.5">
                     <UserX size={14} /> Absenți Nemotivați
                   </div>
-                  <div className="text-2xl sm:text-3xl font-extrabold text-rose-500 font-data">
-                    {archiveStats.absent.length} <span className="text-xs text-slate-400 font-normal font-anthropic">membri</span>
+                  <div className="text-2xl sm:text-3xl font-semibold text-[color:var(--bad)] font-[family-name:var(--font-display)] tabular-nums">
+                    {archiveStats.absent.length} <span className="text-xs text-[color:var(--ink-soft)] font-normal font-[family-name:var(--font-ui)]">membri</span>
                   </div>
-                  <div className="text-[11px] text-rose-700 dark:text-rose-400 mt-1 font-data">
+                  <div className="text-[11px] text-[color:var(--bad)] mt-1 font-[family-name:var(--font-ui)] tabular-nums">
                     Fără justificare sau cerere respinsă
                   </div>
                 </div>
               </div>
 
               {/* Archive Search and Filter Category Tabs */}
-              <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-2 font-anthropic">
+              <div className="flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 pt-2 font-[family-name:var(--font-ui)]">
                 {/* Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 font-title">
+                <div className="flex flex-wrap items-center gap-1.5 p-1 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
                   <button
                     type="button"
                     onClick={() => setArchiveFilter('all')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                       archiveFilter === 'all'
-                        ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                        : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                     }`}
                   >
                     Toți ({archiveStats.total})
@@ -1806,10 +1913,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                   <button
                     type="button"
                     onClick={() => setArchiveFilter('present')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                       archiveFilter === 'present'
-                        ? 'bg-emerald-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-emerald-600'
+                        ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                        : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ok)]'
                     }`}
                   >
                     Prezenți ({archiveStats.present.length})
@@ -1817,10 +1924,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                   <button
                     type="button"
                     onClick={() => setArchiveFilter('excused')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                       archiveFilter === 'excused'
-                        ? 'bg-amber-500 text-slate-950 shadow-xs font-extrabold'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-amber-600'
+                        ? 'bg-[color:var(--warn)] text-[color:var(--ink)] shadow-xs font-bold'
+                        : 'text-[color:var(--ink-soft)] hover:text-[color:var(--warn)]'
                     }`}
                   >
                     Motivați ({archiveStats.excused.length})
@@ -1828,10 +1935,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                   <button
                     type="button"
                     onClick={() => setArchiveFilter('absent')}
-                    className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors cursor-pointer ${
                       archiveFilter === 'absent'
-                        ? 'bg-rose-600 text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-rose-600'
+                        ? 'bg-[color:var(--bad)] text-[color:var(--paper-card)] shadow-xs'
+                        : 'text-[color:var(--ink-soft)] hover:text-[color:var(--bad)]'
                     }`}
                   >
                     Nemotivați ({archiveStats.absent.length})
@@ -1839,23 +1946,23 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                 </div>
 
                 {/* Search Bar */}
-                <div className="relative w-full sm:w-64 font-anthropic">
-                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <div className="relative w-full sm:w-64 font-[family-name:var(--font-ui)]">
+                  <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" />
                   <input
                     type="text"
                     value={archiveSearch}
                     onChange={e => setArchiveSearch(e.target.value)}
                     placeholder="Caută voluntar..."
-                    className="w-full pl-9 pr-3.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2px] text-xs text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 font-anthropic"
+                    className="w-full pl-9 pr-3.5 py-1.5 bg-[color:var(--paper-card)] border border-[color:var(--line)] rounded-[4px] text-xs text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                   />
                 </div>
               </div>
 
               {/* Detailed Members Breakdown List with Explanations (Cine a venit, cine nu și DE CE) */}
-              <div className="space-y-3 font-anthropic pb-4">
+              <div className="space-y-3 font-[family-name:var(--font-ui)] pb-4">
                 {filteredArchiveMembers.length === 0 ? (
-                  <div className="p-8 text-center border border-dashed border-slate-200 dark:border-slate-800 rounded-[2px] bg-slate-50/50 dark:bg-slate-900/30">
-                    <p className="text-xs sm:text-sm text-slate-500 font-medium">Niciun membru nu corespunde filtrelor selectate.</p>
+                  <div className="p-8 text-center border border-dashed border-[color:var(--line)] rounded-[4px] bg-[color:var(--paper)]">
+                    <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-medium">Niciun membru nu corespunde filtrelor selectate.</p>
                   </div>
                 ) : (
                   filteredArchiveMembers.map(m => {
@@ -1868,30 +1975,30 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                     return (
                       <div 
                         key={m.id}
-                        className={`p-4 rounded-[2px] border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs ${
+                        className={`p-4 rounded-[4px] border transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs ${
                           isPresent 
-                            ? 'bg-emerald-50/30 dark:bg-emerald-950/10 border-emerald-200 dark:border-emerald-900/50' 
+                            ? 'bg-[color:var(--paper)] border-[color:var(--line)]' 
                             : isExcused 
-                            ? 'bg-amber-50/30 dark:bg-amber-950/10 border-amber-200 dark:border-amber-900/50' 
-                            : 'bg-rose-50/30 dark:bg-rose-950/10 border-rose-200 dark:border-rose-900/50'
+                            ? 'bg-[color:var(--paper)] border-[color:var(--line)]' 
+                            : 'bg-[color:var(--paper)] border-[color:var(--line)]'
                         }`}
                       >
                         {/* Member identity & metadata */}
                         <div className="flex items-start gap-3.5 min-w-0">
                           <img 
-                            src={m.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(m.name)}`} 
-                            className="w-10 h-10 rounded-[2px] border border-slate-200 dark:border-white/10 shrink-0 mt-0.5" 
+                            src={m.avatar || fallbackAvatar(m.name)} 
+                            className="w-10 h-10 rounded-[4px] border border-[color:var(--line)] shrink-0 mt-0.5" 
                             alt="" 
                           />
                           <div className="min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-bold text-slate-900 dark:text-white text-sm sm:text-base font-title">
+                              <span className="font-bold text-[color:var(--ink)] text-sm sm:text-base font-[family-name:var(--font-ui)]">
                                 {m.name}
                               </span>
                               {m.nickname && (
-                                <span className="text-xs text-slate-500 font-data">({m.nickname})</span>
+                                <span className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">({m.nickname})</span>
                               )}
-                              <span className="px-2 py-0.2 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold font-title">
+                              <span className="px-2 py-0.2 rounded-[4px] bg-[color:var(--paper)] text-[color:var(--ink-soft)] text-[11px] font-semibold font-[family-name:var(--font-ui)]">
                                 {m.committee || 'Voluntar'}
                               </span>
                             </div>
@@ -1899,22 +2006,22 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                             {/* Detailed Explanation / Reason Box (DE CE) */}
                             <div className="mt-1.5 text-xs">
                               {isPresent && (
-                                <div className="flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300 font-medium">
-                                  <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                                  <span>Prezent la ședință. A primit <strong>+{selectedEvent.durationHours || 2}h voluntariat</strong> și <strong>+{Math.round((selectedEvent.durationHours || 2) * 2)} puncte</strong>.</span>
+                                <div className="flex items-center gap-1.5 text-[color:var(--ok)] font-medium">
+                                  <CheckCircle2 size={13} className="text-[color:var(--ok)] shrink-0" />
+                                  <span>Prezent la ședință. A primit <strong>+{selectedEvent.durationHours || 2}h voluntariat</strong>.</span>
                                 </div>
                               )}
 
                               {isExcused && (
                                 <div className="space-y-1">
-                                  <div className="flex items-center gap-1.5 text-amber-900 dark:text-amber-200 font-medium">
-                                    <Info size={13} className="text-amber-600 shrink-0" />
+                                  <div className="flex items-center gap-1.5 text-[color:var(--warn)] font-medium">
+                                    <Info size={13} className="text-[color:var(--warn)] shrink-0" />
                                     <span>
                                       <strong>Motiv Învoire:</strong> {memberReq?.reason || 'Confirmat direct de conducere pe WhatsApp'}
                                     </span>
                                   </div>
                                   {memberReq?.reviewedBy && (
-                                    <div className="text-[11px] text-amber-800/80 dark:text-amber-300/80 font-data pl-5">
+                                    <div className="text-[11px] text-[color:var(--warn)] font-[family-name:var(--font-ui)] tabular-nums pl-5">
                                       Aprobat de: <strong>{memberReq.reviewedBy}</strong> {memberReq.reviewedAt ? `la ${new Date(memberReq.reviewedAt).toLocaleDateString('ro-RO')}` : ''}
                                     </div>
                                   )}
@@ -1925,19 +2032,19 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                                 <div className="space-y-1">
                                   {memberReq && memberReq.status === 'rejected' ? (
                                     <>
-                                      <div className="flex items-center gap-1.5 text-rose-900 dark:text-rose-200 font-medium">
-                                        <AlertCircle size={13} className="text-rose-600 shrink-0" />
+                                      <div className="flex items-center gap-1.5 text-[color:var(--bad)] font-medium">
+                                        <AlertCircle size={13} className="text-[color:var(--bad)] shrink-0" />
                                         <span>
                                           <strong>Cerere Respinsă:</strong> "{memberReq.rejectReason || 'Neconform'}"
                                         </span>
                                       </div>
-                                      <div className="text-[11px] text-rose-800/80 dark:text-rose-300/80 font-data pl-5">
+                                      <div className="text-[11px] text-[color:var(--bad)] font-[family-name:var(--font-ui)] tabular-nums pl-5">
                                         Motiv solicitat inițial de membru: "{memberReq.reason}" • Respins de: <strong>{memberReq.reviewedBy || 'Admin'}</strong>
                                       </div>
                                     </>
                                   ) : (
-                                    <div className="flex items-center gap-1.5 text-rose-800 dark:text-rose-300 font-medium">
-                                      <UserX size={13} className="text-rose-600 shrink-0" />
+                                    <div className="flex items-center gap-1.5 text-[color:var(--bad)] font-medium">
+                                      <UserX size={13} className="text-[color:var(--bad)] shrink-0" />
                                       <span>Absent nemotivat • Nicio cerere de învoire transmisă.</span>
                                     </div>
                                   )}
@@ -1948,13 +2055,13 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                         </div>
 
                         {/* Status Badge */}
-                        <div className="shrink-0 self-end md:self-center font-title">
-                          <span className={`px-3 py-1 rounded-[2px] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 shadow-xs ${
+                        <div className="shrink-0 self-end md:self-center font-[family-name:var(--font-ui)]">
+                          <span className={`px-3 py-1 rounded-[4px] text-xs font-bold inline-flex items-center gap-1.5 shadow-xs ${
                             isPresent 
-                              ? 'bg-emerald-600 text-white' 
+                              ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)]' 
                               : isExcused 
-                              ? 'bg-amber-500 text-slate-950 font-extrabold' 
-                              : 'bg-rose-600 text-white'
+                              ? 'bg-[color:var(--warn)] text-[color:var(--ink)] font-bold' 
+                              : 'bg-[color:var(--bad)] text-[color:var(--paper-card)]'
                           }`}>
                             {isPresent ? <UserCheck size={13} /> : isExcused ? <CheckCircle2 size={13} /> : <UserX size={13} />}
                             {isPresent ? 'Prezent' : isExcused ? 'Motivat' : 'Absent Nemotivat'}
@@ -1972,39 +2079,39 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
       {/* Rejection Reason Modal */}
       {rejectingReq && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
           <div 
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#101D34]/70"
             onClick={() => { setRejectingReq(null); setRejectReason(''); }}
           />
           <div 
-            className="relative bg-white dark:bg-slate-900 rounded-[2px] w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain shadow-2xl border border-slate-200 dark:border-slate-800 font-anthropic z-10 touch-pan-y"
+            className="relative bg-[color:var(--paper-card)] rounded-[4px] w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] border border-[color:var(--line)] font-[family-name:var(--font-ui)] z-10 touch-pan-y"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             <div className="p-5 sm:p-6">
-              <h3 className="text-lg font-bold font-anthropicSerif text-slate-900 dark:text-white mb-2">Respinge Cererea</h3>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 font-anthropic">Te rugăm să introduci motivul pentru care cererea de învoire este respinsă.</p>
+              <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)] mb-2">Respinge Cererea</h3>
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] mb-4 font-[family-name:var(--font-ui)]">Te rugăm să introduci motivul pentru care cererea de învoire este respinsă.</p>
               
-              <form onSubmit={confirmRejectRequest} className="font-anthropic">
+              <form onSubmit={confirmRejectRequest} className="font-[family-name:var(--font-ui)]">
                 <textarea
                   value={rejectReason}
                   onChange={e => setRejectReason(e.target.value)}
                   placeholder="Motivul respingerii (Obligatoriu)..."
-                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] p-3 text-sm text-slate-900 dark:text-slate-100 font-anthropic focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 resize-none h-28 mb-4"
+                  className="w-full bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] p-3 text-sm text-[color:var(--ink)] font-[family-name:var(--font-ui)] focus:outline-none focus:border-[color:var(--rotary-blue)] resize-none h-28 mb-4"
                   required
                 />
                 
-                <div className="flex gap-3 font-title">
+                <div className="flex gap-3 font-[family-name:var(--font-ui)]">
                   <button
                     type="button"
                     onClick={() => { setRejectingReq(null); setRejectReason(''); }}
-                    className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider cursor-pointer"
+                    className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-[family-name:var(--font-ui)] cursor-pointer"
                   >
                     Anulează
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 btn-civic-danger text-xs sm:text-sm font-title uppercase tracking-wider cursor-pointer"
+                    className="flex-1 py-2.5 btn-civic-danger text-xs sm:text-sm font-[family-name:var(--font-ui)] cursor-pointer"
                   >
                     Confirmă Respingerea
                   </button>
@@ -2017,54 +2124,52 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
       {/* Finalize Attendance Modal */}
       {showFinalizeModal && selectedEvent && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
           <div 
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#101D34]/70"
             onClick={() => setShowFinalizeModal(false)}
           />
           <div 
-            className="relative bg-white dark:bg-slate-900 rounded-[2px] w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain shadow-2xl border border-slate-200 dark:border-slate-800 font-anthropic z-10 touch-pan-y"
+            className="relative bg-[color:var(--paper-card)] rounded-[4px] w-full max-w-md max-h-[calc(100dvh-2rem)] sm:max-h-[88vh] overflow-y-auto overscroll-contain shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] border border-[color:var(--line)] font-[family-name:var(--font-ui)] z-10 touch-pan-y"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             <div className="p-5 sm:p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2.5 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-[2px]">
-                  <Clock size={22} />
-                </div>
+                <Clock size={22} className="text-[color:var(--warn)]" />
                 <div>
-                  <h3 className="text-lg font-bold font-anthropicSerif text-slate-900 dark:text-white">Finalizare Prezență</h3>
-                  <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium font-anthropic">{selectedEvent.title}</p>
+                  <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Finalizare Prezență</h3>
+                  <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-medium font-[family-name:var(--font-ui)]">{selectedEvent.title}</p>
                 </div>
               </div>
 
-              <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-[2px] border border-slate-200 dark:border-slate-700 mb-4 font-anthropic">
-                <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-semibold mb-1">Membri marcați PREZENT:</div>
-                <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 font-data">
+              <div className="p-4 bg-[color:var(--paper)] rounded-[4px] border border-[color:var(--line)] mb-4 font-[family-name:var(--font-ui)]">
+                <div className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-semibold mb-1">Membri marcați PREZENT:</div>
+                <div className="text-3xl font-semibold text-[color:var(--ok)] font-[family-name:var(--font-display)] tabular-nums">
                   {sessionStats.present} membri
                 </div>
-                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-slate-200 dark:border-slate-700 text-xs">
+                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-[color:var(--line)] text-xs">
                   <div>
-                    <span className="text-slate-500">Motivați:</span>{' '}
-                    <strong className="text-amber-600 dark:text-amber-400 font-data">{sessionStats.excused}</strong>
+                    <span className="text-[color:var(--ink-soft)]">Motivați:</span>{' '}
+                    <strong className="text-[color:var(--warn)] font-[family-name:var(--font-ui)] tabular-nums">{sessionStats.excused}</strong>
                   </div>
                   <div>
-                    <span className="text-slate-500">Absenți Nemotivați:</span>{' '}
-                    <strong className="text-rose-600 dark:text-rose-400 font-data">{sessionStats.unexcused}</strong>
+                    <span className="text-[color:var(--ink-soft)]">Absenți nemotivați:</span>{' '}
+                    <strong className="text-[color:var(--bad)] font-[family-name:var(--font-ui)] tabular-nums">{sessionStats.unexcused}</strong>
                   </div>
                 </div>
                 {sessionStats.unspecified > 0 && (
-                  <div className="mt-2.5 p-2 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-[2px] text-[11px] text-amber-800 dark:text-amber-200">
-                    ℹ️ <strong>{sessionStats.unspecified}</strong> membri rămași nespecificați vor fi marcați automat ca <strong>Absent Nemotivat</strong>.
+                  <div className="mt-2.5 p-2 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-[11px] text-[color:var(--warn)]">
+                    <strong>{sessionStats.unspecified}</strong> membri nespecificați vor fi marcați automat ca <strong>absenți nemotivați</strong>.
                   </div>
                 )}
-                <div className="text-xs text-slate-500 dark:text-slate-400 mt-2 font-anthropic">
+                <div className="text-xs text-[color:var(--ink-soft)] mt-2 font-[family-name:var(--font-ui)]">
                   * Orele de voluntariat se vor adăuga automat în contul fiecărui voluntar prezent, iar sesiunea va fi mutată în Arhivă.
                 </div>
               </div>
 
-              <form onSubmit={handleConfirmFinalize} className="font-anthropic">
+              <form onSubmit={handleConfirmFinalize} className="font-[family-name:var(--font-ui)]">
                 <div className="mb-5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5 font-title">
+                  <label className="block text-xs font-bold text-[color:var(--ink-soft)] mb-1.5 font-[family-name:var(--font-ui)]">
                     Durata Ședinței (Ore de Voluntariat)
                   </label>
                   <div className="relative">
@@ -2076,26 +2181,26 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                       value={eventDurationInput}
                       onChange={e => setEventDurationInput(e.target.value)}
                       placeholder="ex: 2.5"
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-[2px] px-3.5 py-2.5 text-slate-900 dark:text-slate-100 font-bold focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 text-base font-data"
+                      className="w-full bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] px-3.5 py-2.5 text-[color:var(--ink)] font-bold focus:outline-none focus:border-[color:var(--rotary-blue)] text-base font-[family-name:var(--font-ui)] tabular-nums"
                       required
                     />
-                    <span className="absolute right-3.5 top-2.5 text-xs font-bold text-slate-400">ore</span>
+                    <span className="absolute right-3.5 top-2.5 text-xs font-bold text-[color:var(--ink-soft)]">ore</span>
                   </div>
                 </div>
 
-                <div className="flex gap-3 font-title">
+                <div className="flex gap-3 font-[family-name:var(--font-ui)]">
                   <button
                     type="button"
                     onClick={() => setShowFinalizeModal(false)}
                     disabled={isFinalizing}
-                    className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider cursor-pointer"
+                    className="flex-1 py-2.5 btn-civic-secondary text-xs sm:text-sm font-[family-name:var(--font-ui)] cursor-pointer"
                   >
                     Anulează
                   </button>
                   <button
                     type="submit"
                     disabled={isFinalizing}
-                    className="flex-1 py-2.5 btn-civic-primary text-xs sm:text-sm font-title uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex-1 py-2.5 btn-civic-primary text-xs sm:text-sm font-[family-name:var(--font-ui)] flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     {isFinalizing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lock size={15} />}
                     Finalizează & Arhivează
@@ -2109,51 +2214,49 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
 
       {/* Quick WhatsApp Excuse Modal */}
       {showWhatsappModal && selectedEvent && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-anthropic">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 font-[family-name:var(--font-ui)]">
           <div 
-            className="fixed inset-0 bg-slate-950/70 backdrop-blur-sm"
+            className="fixed inset-0 bg-[#101D34]/70"
             onClick={() => setShowWhatsappModal(false)}
           />
           <div 
-            className="relative bg-white dark:bg-slate-900 rounded-[2px] w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col h-[85vh] max-h-[620px] font-anthropic z-10 overflow-hidden"
+            className="relative bg-[color:var(--paper-card)] rounded-[4px] w-full max-w-lg shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] border border-[color:var(--line)] flex flex-col h-[85vh] max-h-[620px] font-[family-name:var(--font-ui)] z-10 overflow-hidden"
           >
-            <div className="p-4 sm:p-5 bg-slate-900 text-white shrink-0 font-anthropic border-b border-slate-800">
+            <div className="p-4 sm:p-5 bg-[color:var(--paper)] text-[color:var(--ink)] shrink-0 font-[family-name:var(--font-ui)] border-b border-[color:var(--line)]">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-500/20 rounded-[2px] text-emerald-400">
-                    <MessageSquare size={20} />
-                  </div>
+                  <MessageSquare size={20} className="text-[color:var(--ok)] shrink-0" />
                   <div>
-                    <h3 className="text-lg font-bold font-title text-white">Motivare Rapidă WhatsApp</h3>
-                    <p className="text-xs text-slate-300 font-medium">{selectedEvent.title}</p>
+                    <h3 className="text-lg font-semibold font-[family-name:var(--font-display)] text-[color:var(--ink)]">Motivare rapidă pe WhatsApp</h3>
+                    <p className="text-xs text-[color:var(--ink-soft)] font-medium">{selectedEvent.title}</p>
                   </div>
                 </div>
                 <button
                   onClick={() => setShowWhatsappModal(false)}
-                  className="w-8 h-8 rounded-[2px] bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-xs font-bold cursor-pointer"
+                  className="w-10 h-10 rounded-[4px] border border-[color:var(--line)] bg-[color:var(--paper-card)] hover:bg-[color:var(--line)] text-[color:var(--ink)] flex items-center justify-center text-xs font-bold cursor-pointer"
                 >
                   ✕
                 </button>
               </div>
-              <p className="text-xs sm:text-sm text-slate-300 font-anthropic">
-                Selectează un voluntar din listă pentru a-i motiva absența direct (confirmată pe WhatsApp), fără formular.
+              <p className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+                Alege un voluntar ca să-i motivezi absența direct, pe baza confirmării de pe WhatsApp.
               </p>
             </div>
 
-            <div className="p-4 sm:p-5 flex-1 min-h-0 flex flex-col overflow-hidden font-anthropic bg-white dark:bg-slate-900">
+            <div className="p-4 sm:p-5 flex-1 min-h-0 flex flex-col overflow-hidden font-[family-name:var(--font-ui)] bg-[color:var(--paper-card)]">
               <div className="relative mb-3.5 shrink-0">
-                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)]" />
                 <input
                   type="text"
                   value={whatsappSearchTerm}
                   onChange={e => setWhatsappSearchTerm(e.target.value)}
                   placeholder="Caută voluntar după nume..."
-                  className="w-full pl-9 pr-3.5 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-sm text-slate-900 dark:text-white focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 font-anthropic"
+                  className="w-full pl-9 pr-3.5 py-2 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-sm text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] font-[family-name:var(--font-ui)]"
                 />
               </div>
 
               <div 
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 space-y-2 font-anthropic touch-pan-y"
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-1 space-y-2 font-[family-name:var(--font-ui)] touch-pan-y"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
                 {members
@@ -2169,14 +2272,14 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                     return (
                       <div
                         key={m.id}
-                        className="p-3 bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 rounded-[2px] flex items-center justify-between gap-3"
+                        className="p-3 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-bold text-slate-800 dark:text-white truncate font-title">
+                          <div className="text-sm font-bold text-[color:var(--ink)] truncate font-[family-name:var(--font-ui)]">
                             {m.name}
                           </div>
-                          <div className="text-xs text-slate-500 font-data mt-0.5">
-                            {m.committee || 'Membru'} • {isExcused ? <span className="text-amber-500 font-bold">Motivat</span> : 'Nemotivat'}
+                          <div className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums mt-0.5">
+                            {m.committee || 'Membru'} • {isExcused ? <span className="text-[color:var(--warn)] font-bold">Motivat</span> : 'Nemotivat'}
                           </div>
                         </div>
 
@@ -2185,7 +2288,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                             disabled={isExcusingWhatsapp}
                             onClick={() => handleRevertRequestForMember(m.id)}
                             title="Anulează motivarea pentru acest voluntar"
-                            className="px-3 py-1.5 rounded-[2px] text-xs font-bold font-title uppercase tracking-wider transition-all flex items-center gap-1.5 bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 cursor-pointer disabled:opacity-50 shrink-0"
+                            className="px-3 py-1.5 rounded-[4px] text-xs font-bold font-[family-name:var(--font-ui)] transition-all flex items-center gap-1.5 bg-[color:var(--paper)] hover:bg-[color:var(--line)] text-[color:var(--warn)] border border-[color:var(--line)] cursor-pointer disabled:opacity-50 shrink-0"
                           >
                             <RotateCcw size={13} />
                             Anulează Motivarea
@@ -2194,7 +2297,7 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
                           <button
                             disabled={isExcusingWhatsapp}
                             onClick={() => handleQuickWhatsappExcuse(m.id)}
-                            className="px-3 py-1.5 rounded-[2px] text-xs font-bold font-title uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-xs bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer disabled:opacity-50 shrink-0"
+                            className="px-3 py-1.5 rounded-[4px] text-xs font-bold font-[family-name:var(--font-ui)] transition-all flex items-center gap-1.5 shadow-xs bg-[color:var(--rotary-blue)] hover:opacity-90 text-[color:var(--paper-card)] cursor-pointer disabled:opacity-50 shrink-0"
                           >
                             <MessageSquare size={13} />
                             Motivează (WhatsApp)
@@ -2206,10 +2309,10 @@ export function AttendanceView({ members, onUpdateMember, isAdmin, currentUserId
               </div>
             </div>
 
-            <div className="p-3.5 sm:p-4 bg-slate-100 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 flex justify-end shrink-0">
+            <div className="p-3.5 sm:p-4 bg-[color:var(--paper)] border-t border-[color:var(--line)] flex justify-end shrink-0">
               <button
                 onClick={() => setShowWhatsappModal(false)}
-                className="px-4 py-2 btn-civic-secondary text-xs sm:text-sm font-title uppercase tracking-wider cursor-pointer"
+                className="px-4 py-2 btn-civic-secondary text-xs sm:text-sm font-[family-name:var(--font-ui)] cursor-pointer"
               >
                 Închide
               </button>

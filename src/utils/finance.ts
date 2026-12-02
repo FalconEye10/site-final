@@ -166,17 +166,16 @@ export function getTargetPaymentDetails(joinDateStr: string | undefined | null, 
   let currentY = startDate.getFullYear();
   let currentM = startDate.getMonth(); // 0-indexed
 
-  while (true) {
+  for (let iter = 0; iter < 1200; iter++) {
     const fee = getFeeForMonth(currentY, currentM);
-    if (remainingPaid >= fee) {
-      remainingPaid -= fee;
-      currentM++;
-      if (currentM > 11) {
-        currentM = 0;
-        currentY++;
-      }
-    } else {
+    if (fee <= 0 || remainingPaid < fee) {
       break;
+    }
+    remainingPaid -= fee;
+    currentM++;
+    if (currentM > 11) {
+      currentM = 0;
+      currentY++;
     }
   }
 

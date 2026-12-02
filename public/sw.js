@@ -3,7 +3,7 @@
 // ==============================================================================
 
 // Versioned cache for offline resilience and fast asset loading
-const CACHE_NAME = 'interact-camena-v9-2-0';
+const CACHE_NAME = 'interact-camena-v9-12-0';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -49,6 +49,25 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/auth/') ||
     url.pathname.startsWith('/storage/')
   ) {
+    return;
+  }
+
+  if (
+    event.request.mode === 'navigate' ||
+    url.pathname === '/' ||
+    url.pathname === '/index.html'
+  ) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
+    );
     return;
   }
 
@@ -150,7 +169,14 @@ self.addEventListener('notificationclick', (event) => {
     return;
   }
 
-  const targetUrl = event.notification.data?.url || '/#dashboard';
+  const targetUrl = (() => {
+    try {
+      const x = new URL(event.notification.data?.url || '/#dashboard', self.location.origin);
+      return x.origin === self.location.origin ? x.pathname + x.search + x.hash : '/#dashboard';
+    } catch {
+      return '/#dashboard';
+    }
+  })();
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

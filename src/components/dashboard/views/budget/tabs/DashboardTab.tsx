@@ -50,7 +50,7 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
   const isNetPositive = netResult >= 0;
 
   return (
-    <div className="space-y-6 font-anthropic">
+    <div className="space-y-6 font-[family-name:var(--font-ui)]">
       {/* 1. 4 Executive KPI Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
@@ -93,14 +93,14 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
         title="Dinamica Financiară a Mandatului"
         subtitle="Analiza cashflow-ului pe luni și trimestre (Iunie 2026 → Mai 2027)"
         actions={
-          <div className="flex items-center gap-1 rounded-[2px] p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+          <div className="flex items-center gap-1 rounded-[4px] p-0.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)]">
             <button
               type="button"
               onClick={() => setViewMode('monthly')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-title uppercase tracking-wider rounded-[2px] transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-[family-name:var(--font-ui)] rounded-[4px] transition-colors cursor-pointer ${
                 viewMode === 'monthly'
-                  ? 'bg-white dark:bg-[#1C2128] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
               }`}
             >
               <Calendar className="h-3.5 w-3.5" />
@@ -109,10 +109,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <button
               type="button"
               onClick={() => setViewMode('quarterly')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-title uppercase tracking-wider rounded-[2px] transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold font-[family-name:var(--font-ui)] rounded-[4px] transition-colors cursor-pointer ${
                 viewMode === 'quarterly'
-                  ? 'bg-white dark:bg-[#1C2128] text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs'
+                  : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
@@ -126,10 +126,10 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
             <MonthlyBarChart months={months} height={290} />
 
             {/* Monthly Synthetic Table */}
-            <div className="overflow-x-auto rounded-[2px] border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto rounded-[4px] border border-[color:var(--line)]">
               <table className="w-full min-w-[620px] border-collapse text-xs sm:text-sm">
                 <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 font-bold uppercase tracking-wider font-title">
+                  <tr className="bg-[color:var(--paper)] border-b border-[color:var(--line)] text-[color:var(--ink-soft)] font-bold font-[family-name:var(--font-ui)]">
                     <th className="px-3.5 py-2.5 text-left">Lună Mandat</th>
                     <th className="px-3 py-2.5 text-center">Operațiuni</th>
                     <th className="px-3.5 py-2.5 text-right">Venituri (RON)</th>
@@ -138,38 +138,38 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                     <th className="px-3 py-2.5 text-center">Rată Economii</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 dark:divide-slate-800 font-data">
+                <tbody className="divide-y divide-[color:var(--line)] font-[family-name:var(--font-ui)] tabular-nums">
                   {months.map(m => {
                     const isPositive = m.net >= 0;
                     return (
                       <tr
                         key={m.key}
-                        className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors"
+                        className="hover:bg-[color:var(--paper)] transition-colors"
                       >
-                        <td className="px-3.5 py-2.5 font-bold font-title text-slate-900 dark:text-white">
+                        <td className="px-3.5 py-2.5 font-bold font-[family-name:var(--font-ui)] text-[color:var(--ink)]">
                           {m.label}
                         </td>
-                        <td className="px-3 py-2.5 text-center text-slate-500">
+                        <td className="px-3 py-2.5 text-center text-[color:var(--ink-soft)]">
                           {m.txCount > 0 ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
-                              <Receipt className="h-3 w-3 text-slate-400" /> {m.txCount}
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[4px] bg-[color:var(--paper)] text-[11px] font-bold">
+                              <Receipt className="h-3 w-3 text-[color:var(--ink-soft)]" /> {m.txCount}
                             </span>
                           ) : (
                             '—'
                           )}
                         </td>
-                        <td className="px-3.5 py-2.5 text-right text-emerald-800 dark:text-emerald-300 font-semibold">
+                        <td className="px-3.5 py-2.5 text-right text-[color:var(--ok)] font-semibold">
                           {m.income > 0 ? `+${formatRON(m.income)}` : '0'}
                         </td>
-                        <td className="px-3.5 py-2.5 text-right text-rose-800 dark:text-rose-300 font-semibold">
+                        <td className="px-3.5 py-2.5 text-right text-[color:var(--bad)] font-semibold">
                           {m.expense > 0 ? `−${formatRON(m.expense)}` : '0'}
                         </td>
                         <td className="px-3.5 py-2.5 text-right font-bold">
                           <span
-                            className={`inline-block px-2 py-0.5 rounded-[2px] text-xs ${
+                            className={`inline-block px-2 py-0.5 rounded-[4px] text-xs ${
                               isPositive
-                                ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300'
-                                : 'bg-rose-100 dark:bg-rose-950/40 text-rose-800 dark:text-rose-300'
+                                ? 'bg-[color:var(--paper)] text-[color:var(--ok)]'
+                                : 'bg-[color:var(--paper)] text-[color:var(--bad)]'
                             }`}
                           >
                             {isPositive ? '+' : ''}
@@ -180,13 +180,13 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                           {m.income > 0 ? (
                             <span
                               className={`text-xs font-bold ${
-                                m.savingsRate >= 0 ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'
+                                m.savingsRate >= 0 ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'
                               }`}
                             >
                               {m.savingsRate}%
                             </span>
                           ) : (
-                            <span className="text-slate-400 text-xs">—</span>
+                            <span className="text-[color:var(--ink-soft)] text-xs">—</span>
                           )}
                         </td>
                       </tr>
@@ -209,31 +209,31 @@ export const DashboardTab: React.FC<DashboardTabProps> = ({
                 { label: 'Cheltuieli / Plăți', color: 'var(--adm-acc-rose)' },
               ]}
             />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-data">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 font-[family-name:var(--font-ui)] tabular-nums">
               {quarters.map(q => {
                 const qNet = q.income - q.expense;
                 const isPos = qNet >= 0;
                 return (
                   <div
                     key={q.label}
-                    className="p-3 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40"
+                    className="p-3 rounded-[4px] border border-[color:var(--line)] bg-[color:var(--paper)]"
                   >
-                    <div className="flex items-center justify-between text-xs font-title font-bold text-slate-700 dark:text-slate-300">
+                    <div className="flex items-center justify-between text-xs font-[family-name:var(--font-ui)] font-bold text-[color:var(--ink)]">
                       <span>{q.label}</span>
-                      <span className="text-slate-500 font-normal">{q.span}</span>
+                      <span className="text-[color:var(--ink-soft)] font-normal">{q.span}</span>
                     </div>
                     <div className="mt-2 text-xs space-y-1">
-                      <div className="flex justify-between text-emerald-800 dark:text-emerald-300">
+                      <div className="flex justify-between text-[color:var(--ok)]">
                         <span>Încasat:</span>
                         <span className="font-bold">+{formatRON(q.income)}</span>
                       </div>
-                      <div className="flex justify-between text-rose-800 dark:text-rose-300">
+                      <div className="flex justify-between text-[color:var(--bad)]">
                         <span>Plătit:</span>
                         <span className="font-bold">−{formatRON(q.expense)}</span>
                       </div>
-                      <div className="flex justify-between font-bold pt-1 border-t border-slate-200 dark:border-slate-800">
+                      <div className="flex justify-between font-bold pt-1 border-t border-[color:var(--line)]">
                         <span>Net:</span>
-                        <span className={isPos ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}>
+                        <span className={isPos ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}>
                           {isPos ? '+' : ''}{formatRON(qNet)} RON
                         </span>
                       </div>

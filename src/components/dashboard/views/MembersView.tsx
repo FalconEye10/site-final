@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { 
-  Users, UserPlus, Search, Filter, Edit2, Trash2, Activity, Clock, Star, 
+  UserPlus, Search, Filter, Edit2, Trash2, Star, 
   FileSpreadsheet, X, LayoutGrid, Table as TableIcon, ChevronRight, RotateCcw, ChevronDown, AlertCircle
 } from 'lucide-react';
 
@@ -16,9 +16,20 @@ import { toast } from '../../ui/Toast';
 import { useBodyScrollLock } from '../../../utils/useBodyScrollLock';
 import { normalizeDiacritics } from '../../../utils/text';
 
+// Culoarea ratei de prezență, după calificativul calculat în utils/finance.
+const QUAL_TONE: Record<string, { text: string; bar: string }> = {
+  Maxim: { text: 'text-[color:var(--rotary-blue)]', bar: 'bg-[color:var(--rotary-blue)]' },
+  Excelent: { text: 'text-[color:var(--ok)]', bar: 'bg-[color:var(--ok)]' },
+  'Foarte Bine': { text: 'text-[color:var(--ok)]', bar: 'bg-[color:var(--ok)]' },
+  'Satisfăcător': { text: 'text-[color:var(--warn)]', bar: 'bg-[color:var(--warn)]' },
+  Critic: { text: 'text-[color:var(--bad)]', bar: 'bg-[color:var(--bad)]' },
+};
+const qualTone = (q: string) => QUAL_TONE[q] || { text: 'text-[color:var(--ink-soft)]', bar: 'bg-[color:var(--ink-soft)]' };
+
 interface MembersViewProps {
   members: any[];
   onUpdateMember: (updatedMember: any) => void;
+  onMemberDeleted?: (deletedMemberId: string) => void;
   isAdmin: boolean;
   onAddMemberClick: () => void;
   initialSearchTerm?: string;
@@ -29,6 +40,7 @@ interface MembersViewProps {
 export function MembersView({
   members,
   onUpdateMember,
+  onMemberDeleted,
   isAdmin,
   onAddMemberClick,
   initialSearchTerm,
@@ -71,6 +83,7 @@ export function MembersView({
 
       await deleteMemberFromDB(memberToDelete.id);
       toast.success(`Membrul ${memberToDelete.name} a fost șters cu succes.`);
+      onMemberDeleted?.(memberToDelete.id);
       if (selectedMember?.id === memberToDelete.id) {
         setSelectedMember(null);
       }
@@ -201,10 +214,10 @@ export function MembersView({
   }, [members]);
 
   const handleExportExcel = () => {
-    const validMembers = members.filter(m => m.username?.toLowerCase() !== 'admin' && m.name?.toLowerCase() !== 'admin');
+    const validMembers = members.filter(m => !isSystemAccount(m));
     const rows = validMembers.map(m => {
       const debt = calculateDebt(m.joinDate, m.totalPaid || 0);
-      const qual = calculateQualification(m.presences || 0, m.excusedAbsences || 0, m.unexcusedAbsences || 0, m.status);
+      const qual = calculateQualification(m.presences || 0, m.excusedAbsences || 0, m.unexcusedAbsences || 0, m.status, m.role);
       return [
         m.id || '',
         m.name || '',
@@ -265,110 +278,96 @@ export function MembersView({
   };
 
   return (
-    <div className="space-y-6 md:space-y-8 font-anthropic">
+    <div className="space-y-6 md:space-y-8 font-[family-name:var(--font-ui)]">
       {/* 1. Header & Statistici (Compact 2x2 on mobile, 4 columns on lg) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 font-anthropic">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 font-[family-name:var(--font-ui)]">
         {[
-          { label: 'Total Membri', numValue: totalMembri, suffix: '', icon: Users, color: 'text-blue-700 dark:text-blue-400', bg: 'bg-blue-100 dark:bg-blue-950/50' },
-          { label: 'Membri Activi', numValue: membriActivi, suffix: '', icon: Activity, color: 'text-emerald-700 dark:text-emerald-400', bg: 'bg-emerald-100 dark:bg-emerald-950/50' },
-          { label: 'Membri Noi', numValue: membriNoi, suffix: '', icon: UserPlus, color: 'text-purple-700 dark:text-purple-400', bg: 'bg-purple-100 dark:bg-purple-950/50' },
-          { label: 'Rată Retenție', numValue: rataRetentie, suffix: '%', icon: Clock, color: 'text-amber-700 dark:text-amber-400', bg: 'bg-amber-100 dark:bg-amber-950/50' }
-        ].map((stat, i) => {
-          const cardStyle = [
-            "rounded-[2px] border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs border-t-4 border-t-blue-600",
-            "rounded-[2px] border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs border-t-4 border-t-emerald-600",
-            "rounded-[2px] border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs border-t-4 border-t-purple-600",
-            "rounded-[2px] border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs border-t-4 border-t-amber-500"
-          ][i];
-          
-          return (
-            <div key={i} className={`p-4 sm:p-5 transition-all duration-300 hover:shadow-sm ${cardStyle}`}>
-              <div className="flex items-center justify-between mb-2 sm:mb-3">
-                <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-[2px] ${stat.bg} ${stat.color} flex items-center justify-center font-bold shrink-0`}>
-                  <stat.icon size={20} />
-                </div>
-                <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 truncate ml-1 text-right font-title">{stat.label}</span>
-              </div>
-              <div className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight font-data">
-                <AnimatedCounter value={stat.numValue} suffix={stat.suffix} />
-              </div>
+          { label: 'Total membri', numValue: totalMembri, suffix: '' },
+          { label: 'Membri activi', numValue: membriActivi, suffix: '' },
+          { label: 'Membri noi', numValue: membriNoi, suffix: '' },
+          { label: 'Rată de retenție', numValue: rataRetentie, suffix: '%' }
+        ].map((stat, i) => (
+          <div key={i} className="p-4 sm:p-5 rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] shadow-xs">
+            <span className="block text-xs sm:text-sm font-semibold text-[color:var(--ink-soft)] truncate font-[family-name:var(--font-ui)]">{stat.label}</span>
+            <div className="mt-1 text-3xl sm:text-4xl md:text-5xl font-semibold text-[color:var(--ink)] tracking-tight font-[family-name:var(--font-display)] tabular-nums">
+              <AnimatedCounter value={stat.numValue} suffix={stat.suffix} />
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
 
       {/* 2. Toolbar Adaptiv & Filtre (Design Curat & Responsive) */}
-      <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-4 font-anthropic">
+      <div className="rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-4 sm:p-5 shadow-xs space-y-4 font-[family-name:var(--font-ui)]">
         
         {/* Row 1: Search + View Toggles + Action Buttons */}
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           
           {/* Căutare Principală */}
           <div className="relative group flex-1 min-w-0">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-slate-900 dark:group-focus-within:text-slate-100 transition-colors" size={18} />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[color:var(--ink-soft)] group-focus-within:text-[color:var(--ink)] transition-colors" size={18} />
             <input 
               type="text" 
-              placeholder="Caută membru după nume, poreclă, username, telefon sau email..." 
+              placeholder="Caută după nume, poreclă, utilizator, telefon sau email" 
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-24 py-2.5 bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-[2px] text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-500 dark:placeholder:text-slate-400 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 focus:bg-white dark:focus:bg-slate-800 transition-all font-anthropic"
+              className="w-full pl-10 pr-24 py-2.5 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-sm text-[color:var(--ink)] placeholder:text-[color:var(--ink-soft)] focus:outline-none focus:border-[color:var(--rotary-blue)] focus:bg-[color:var(--paper-card)] transition-all font-[family-name:var(--font-ui)]"
             />
             <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
               {searchTerm && (
                 <button
                   onClick={() => setSearchTerm('')}
-                  className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+                  className="p-1 text-[color:var(--ink-soft)] hover:text-[color:var(--ink)] cursor-pointer"
                   title="Șterge căutarea"
                 >
                   <X size={15} />
                 </button>
               )}
-              <span className="text-xs font-bold text-slate-600 dark:text-slate-300 font-data hidden sm:inline">
+              <span className="text-xs font-bold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums hidden sm:inline">
                 {processedMembers.length} {processedMembers.length === 1 ? 'membru' : 'membri'}
               </span>
             </div>
           </div>
 
           {/* Action Group: View Toggle + Filter Toggle (on small screens) + Export + New Member */}
-          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-between lg:justify-end font-title">
+          <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap justify-between lg:justify-end font-[family-name:var(--font-ui)]">
             
             {/* View Mode Toggle (Tabel vs Carduri) */}
-            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 shrink-0">
+            <div className="flex items-center bg-[color:var(--paper)] p-0.5 rounded-[4px] border border-[color:var(--line)] shrink-0">
               <button
                 onClick={() => setViewMode('table')}
-                className={`px-2.5 py-1.5 rounded-[2px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'table' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                className={`px-2.5 py-1.5 rounded-[4px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'table' ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs' : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
-                title="Vizualizare Tabel"
+                title="Vizualizare tabel"
               >
                 <TableIcon size={15} />
-                <span className="hidden sm:inline uppercase tracking-wider">Tabel</span>
+                <span className="hidden sm:inline">Tabel</span>
               </button>
               <button
                 onClick={() => setViewMode('cards')}
-                className={`px-2.5 py-1.5 rounded-[2px] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  viewMode === 'cards' ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                className={`px-2.5 py-1.5 rounded-[4px] text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'cards' ? 'bg-[color:var(--paper-card)] text-[color:var(--ink)] shadow-xs' : 'text-[color:var(--ink-soft)] hover:text-[color:var(--ink)]'
                 }`}
-                title="Vizualizare Carduri"
+                title="Vizualizare carduri"
               >
                 <LayoutGrid size={15} />
-                <span className="hidden sm:inline uppercase tracking-wider">Carduri</span>
+                <span className="hidden sm:inline">Carduri</span>
               </button>
             </div>
 
             {/* Mobile / Tablet Filter Toggle Button */}
             <button
               onClick={() => setIsMobileFilterOpen(!isMobileFilterOpen)}
-              className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-[2px] border text-xs font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+              className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1.5 rounded-[4px] border text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 activeFiltersCount > 0 || isMobileFilterOpen
-                  ? 'bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 border-slate-900 dark:border-sky-500'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] border-[color:var(--ink)]'
+                  : 'bg-[color:var(--paper)] text-[color:var(--ink)] border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] hover:bg-[color:var(--line)]'
               }`}
             >
               <Filter size={14} />
               <span>Filtre</span>
               {activeFiltersCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-amber-500 text-slate-950 text-[10px] flex items-center justify-center font-bold font-data">
+                <span className="w-4 h-4 rounded-full bg-[color:var(--paper-card)] text-[color:var(--ink)] text-[10px] flex items-center justify-center font-bold font-[family-name:var(--font-ui)] tabular-nums">
                   {activeFiltersCount}
                 </span>
               )}
@@ -379,11 +378,11 @@ export function MembersView({
             {isAdmin && (
               <button 
                 onClick={handleExportExcel}
-                className="px-3 py-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 border border-emerald-300 dark:border-emerald-700 rounded-[2px] transition-all flex items-center justify-center gap-1.5 shadow-xs cursor-pointer uppercase tracking-wider shrink-0"
+                className="px-3 py-1.5 text-xs font-bold text-[color:var(--ok)] bg-[color:var(--paper)] hover:bg-[color:var(--line)] border border-[color:var(--line)] rounded-[4px] transition-colors flex items-center justify-center gap-1.5 shadow-xs cursor-pointer shrink-0"
                 title="Descarcă foaie de calcul Excel cu toți membrii"
               >
-                <FileSpreadsheet size={14} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span className="hidden sm:inline">EXPORTĂ</span>
+                <FileSpreadsheet size={14} className="text-[color:var(--ok)] shrink-0" />
+                <span className="hidden sm:inline">Exportă</span>
               </button>
             )}
 
@@ -391,23 +390,23 @@ export function MembersView({
             {isAdmin && (
               <button 
                 onClick={onAddMemberClick}
-                className="btn-civic-primary px-3 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer uppercase tracking-wider shrink-0"
+                className="btn-civic-primary px-3 py-1.5 text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs cursor-pointer shrink-0"
               >
                 <UserPlus size={14} className="shrink-0" />
-                <span>MEMBRU NOU</span>
+                <span>Membru nou</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Row 2: Filter Controls & Sort Options (Responsive Grid) */}
-        <div className={`${isMobileFilterOpen ? 'block' : 'hidden lg:block'} pt-3 border-t border-slate-100 dark:border-slate-800`}>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-title">
+        <div className={`${isMobileFilterOpen ? 'block' : 'hidden lg:block'} pt-3 border-t border-[color:var(--line)]`}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 font-[family-name:var(--font-ui)]">
             
             {/* Filter 1: Rol */}
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Rol Membru
+              <label className="block text-[11px] font-bold text-[color:var(--ink-soft)]">
+                Rol
               </label>
               <select 
                 value={selectedRole}
@@ -417,57 +416,57 @@ export function MembersView({
                     setSelectedStatus('Toți');
                   }
                 }}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 cursor-pointer"
+                className="w-full px-3 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
               >
-                <option value="Toți">Toate Rolurile (Board & Voluntari)</option>
-                <option value="Board">Doar Membri Board</option>
-                <option value="Voluntar">Doar Voluntari</option>
+                <option value="Toți">Toate rolurile</option>
+                <option value="Board">Doar Board</option>
+                <option value="Voluntar">Doar voluntari</option>
               </select>
             </div>
 
             {/* Filter 2: Status */}
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Status Activitate
+              <label className="block text-[11px] font-bold text-[color:var(--ink-soft)]">
+                Status
               </label>
               <select 
                 value={selectedStatus}
                 onChange={e => setSelectedStatus(e.target.value)}
                 disabled={selectedRole === 'Board'}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full px-3 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <option value="Toți">Orice Status (Activi & Pasivi)</option>
-                <option value="ACTIV">Doar Membri Activi</option>
-                <option value="PASIV">Doar Membri Pasivi</option>
+                <option value="Toți">Orice status</option>
+                <option value="ACTIV">Doar activi</option>
+                <option value="PASIV">Doar pasivi</option>
               </select>
             </div>
 
             {/* Filter 3: Balanță / Cotizații */}
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Balanță Cotizații
+              <label className="block text-[11px] font-bold text-[color:var(--ink-soft)]">
+                Cotizații
               </label>
               <select 
                 value={selectedDebtFilter}
                 onChange={e => setSelectedDebtFilter(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 cursor-pointer"
+                className="w-full px-3 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
               >
-                <option value="Toți">Orice Balanță</option>
-                <option value="Restanțieri">Restanțieri (Cu Datorii)</option>
-                <option value="La Zi">La Zi (0 RON Restanță)</option>
+                <option value="Toți">Orice situație</option>
+                <option value="Restanțieri">Restanțieri</option>
+                <option value="La Zi">La zi (0 RON restanță)</option>
               </select>
             </div>
 
             {/* Filter 4: Sortare & Reset */}
             <div className="space-y-1">
               <div className="flex justify-between items-center">
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <label className="block text-[11px] font-bold text-[color:var(--ink-soft)]">
                   Ordonare
                 </label>
                 {activeFiltersCount > 0 && (
                   <button
                     onClick={handleResetFilters}
-                    className="text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-bold text-[color:var(--bad)] hover:underline flex items-center gap-1 cursor-pointer"
                   >
                     <RotateCcw size={12} /> Resetează ({activeFiltersCount})
                   </button>
@@ -476,10 +475,10 @@ export function MembersView({
               <select 
                 value={sortOrder}
                 onChange={e => setSortOrder(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-[2px] text-xs font-semibold text-slate-900 dark:text-slate-100 focus:outline-none focus:border-slate-900 dark:focus:border-slate-100 cursor-pointer"
+                className="w-full px-3 py-2 bg-[color:var(--paper)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[4px] text-xs font-semibold text-[color:var(--ink)] focus:outline-none focus:border-[color:var(--rotary-blue)] cursor-pointer"
               >
-                <option value="Implicit">Alfabetic după Nume (A-Z)</option>
-                <option value="Datorie">După Datorie Descrescător</option>
+                <option value="Implicit">Nume, A-Z</option>
+                <option value="Datorie">Datorie, descrescător</option>
               </select>
             </div>
 
@@ -487,26 +486,26 @@ export function MembersView({
         </div>
 
         {/* Row 3: Quick Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100 dark:border-slate-800 max-w-full font-title">
-          <span className="text-xs font-bold uppercase text-slate-600 dark:text-slate-300 tracking-wider shrink-0 mr-1">
-            Filtre Rapide:
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-[color:var(--line)] max-w-full font-[family-name:var(--font-ui)]">
+          <span className="text-xs font-bold text-[color:var(--ink-soft)] shrink-0 mr-1">
+            Filtre rapide
           </span>
           {[
             { label: `Toți (${totalMembri})`, active: selectedRole === 'Toți' && selectedDebtFilter === 'Toți' && selectedStatus === 'Toți', onClick: () => { setSelectedRole('Toți'); setSelectedDebtFilter('Toți'); setSelectedStatus('Toți'); } },
-            { label: '👑 Board', active: selectedRole === 'Board', onClick: () => { setSelectedRole('Board'); setSelectedStatus('Toți'); } },
-            { label: '🤝 Voluntari', active: selectedRole === 'Voluntar', onClick: () => setSelectedRole('Voluntar') },
-            { label: '⚠️ Restanțieri', active: selectedDebtFilter === 'Restanțieri', onClick: () => setSelectedDebtFilter('Restanțieri') },
-            { label: '✨ La Zi', active: selectedDebtFilter === 'La Zi', onClick: () => setSelectedDebtFilter('La Zi') },
-            { label: '🟢 Activi', active: selectedStatus === 'ACTIV', onClick: () => { setSelectedRole('Toți'); setSelectedStatus('ACTIV'); } },
-            { label: '⚪ Pasivi', active: selectedStatus === 'PASIV', onClick: () => { setSelectedRole('Toți'); setSelectedStatus('PASIV'); } },
+            { label: 'Board', active: selectedRole === 'Board', onClick: () => { setSelectedRole('Board'); setSelectedStatus('Toți'); } },
+            { label: 'Voluntari', active: selectedRole === 'Voluntar', onClick: () => setSelectedRole('Voluntar') },
+            { label: 'Restanțieri', active: selectedDebtFilter === 'Restanțieri', onClick: () => setSelectedDebtFilter('Restanțieri') },
+            { label: 'La zi', active: selectedDebtFilter === 'La Zi', onClick: () => setSelectedDebtFilter('La Zi') },
+            { label: 'Activi', active: selectedStatus === 'ACTIV', onClick: () => { setSelectedRole('Toți'); setSelectedStatus('ACTIV'); } },
+            { label: 'Pasivi', active: selectedStatus === 'PASIV', onClick: () => { setSelectedRole('Toți'); setSelectedStatus('PASIV'); } },
           ].map((chip, idx) => (
             <button
               key={idx}
               onClick={chip.onClick}
-              className={`px-3 py-1.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all shrink-0 cursor-pointer ${
+              className={`px-3 py-1.5 rounded-[4px] text-xs font-bold transition-colors shrink-0 cursor-pointer ${
                 chip.active
-                  ? 'bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 shadow-xs'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  ? 'bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] shadow-xs'
+                  : 'bg-[color:var(--paper)] text-[color:var(--ink)] border border-[color:var(--line)] hover:bg-[color:var(--line)]'
               }`}
             >
               {chip.label}
@@ -519,21 +518,21 @@ export function MembersView({
       {/* 3. Lista Membri: Card View (Ideal pe Mobil) sau Table View (Cu Scroll Orizontal Fluid) */}
       {viewMode === 'cards' ? (
         /* --- CARD VIEW --- */
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 font-anthropic">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 font-[family-name:var(--font-ui)]">
           {processedMembers.map((m) => {
             const debt = m.debt ?? calculateDebt(m.joinDate, m.totalPaid || 0);
             const isClear = debt === 0;
             const presences = m.presences || 0;
             const excused = m.excusedAbsences || 0;
             const unexcused = m.unexcusedAbsences || 0;
-            const { rate, barColorClass, colorClass, percentage } = calculateQualification(presences, excused, unexcused, m.status, m.role);
-            const textColorClass = colorClass.split(' ').find(c => c.startsWith('text-')) || 'text-slate-900 dark:text-white';
+            const { rate, qualification, percentage } = calculateQualification(presences, excused, unexcused, m.status, m.role);
+            const tone = qualTone(qualification);
 
             return (
               <div
                 key={m.id}
                 onClick={() => setSelectedMember(m)}
-                className={`bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer flex flex-col justify-between gap-3.5 relative ${
+                className={`bg-[color:var(--paper-card)] rounded-[6px] border border-[color:var(--line)] p-4 sm:p-5 shadow-xs hover:border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] transition-colors cursor-pointer flex flex-col justify-between gap-3.5 relative ${
                   m.status === 'passive' ? 'opacity-75' : ''
                 }`}
               >
@@ -546,77 +545,62 @@ export function MembersView({
                           src={m.avatar || m.photo_url || m.photoUrl}
                           alt={m.name}
                           loading="lazy"
-                          className="w-12 h-12 rounded-[2px] object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                          className="w-12 h-12 rounded-[4px] object-cover border border-[color:var(--line)] shadow-xs"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-[2px] bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 flex items-center justify-center font-bold text-base shadow-xs">
+                        <div className="w-12 h-12 rounded-[4px] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] flex items-center justify-center font-bold text-base shadow-xs">
                           {m.name.split(' ').map((n: string) => n[0]).join('')}
                         </div>
                       )}
                       {isClear && (
-                        <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-900 rounded-[2px] shadow-xs p-0.5" title="Membru Exemplar (La zi)">
-                          <Star className="fill-emerald-400 text-emerald-400" size={13} />
+                        <div className="absolute -bottom-1 -right-1 bg-[color:var(--paper-card)] rounded-[4px] shadow-xs p-0.5" title="La zi cu cotizațiile">
+                          <Star className="fill-[color:var(--ok)] text-[color:var(--ok)]" size={13} />
                         </div>
                       )}
                     </div>
 
                     <div className="min-w-0">
-                      <h4 className="font-bold text-base sm:text-lg text-slate-900 dark:text-white truncate font-title">{m.name}</h4>
+                      <h4 className="font-semibold text-base sm:text-lg text-[color:var(--ink)] truncate font-[family-name:var(--font-display)]">{m.name}</h4>
                       {m.nickname && (
-                        <span className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium truncate block font-data">@{m.nickname}</span>
+                        <span className="text-xs sm:text-sm text-[color:var(--ink-soft)] font-medium truncate block font-[family-name:var(--font-ui)] tabular-nums">@{m.nickname}</span>
                       )}
-                      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap font-title">
-                        {m.role === 'admin' ? (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold uppercase">
-                            BOARD
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-sky-50 dark:bg-sky-950/60 border border-sky-200 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-bold uppercase">
-                            VOLUNTAR
-                          </span>
-                        )}
-
-                        {m.role === 'admin' && m.boardPosition ? (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-purple-50 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 text-purple-700 dark:text-purple-300 text-xs font-bold uppercase">
-                            {m.boardPosition}
-                          </span>
-                        ) : m.status === 'passive' ? (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-bold uppercase">
-                            PASIV
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-bold uppercase">
-                            ACTIV
-                          </span>
-                        )}
-                      </div>
+                      <p className="mt-1 text-xs text-[color:var(--ink-soft)] flex items-center gap-1.5 flex-wrap font-[family-name:var(--font-ui)]">
+                        <span className="font-semibold text-[color:var(--ink)]">
+                          {m.role === 'admin' ? (m.boardPosition || 'Board') : 'Voluntar'}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <span aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${m.status === 'passive' ? 'bg-[color:var(--warn)]' : 'bg-[color:var(--ok)]'}`} />
+                          {m.status === 'passive' ? 'Pasiv' : 'Activ'}
+                        </span>
+                      </p>
                     </div>
                   </div>
 
-                  <ChevronRight size={18} className="text-slate-400 shrink-0 mt-1" />
+                  <ChevronRight size={18} className="text-[color:var(--ink-soft)] shrink-0 mt-1" />
                 </div>
 
                 {/* Card Middle: Attendance & Financial Balance */}
-                <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-slate-100 dark:border-slate-800">
-                  <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-[2px] border border-slate-100 dark:border-slate-700">
-                    <span className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 block mb-0.5 font-title">Prezență</span>
+                <div className="grid grid-cols-2 gap-3 pt-2.5 border-t border-[color:var(--line)]">
+                  <div className="bg-[color:var(--paper)] p-3 rounded-[4px] border border-[color:var(--line)]">
+                    <span className="text-xs font-bold text-[color:var(--ink-soft)] block mb-0.5 font-[family-name:var(--font-ui)]">Prezență</span>
                     <div className="flex items-center justify-between">
-                      <span className={`text-sm font-bold font-data ${textColorClass}`}>{rate}</span>
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold font-data">{presences}P / {unexcused}A</span>
+                      <span className={`text-sm font-bold font-[family-name:var(--font-ui)] tabular-nums ${tone.text}`}>{rate}</span>
+                      <span className="text-xs text-[color:var(--ink-soft)] font-semibold font-[family-name:var(--font-ui)] tabular-nums">{presences}P / {unexcused}A</span>
                     </div>
                     {m.status !== 'passive' && (
-                      <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-[2px] overflow-hidden mt-1.5">
-                        <div className={`h-full rounded-[2px] ${barColorClass}`} style={{ width: `${percentage}%` }} />
+                      <div className="w-full h-1.5 bg-[color:var(--line)] rounded-[4px] overflow-hidden mt-1.5">
+                        <div className={`h-full rounded-[2px] ${tone.bar}`} style={{ width: `${percentage}%` }} />
                       </div>
                     )}
                   </div>
 
-                  <div className="bg-slate-50 dark:bg-slate-800/80 p-3 rounded-[2px] border border-slate-100 dark:border-slate-700">
-                    <span className="text-xs font-bold uppercase text-slate-500 dark:text-slate-400 block mb-0.5 font-title">Cotizații</span>
-                    <div className={`text-sm font-bold truncate font-data ${isClear ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                  <div className="bg-[color:var(--paper)] p-3 rounded-[4px] border border-[color:var(--line)]">
+                    <span className="text-xs font-bold text-[color:var(--ink-soft)] block mb-0.5 font-[family-name:var(--font-ui)]">Cotizații</span>
+                    <div className={`text-sm font-bold truncate font-[family-name:var(--font-ui)] tabular-nums ${isClear ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`}>
                       {isClear ? '0 RON' : `${debt} RON`}
                     </div>
-                    <span className={`text-xs font-bold uppercase mt-0.5 inline-block font-title ${isClear ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                    <span className={`text-xs font-bold mt-0.5 inline-block font-[family-name:var(--font-ui)] ${isClear ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`}>
                       {isClear ? 'La zi' : 'Restanță'}
                     </span>
                   </div>
@@ -624,17 +608,17 @@ export function MembersView({
 
                 {/* Card Footer Actions */}
                 {isAdmin && (
-                  <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 font-title">
+                  <div className="flex items-center justify-end gap-2 pt-2.5 border-t border-[color:var(--line)] font-[family-name:var(--font-ui)]">
                     <button 
-                      className="px-3 py-1 text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-[2px] transition-colors flex items-center gap-1.5 cursor-pointer uppercase tracking-wider"
+                      className="px-3 py-1 text-xs font-bold text-[color:var(--ink)] bg-[color:var(--paper)] hover:bg-[color:var(--line)] rounded-[4px] transition-colors flex items-center gap-1.5 cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); setSelectedMember(m); }}
                     >
                       <Edit2 size={13} /> Editează
                     </button>
                     <button 
-                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-[2px] transition-colors cursor-pointer"
+                      className="p-1.5 text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] hover:bg-[color:var(--paper)] rounded-[4px] transition-colors cursor-pointer"
                       onClick={(e) => { e.stopPropagation(); setMemberToDelete(m); }}
-                      title="Șterge Membru"
+                      title="Șterge membrul"
                     >
                       <Trash2 size={15} />
                     </button>
@@ -644,31 +628,31 @@ export function MembersView({
             );
           })}
           {processedMembers.length === 0 && (
-            <div className="col-span-full p-10 text-center text-slate-500 dark:text-slate-400 font-semibold bg-white dark:bg-slate-900 rounded-[2px] border border-slate-200 dark:border-slate-800 font-anthropic">
+            <div className="col-span-full p-10 text-center text-[color:var(--ink-soft)] font-semibold bg-[color:var(--paper-card)] rounded-[4px] border border-[color:var(--line)] font-[family-name:var(--font-ui)]">
               Nu a fost găsit niciun membru conform filtrelor selectate.
             </div>
           )}
         </div>
       ) : (
         /* --- TABLE VIEW (Scroll Orizontal Fluid & Min-Width) --- */
-        <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-5 shadow-xs font-anthropic overflow-hidden">
+        <div className="rounded-[6px] border border-[color:var(--line)] bg-[color:var(--paper-card)] p-3 sm:p-5 shadow-xs font-[family-name:var(--font-ui)] overflow-hidden">
           
           {/* Subtle Mobile Scroll Cue */}
-          <div className="md:hidden flex items-center justify-between px-3 py-1.5 mb-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-[2px] text-xs font-semibold text-slate-500 dark:text-slate-400 font-title">
-            <span>👉 Glisează orizontal pentru toate coloanele</span>
-            <span className="text-xs bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded-[2px] font-data font-bold">6 coloane</span>
+          <div className="md:hidden flex items-center justify-between px-3 py-1.5 mb-2.5 bg-[color:var(--paper)] border border-[color:var(--line)] rounded-[4px] text-xs font-semibold text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)]">
+            <span>Glisează orizontal pentru toate coloanele</span>
+            <span className="text-xs bg-[color:var(--line)] text-[color:var(--ink)] px-1.5 py-0.5 rounded-[4px] font-[family-name:var(--font-ui)] tabular-nums font-bold">6 coloane</span>
           </div>
 
           <div className="overflow-x-auto touch-pan-x w-full -webkit-overflow-scrolling-touch scrollbar-thin">
             <Table className="min-w-[800px]">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-w-[220px] font-title uppercase tracking-wider">Membru</TableHead>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-w-[140px] font-title uppercase tracking-wider">Rată Prezență</TableHead>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-w-[120px] font-title uppercase tracking-wider">Rol</TableHead>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-w-[140px] font-title uppercase tracking-wider">Status</TableHead>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 min-w-[150px] font-title uppercase tracking-wider">Balanță</TableHead>
-                  <TableHead className="font-bold text-xs sm:text-sm text-slate-700 dark:text-slate-300 text-right min-w-[110px] font-title uppercase tracking-wider">Acțiuni</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] min-w-[220px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Membru</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] min-w-[140px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Rată Prezență</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] min-w-[120px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Rol</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] min-w-[140px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Status</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] min-w-[150px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Balanță</TableHead>
+                  <TableHead className="font-bold text-xs sm:text-sm text-[color:var(--ink)] text-right min-w-[110px] font-[family-name:var(--font-ui)] uppercase tracking-wide">Acțiuni</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -679,7 +663,7 @@ export function MembersView({
                   return (
                     <TableRow 
                       key={m.id}
-                      className={`cursor-pointer group hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors ${m.status === 'passive' ? 'opacity-70' : ''}`}
+                      className={`cursor-pointer group hover:bg-[color:var(--paper)] transition-colors ${m.status === 'passive' ? 'opacity-70' : ''}`}
                       onClick={() => setSelectedMember(m)}
                     >
                       <TableCell>
@@ -690,25 +674,25 @@ export function MembersView({
                                 src={m.avatar || m.photo_url || m.photoUrl}
                                 alt={m.name}
                                 loading="lazy"
-                                className="w-10 h-10 rounded-[2px] object-cover border border-slate-200 dark:border-slate-700 shadow-xs"
+                                className="w-10 h-10 rounded-[4px] object-cover border border-[color:var(--line)] shadow-xs"
                               />
                             ) : (
-                              <div className="w-10 h-10 rounded-[2px] bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 flex items-center justify-center font-bold text-sm shadow-xs">
+                              <div className="w-10 h-10 rounded-[4px] bg-[color:var(--rotary-blue)] text-[color:var(--paper-card)] flex items-center justify-center font-bold text-sm shadow-xs">
                                 {m.name.split(' ').map((n: string) => n[0]).join('')}
                               </div>
                             )}
                             {isClear && (
-                              <div className="absolute -bottom-1 -right-1 bg-white dark:bg-slate-900 rounded-[2px] shadow-xs p-0.5" title="Membru Exemplar (La zi)">
-                                <Star className="fill-emerald-400 text-emerald-400" size={11} />
+                              <div className="absolute -bottom-1 -right-1 bg-[color:var(--paper-card)] rounded-[4px] shadow-xs p-0.5" title="La zi cu cotizațiile">
+                                <Star className="fill-[color:var(--ok)] text-[color:var(--ok)]" size={11} />
                               </div>
                             )}
                           </div>
                           <div>
-                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 text-sm sm:text-base font-title">
+                            <div className="font-bold text-[color:var(--ink)] flex items-center gap-1.5 text-sm sm:text-base font-[family-name:var(--font-ui)]">
                               <span>{m.name}</span>
                             </div>
                             {m.nickname && (
-                              <div className="text-xs text-slate-600 dark:text-slate-300 font-data">
+                              <div className="text-xs text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">
                                 @{m.nickname}
                               </div>
                             )}
@@ -720,14 +704,14 @@ export function MembersView({
                           const presences = m.presences || 0;
                           const excused = m.excusedAbsences || 0;
                           const unexcused = m.unexcusedAbsences || 0;
-                          const { rate, barColorClass, colorClass, percentage } = calculateQualification(presences, excused, unexcused, m.status, m.role);
-                          
+                          const { rate, qualification, percentage } = calculateQualification(presences, excused, unexcused, m.status, m.role);
+                          const tone = qualTone(qualification);
                           return (
                             <div className="flex items-center gap-2">
-                              <div className={`font-bold text-sm font-data ${colorClass}`}>{rate}</div>
+                              <div className={`font-bold text-sm font-[family-name:var(--font-ui)] tabular-nums ${tone.text}`}>{rate}</div>
                               {m.status !== 'passive' && (
-                                <div className="w-16 h-2 bg-slate-200 dark:bg-slate-700 rounded-[2px] overflow-hidden hidden md:block">
-                                  <div className={`h-full rounded-[2px] ${barColorClass}`} style={{ width: `${percentage}%` }} />
+                                <div className="w-16 h-2 bg-[color:var(--line)] rounded-[4px] overflow-hidden hidden md:block">
+                                  <div className={`h-full rounded-[2px] ${tone.bar}`} style={{ width: `${percentage}%` }} />
                                 </div>
                               )}
                             </div>
@@ -735,54 +719,37 @@ export function MembersView({
                         })()}
                       </TableCell>
                       <TableCell>
-                        {m.role === 'admin' ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[2px] border border-indigo-100 dark:border-indigo-800 bg-indigo-50/60 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-xs font-bold tracking-wide shadow-xs font-title uppercase">
-                            {m.boardPosition ? m.boardPosition : 'BOARD'}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-[2px] border border-sky-100 dark:border-sky-800 bg-sky-50/60 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-bold tracking-wide shadow-xs font-title uppercase">
-                            VOLUNTAR
-                          </span>
-                        )}
+                        <span className="text-sm font-semibold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
+                          {m.role === 'admin' ? (m.boardPosition ? m.boardPosition : 'Board') : 'Voluntar'}
+                        </span>
                       </TableCell>
                       <TableCell>
-                        {m.status === 'passive' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 font-bold text-xs tracking-wider shadow-xs font-title uppercase">
-                            <span className="w-1.5 h-1.5 rounded-[2px] bg-amber-500 shrink-0"></span>
-                            PASIV
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold text-xs tracking-wider shadow-xs font-title uppercase">
-                            <span className="w-1.5 h-1.5 rounded-[2px] bg-emerald-500 shrink-0"></span>
-                            ACTIV
-                          </span>
-                        )}
+                        <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[color:var(--ink)] font-[family-name:var(--font-ui)]">
+                          <span aria-hidden="true" className={`w-2 h-2 rounded-full shrink-0 ${m.status === 'passive' ? 'bg-[color:var(--warn)]' : 'bg-[color:var(--ok)]'}`} />
+                          {m.status === 'passive' ? 'Pasiv' : 'Activ'}
+                        </span>
                       </TableCell>
                       <TableCell>
-                        <div className={`font-bold text-sm font-data flex items-center gap-2 ${isClear ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                        <div className={`font-bold text-sm font-[family-name:var(--font-ui)] tabular-nums flex items-center gap-2 ${isClear ? 'text-[color:var(--ok)]' : 'text-[color:var(--bad)]'}`}>
                           <span>{isClear ? '0 RON' : `${debt} RON`}</span>
-                          {isClear ? (
-                            <span className="text-xs uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800 px-1.5 py-0.5 rounded-[2px] font-bold font-title">La zi</span>
-                          ) : (
-                            <span className="text-xs uppercase bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800 px-1.5 py-0.5 rounded-[2px] font-bold font-title">Restanță</span>
-                          )}
+                          <span className="text-xs font-semibold font-[family-name:var(--font-ui)]">{isClear ? 'La zi' : 'Restanță'}</span>
                         </div>
                       </TableCell>
                       <TableCell className="text-right">
                         {/* Always visible on mobile/tablet, hover on desktop */}
                         {isAdmin && (
-                          <div className="flex items-center justify-end gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200 font-title">
+                          <div className="flex items-center justify-end gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-200 font-[family-name:var(--font-ui)]">
                             <button 
-                              className="p-1.5 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50 dark:hover:bg-cyan-950/40 rounded-[2px] transition-colors cursor-pointer"
+                              className="p-1.5 text-[color:var(--ink-soft)] hover:text-[color:var(--rotary-blue)] hover:bg-[color:var(--paper)] rounded-[4px] transition-colors cursor-pointer"
                               onClick={(e) => { e.stopPropagation(); setSelectedMember(m); }}
                               title="Editează profilul"
                             >
                               <Edit2 size={15} />
                             </button>
                             <button 
-                              className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-[2px] transition-colors cursor-pointer"
+                              className="p-1.5 text-[color:var(--ink-soft)] hover:text-[color:var(--bad)] hover:bg-[color:var(--paper)] rounded-[4px] transition-colors cursor-pointer"
                               onClick={(e) => { e.stopPropagation(); setMemberToDelete(m); }}
-                              title="Șterge Membru"
+                              title="Șterge membrul"
                             >
                               <Trash2 size={15} />
                             </button>
@@ -795,7 +762,7 @@ export function MembersView({
               </TableBody>
             </Table>
             {processedMembers.length === 0 && (
-              <div className="p-8 text-center text-slate-500 dark:text-slate-400 font-semibold text-sm font-anthropic">
+              <div className="p-8 text-center text-[color:var(--ink-soft)] font-semibold text-sm font-[family-name:var(--font-ui)]">
                 Nu a fost găsit niciun membru conform filtrelor selectate.
               </div>
             )}
@@ -810,6 +777,10 @@ export function MembersView({
             member={selectedMember} 
             onClose={() => setSelectedMember(null)}
             onUpdateMember={handleUpdateMember}
+            onMemberDeleted={(deletedId) => {
+              onMemberDeleted?.(deletedId);
+              setSelectedMember(null);
+            }}
             isAdmin={isAdmin}
             currentUserObj={currentUserObj}
           />
@@ -819,38 +790,38 @@ export function MembersView({
       {/* 5. Confirmation Modal for Member Deletion */}
       <AnimatePresence>
         {memberToDelete && (
-          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm font-anthropic">
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-[#101D34]/60 font-[family-name:var(--font-ui)]">
             <motion.div
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.97 }}
-              className="relative w-full max-w-sm bg-white dark:bg-[#161B22] border border-slate-300 dark:border-slate-800 rounded-[2px] shadow-2xl p-5 z-[201] text-slate-900 dark:text-slate-100 space-y-3.5 font-anthropic"
+              className="relative w-full max-w-sm bg-[color:var(--paper-card)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] rounded-[6px] shadow-[0_0_0_1px_color-mix(in_srgb,var(--ink)_24%,transparent),0_14px_30px_-10px_rgba(16,29,52,0.5)] p-5 z-[201] text-[color:var(--ink)] space-y-3.5 font-[family-name:var(--font-ui)]"
             >
-              <div className="flex items-center gap-2 text-rose-700 dark:text-rose-400">
+              <div className="flex items-center gap-2 text-[color:var(--bad)]">
                 <AlertCircle size={20} />
-                <h3 className="font-bold text-sm text-slate-900 dark:text-white font-title">Confirmare Ștergere Membru</h3>
+                <h3 className="font-semibold text-sm text-[color:var(--ink)] font-[family-name:var(--font-display)]">Ștergi membrul?</h3>
               </div>
 
-              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-anthropic">
-                Ești sigur că dorești să ștergi definitiv membrul <strong className="text-slate-900 dark:text-white font-bold">{memberToDelete.name}</strong>
-                {memberToDelete.email && <> (<span className="text-slate-500 dark:text-slate-400 font-data">{memberToDelete.email}</span>)</>}
-                {memberToDelete.role === 'admin' && <span className="ml-1 text-indigo-600 dark:text-indigo-400 font-bold font-title">[BOARD]</span>}
-                ? Această acțiune va elimina contul din sistem și este ireversibilă.
+              <p className="text-xs text-[color:var(--ink-soft)] leading-relaxed font-[family-name:var(--font-ui)]">
+                Vrei să ștergi definitiv membrul <strong className="text-[color:var(--ink)] font-bold">{memberToDelete.name}</strong>
+                {memberToDelete.email && <> (<span className="text-[color:var(--ink-soft)] font-[family-name:var(--font-ui)] tabular-nums">{memberToDelete.email}</span>)</>}
+                {memberToDelete.role === 'admin' && <span className="ml-1 text-[color:var(--rotary-blue)] font-bold font-[family-name:var(--font-ui)]">[BOARD]</span>}
+                ? Contul dispare din sistem și nu se mai poate recupera.
               </p>
 
-              <div className="flex gap-2.5 pt-1.5 font-title">
+              <div className="flex gap-2.5 pt-1.5 font-[family-name:var(--font-ui)]">
                 <button
                   onClick={() => setMemberToDelete(null)}
-                  className="flex-1 py-2 rounded-[2px] bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="flex-1 py-2 rounded-[4px] bg-[color:var(--paper)] hover:bg-[color:var(--line)] border border-[color:color-mix(in_srgb,var(--ink)_30%,transparent)] text-xs font-semibold text-[color:var(--ink)] cursor-pointer"
                 >
                   Anulează
                 </button>
                 <button
                   onClick={handleConfirmDelete}
                   disabled={isDeletingMember}
-                  className="flex-1 py-2 rounded-[2px] bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-xs cursor-pointer"
+                  className="flex-1 py-2 rounded-[4px] bg-[color:var(--bad)] hover:opacity-90 text-xs font-bold text-[color:var(--paper-card)] shadow-xs cursor-pointer"
                 >
-                  {isDeletingMember ? 'Se șterge...' : 'Șterge Definitiv'}
+                  {isDeletingMember ? 'Se șterge...' : 'Șterge definitiv'}
                 </button>
               </div>
             </motion.div>
